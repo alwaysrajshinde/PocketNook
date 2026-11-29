@@ -1,7 +1,7 @@
 apply plugin: 'com.android.application'
 
-def appVersionCode = (System.getenv("POCKETNOOK_VERSION_CODE") ?: project.findProperty("POCKETNOOK_VERSION_CODE") ?: "1").toInteger()
-def appVersionName = System.getenv("POCKETNOOK_VERSION_NAME") ?: project.findProperty("POCKETNOOK_VERSION_NAME") ?: "2.4.5"
+def appVersionCode = (System.getenv("POCKETNOOK_VERSION_CODE") ?: project.findProperty("POCKETNOOK_VERSION_CODE") ?: "10").toInteger()
+def appVersionName = System.getenv("POCKETNOOK_VERSION_NAME") ?: project.findProperty("POCKETNOOK_VERSION_NAME") ?: "2.4.8"
 def releaseKeystorePath = System.getenv("POCKETNOOK_KEYSTORE_PATH") ?: project.findProperty("POCKETNOOK_KEYSTORE_PATH")
 def releaseKeystorePassword = System.getenv("POCKETNOOK_KEYSTORE_PASSWORD") ?: project.findProperty("POCKETNOOK_KEYSTORE_PASSWORD")
 def releaseKeyAlias = System.getenv("POCKETNOOK_KEY_ALIAS") ?: project.findProperty("POCKETNOOK_KEY_ALIAS")
