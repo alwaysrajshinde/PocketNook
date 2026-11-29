@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "appName": "PocketNook",
+  "packageId": "com.pocketnook.app",
+  "channel": "stable",
+  "version": "2.4.8",
+  "versionCode": 20,
+  "downloadUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.8/PocketNook-v2.4.8-release.apk",
+  "releaseNotes": "First official stable Android release with automatic signed web-layer OTA support and offline-first expense tracking.",
+  "releaseDate": "2026-11-29T13:09:08.939Z",
+  "minimumAndroidVersion": "Android 7.0 (API 24)",
+  "fileSize": 8402887,
+  "sha256": "d807e618db892d6b7354f96280d6b137cea11a3a56e550e2978d4e64af3fdfe0",
+  "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
+  "signature": "GJfFPymCAcsKp8/FGEYWk5w3YyBONh0Y4iUtSdNaOHxHI+Vw4BIh2XXBwjW1Ha4qourvIWu3Ddm0sttOwr6X3w=="
+}
