@@ -16,9 +16,14 @@ on:
         type: boolean
         required: true
         default: true
+      publish_ota:
+        description: 'Publish signed OTA zip to GitHub Release & update-manifest.json to ota-manifest branch'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build_android_and_ota:
@@ -35,10 +40,10 @@ jobs:
             exit 1
           fi
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: 'client/package-lock.json'
 
@@ -49,8 +54,18 @@ jobs:
       - name: Read Version Metadata
         id: meta
         run: |
+          if [ "${{ github.ref_name }}" = "ota-test-build" ]; then
+            echo "ERROR: Production workflow cannot run on test branch ota-test-build!"
+            exit 1
+          fi
           PKG_VER=$(node -p "require('./client/package.json').version")
-          NATIVE_CODE=$(( ${GITHUB_RUN_NUMBER:-1} ))
+          BASE_NATIVE_CODE=$(node -p "Math.max(10, Number(require('./client/package.json').androidVersionCode || 10))")
+          RUN_NUM=$(( ${GITHUB_RUN_NUMBER:-0} ))
+          NATIVE_CODE=$(( BASE_NATIVE_CODE + RUN_NUM ))
+          if [ "$NATIVE_CODE" -lt 10 ]; then
+            echo "ERROR: Native versionCode ($NATIVE_CODE) must be >= 10!"
+            exit 1
+          fi
           echo "web_version=${PKG_VER}" >> "$GITHUB_OUTPUT"
           echo "native_code=${NATIVE_CODE}" >> "$GITHUB_OUTPUT"
           echo "tag=v${PKG_VER}" >> "$GITHUB_OUTPUT"
@@ -61,8 +76,17 @@ jobs:
           VITE_IS_QA: 'false'
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID || vars.VITE_GOOGLE_CLIENT_ID }}
           VITE_UPDATE_PUBLIC_KEY_JWK: ${{ vars.VITE_UPDATE_PUBLIC_KEY_JWK || secrets.VITE_UPDATE_PUBLIC_KEY_JWK }}
-          VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL || 'https://alwaysrajshinde.github.io/PocketNook/update-manifest.json' }}
+          VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL || 'https://raw.githubusercontent.com/alwaysrajshinde/PocketNook/ota-manifest/update-manifest.json' }}
         run: |
+          echo "Using VITE_UPDATE_MANIFEST_URL=${VITE_UPDATE_MANIFEST_URL}"
+          if [[ "$VITE_UPDATE_MANIFEST_URL" == *"ota-manifest-test"* ]] || [[ "$VITE_UPDATE_MANIFEST_URL" == *"-ota-test"* ]]; then
+            echo "ERROR: Production build blocked test manifest URL (${VITE_UPDATE_MANIFEST_URL})!"
+            exit 1
+          fi
+          if [ "$VITE_UPDATE_MANIFEST_URL" != "https://raw.githubusercontent.com/alwaysrajshinde/PocketNook/ota-manifest/update-manifest.json" ]; then
+            echo "ERROR: Unexpected production manifest URL: ${VITE_UPDATE_MANIFEST_URL}"
+            exit 1
+          fi
           if [ "${{ inputs.build_apk }}" = "true" ]; then
             if [ -z "$VITE_GOOGLE_CLIENT_ID" ] || [[ "$VITE_GOOGLE_CLIENT_ID" == *"-web-client."* ]]; then
               echo "ERROR: Missing or placeholder VITE_GOOGLE_CLIENT_ID. Set your Firebase Web application OAuth Client ID in GitHub Secrets/Variables before building the APK."
@@ -70,6 +94,15 @@ jobs:
             fi
           fi
           npm run build
+          if ! grep -q "https://raw.githubusercontent.com/alwaysrajshinde/PocketNook/ota-manifest/update-manifest.json" dist/assets/*.js; then
+            echo "ERROR: Compiled production bundle does NOT contain production manifest URL!"
+            exit 1
+          fi
+          if grep -q "ota-manifest-test" dist/assets/*.js; then
+            echo "ERROR: Compiled production bundle contains test manifest reference!"
+            exit 1
+          fi
+          echo "Verified production Vite assets embed only the production manifest URL."
 
       - name: Package & Sign Live Web OTA Bundle
         env:
@@ -121,7 +154,18 @@ jobs:
 
       - name: Setup Android SDK
         if: ${{ inputs.build_apk }}
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '14742923'
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+
+      - name: Verify Android SDK & Build Tools
+        if: ${{ inputs.build_apk }}
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
+          command -v sdkmanager
+          sdkmanager --version
 
       - name: Sync Capacitor Android Project
         if: ${{ inputs.build_apk }}
@@ -150,9 +194,35 @@ jobs:
 
           APK_OUT="client/android/app/build/outputs/apk/release/app-release.apk"
           mkdir -p apk-artifacts
-          cp "$APK_OUT" "apk-artifacts/PocketNook-v${{ steps.meta.outputs.web_version }}-release.apk"
+          APK_ARTIFACT="apk-artifacts/PocketNook-v${{ steps.meta.outputs.web_version }}-release.apk"
+          cp "$APK_OUT" "$APK_ARTIFACT"
+
+          echo "=== APK Metadata (Package ID, Version Code, Version Name) ==="
+          BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_ARTIFACT" | head -n 5)
+          echo "$BADGING"
+          if ! echo "$BADGING" | grep -q "name='com.pocketnook.app'"; then
+            echo "ERROR: Unexpected package ID in compiled APK!"
+            exit 1
+          fi
+          if ! echo "$BADGING" | grep -q "versionName='${{ steps.meta.outputs.web_version }}'"; then
+            echo "ERROR: Unexpected versionName in compiled APK!"
+            exit 1
+          fi
+
+          echo "=== Embedded OTA Manifest URL inside APK ==="
+          APK_URLS=$(unzip -p "$APK_ARTIFACT" "assets/public/assets/*.js" | grep -aoE "https://raw\.githubusercontent\.com/[^\"']+/update-manifest\.json" | sort -u || true)
+          echo "$APK_URLS"
+          if ! echo "$APK_URLS" | grep -q "https://raw.githubusercontent.com/alwaysrajshinde/PocketNook/ota-manifest/update-manifest.json"; then
+            echo "ERROR: Compiled APK does NOT embed production manifest URL!"
+            exit 1
+          fi
+          if echo "$APK_URLS" | grep -q "ota-manifest-test"; then
+            echo "ERROR: Compiled APK contains test manifest URL!"
+            exit 1
+          fi
+
           echo "=== Release APK Certificate Fingerprints (Register SHA-1 in Firebase Console) ==="
-          keytool -printcert -jarfile "apk-artifacts/PocketNook-v${{ steps.meta.outputs.web_version }}-release.apk" | grep -E "SHA1|SHA256" || true
+          keytool -printcert -jarfile "$APK_ARTIFACT" | grep -E "SHA1|SHA256" || true
 
       - name: Upload Signed Android Release APK
         if: ${{ inputs.build_apk }}
@@ -161,3 +231,71 @@ jobs:
           name: pocketnook-android-apk-v${{ steps.meta.outputs.web_version }}
           path: apk-artifacts/
           retention-days: 30
+
+      - name: Publish Approved OTA Release & Signed Manifest
+        if: ${{ inputs.publish_ota }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_UPDATE_PUBLIC_KEY_JWK: ${{ vars.VITE_UPDATE_PUBLIC_KEY_JWK || secrets.VITE_UPDATE_PUBLIC_KEY_JWK }}
+        run: |
+          if [ "${{ github.ref_name }}" = "ota-test-build" ]; then
+            echo "ERROR: Production publish cannot run from ota-test-build!"
+            exit 1
+          fi
+          TAG="v${{ steps.meta.outputs.web_version }}"
+          if [[ "$TAG" == *"test"* ]]; then
+            echo "ERROR: Production release tag must not contain 'test': $TAG"
+            exit 1
+          fi
+          ZIP_PATH="ota-artifacts/pocketnook-web-${TAG}.zip"
+          MANIFEST_PATH="ota-artifacts/update-manifest.json"
+          ASSETS=("$ZIP_PATH" "$MANIFEST_PATH")
+          if [ "${{ inputs.build_apk }}" = "true" ] && [ -f "apk-artifacts/PocketNook-${TAG}-release.apk" ]; then
+            ASSETS+=("apk-artifacts/PocketNook-${TAG}-release.apk")
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "PocketNook ${TAG}" \
+              --notes "${{ inputs.release_notes }}" \
+              --target "${{ github.sha }}"
+          fi
+
+          # Verify uploaded GitHub Release ZIP returns HTTP 200 and matches exact SHA-256 + ECDSA signature BEFORE publishing ota-manifest
+          EXPECTED_SHA=$(node -p "JSON.parse(require('fs').readFileSync('${MANIFEST_PATH}', 'utf8')).sha256")
+          BUNDLE_URL=$(node -p "JSON.parse(require('fs').readFileSync('${MANIFEST_PATH}', 'utf8')).bundleUrl")
+          curl -fsSL "$BUNDLE_URL" -o "${RUNNER_TEMP}/verified-prod-ota.zip"
+          ACTUAL_SHA=$(sha256sum "${RUNNER_TEMP}/verified-prod-ota.zip" | awk '{print tolower($1)}')
+          rm -f "${RUNNER_TEMP}/verified-prod-ota.zip"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "ERROR: Published release ZIP SHA-256 mismatch ($ACTUAL_SHA vs $EXPECTED_SHA)! Aborting ota-manifest push."
+            exit 1
+          fi
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { verifyManifestSignature } from "./client/src/services/appUpdateService.js";
+            const manifest = JSON.parse(fs.readFileSync("ota-artifacts/update-manifest.json", "utf8"));
+            const jwk = process.env.VITE_UPDATE_PUBLIC_KEY_JWK ? JSON.parse(process.env.VITE_UPDATE_PUBLIC_KEY_JWK) : undefined;
+            const res = await verifyManifestSignature(manifest, jwk);
+            if (!res.valid) {
+              console.error("ERROR: Refusing to push unverified manifest:", res.reason);
+              process.exit(1);
+            }
+          '
+          echo "Verified HTTP 200 + SHA-256 ($ACTUAL_SHA) + ECDSA signature for $BUNDLE_URL before publishing ota-manifest."
+
+          # Publish signed update-manifest.json to dedicated ota-manifest branch (HTTPS + CORS *, zero conflict with main/deploy.yml)
+          TMP_OTA=$(mktemp -d)
+          cp "$MANIFEST_PATH" "${TMP_OTA}/update-manifest.json"
+          (
+            cd "$TMP_OTA"
+            git init -b ota-manifest
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add update-manifest.json
+            git commit -m "ota: publish signed update-manifest ${TAG}"
+            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+            git push --force origin ota-manifest
+          )
+          rm -rf "$TMP_OTA"
