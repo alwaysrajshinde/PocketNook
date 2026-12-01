@@ -107,7 +107,7 @@ export default function Reports({
       ...item,
       percentage: parseFloat(item.percentage) || 0,
       amount: parseFloat(item.amount) || 0,
-      color: (!item.color || item.color === '#94A3B8') ? '#8B5CF6' : item.color
+      color: (!item.color || item.color === '#94A3B8') ? '#3B82F6' : item.color
     }));
 
     const totalPct = items.reduce((sum, item) => sum + item.percentage, 0);
@@ -121,7 +121,7 @@ export default function Reports({
           name: 'Others',
           percentage: remainingPct,
           amount: remainingAmt,
-          color: '#8B5CF6'
+          color: '#3B82F6'
         }
       ];
     }
@@ -145,7 +145,7 @@ export default function Reports({
   });
 
   return (
-    <div className="space-y-4 px-1 sm:px-6 lg:px-8 py-2 pb-28 lg:pb-8 max-w-7xl mx-auto">
+    <div className="space-y-4 pb-4">
       {/* Top Header & Navigation Bar (Shown on desktop; on mobile, header and navigation pills are rendered in Header.jsx) */}
       <div className="hidden lg:flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -166,7 +166,7 @@ export default function Reports({
           onClick={() => setActiveTab('overview')}
           className={`py-2 rounded-xl text-xs font-semibold text-center transition-all cursor-pointer ${
             activeTab === 'overview'
-              ? 'bg-[#6C47FF] text-white shadow-sm font-bold'
+              ? 'bg-[#1D72B8] text-white shadow-sm font-bold'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
           }`}
         >
@@ -176,7 +176,7 @@ export default function Reports({
           onClick={() => setActiveTab('category')}
           className={`py-2 rounded-xl text-xs font-semibold text-center truncate px-1 transition-all cursor-pointer ${
             activeTab === 'category'
-              ? 'bg-[#6C47FF] text-white shadow-sm font-bold'
+              ? 'bg-[#1D72B8] text-white shadow-sm font-bold'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
           }`}
         >
@@ -186,7 +186,7 @@ export default function Reports({
           onClick={() => setActiveTab('payment')}
           className={`py-2 rounded-xl text-xs font-semibold text-center transition-all cursor-pointer ${
             activeTab === 'payment'
-              ? 'bg-[#6C47FF] text-white shadow-sm font-bold'
+              ? 'bg-[#1D72B8] text-white shadow-sm font-bold'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
           }`}
         >
@@ -196,7 +196,7 @@ export default function Reports({
           onClick={() => setActiveTab('yearly')}
           className={`py-2 rounded-xl text-xs font-semibold text-center transition-all cursor-pointer ${
             activeTab === 'yearly'
-              ? 'bg-[#6C47FF] text-white shadow-sm font-bold'
+              ? 'bg-[#1D72B8] text-white shadow-sm font-bold'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
           }`}
         >
@@ -210,7 +210,7 @@ export default function Reports({
       {activeTab === 'yearly' && (
         <div className="space-y-5 animate-tab-content">
           {/* Year Selector Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white dark:bg-[#151226] p-3 rounded-2xl border border-slate-100 dark:border-white/10 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white dark:bg-[#111B2E] p-3 rounded-2xl border border-slate-100 dark:border-white/10 shadow-xs">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
               Select Accounting Year:
             </span>
@@ -221,7 +221,7 @@ export default function Reports({
                   onClick={() => setSelectedYear(y)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     selectedYear === y
-                      ? 'bg-[#6C47FF] text-white shadow-sm'
+                      ? 'bg-[#1D72B8] text-white shadow-sm'
                       : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
@@ -233,7 +233,7 @@ export default function Reports({
 
           {/* Annual KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-2">
+            <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-2">
               <span className="text-xs font-semibold text-slate-400">Total Spent in {selectedYear}</span>
               <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
                 {formatCurrency(yearlyData?.total_spent || 0)}
@@ -241,15 +241,15 @@ export default function Reports({
               <p className="text-[11px] text-slate-400">{yearlyData?.tx_count || 0} recorded transactions</p>
             </div>
 
-            <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-2">
+            <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-2">
               <span className="text-xs font-semibold text-slate-400">Monthly Average Spend</span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-purple-600 dark:text-purple-400">
+              <div className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400">
                 {formatCurrency(yearlyData?.monthly_average || 0)}
               </div>
               <p className="text-[11px] text-slate-400">Across 12 months</p>
             </div>
 
-            <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-2">
+            <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-2">
               <span className="text-xs font-semibold text-slate-400">Peak Spending Month</span>
               <div className="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400">
                 {yearlyData?.highest_month?.label || 'None'}
@@ -261,9 +261,9 @@ export default function Reports({
           </div>
 
           {/* 12-Month Bar Chart */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <BarChart2 size={18} className="text-[#6C47FF]" />
+              <BarChart2 size={18} className="text-[#1D72B8]" />
               <span>12-Month Annual Spend Distribution ({selectedYear})</span>
             </h3>
 
@@ -275,7 +275,7 @@ export default function Reports({
                   </div>
                   <div className="w-full max-w-[28px] h-36 flex items-end">
                     <div
-                      className="w-full rounded-t-lg bg-gradient-to-t from-[#5B27DC] to-[#7B42F6] dark:from-[#7C3AED] dark:to-[#A78BFA] transition-all duration-500 hover:brightness-110"
+                      className="w-full rounded-t-lg bg-gradient-to-t from-[#132242] to-[#1D72B8] dark:from-[#1D4ED8] dark:to-[#60A5FA] transition-all duration-500 hover:brightness-110"
                       style={{ height: `${Math.max(m.height_percent, 4)}%` }}
                     />
                   </div>
@@ -288,7 +288,7 @@ export default function Reports({
           </div>
 
           {/* Annual Category Breakdown */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Annual Category Distribution ({selectedYear})
             </h3>
@@ -301,7 +301,7 @@ export default function Reports({
                       <span className="text-xs font-bold text-slate-400 w-5">#{idx + 1}</span>
                       <div
                         className="w-8 h-8 rounded-xl flex items-center justify-center"
-                        style={{ backgroundColor: `${cat.color || '#6C47FF'}20` }}
+                        style={{ backgroundColor: `${cat.color || '#1D72B8'}20` }}
                       >
                         <CategoryIcon name={cat.category} icon={cat.icon} color={cat.color} size={15} />
                       </div>
@@ -311,14 +311,14 @@ export default function Reports({
                       <span className="text-xs font-extrabold text-slate-900 dark:text-white block">
                         {formatCurrency(cat.total)}
                       </span>
-                      <span className="text-[11px] font-bold text-[#6C47FF] dark:text-[#A78BFA]">
+                      <span className="text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA]">
                         {cat.percentage}%
                       </span>
                     </div>
                   </div>
                   <div className="w-full bg-slate-200 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#6C47FF] dark:bg-[#8B5CF6]"
+                      className="h-full rounded-full bg-[#1D72B8] dark:bg-[#3B82F6]"
                       style={{ width: `${Math.min(cat.percentage, 100)}%` }}
                     />
                   </div>
@@ -335,7 +335,7 @@ export default function Reports({
       {activeTab !== 'yearly' && (
         <div className="space-y-5">
           {/* Month Carousel & Direct Month Picker */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-[#151226] p-3 sm:px-4 rounded-2xl border border-slate-100 dark:border-white/10 shadow-xs transition-colors">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-[#111B2E] p-3 sm:px-4 rounded-2xl border border-slate-100 dark:border-white/10 shadow-xs transition-colors">
             <div className="flex items-center justify-between w-full sm:w-auto gap-2">
               <button
                 type="button"
@@ -362,7 +362,7 @@ export default function Reports({
                 }))}
                 icon={Calendar}
                 ariaLabel="Select report month"
-                buttonClassName="bg-purple-50 dark:bg-purple-950/50 border-purple-200/60 dark:border-purple-800/40 text-[#6C47FF] dark:text-[#A78BFA] font-extrabold"
+                buttonClassName="bg-blue-50 dark:bg-blue-950/50 border-blue-200/80 dark:border-blue-800/40 text-[#1D72B8] dark:text-[#60A5FA] font-extrabold"
               />
 
               <button
@@ -386,53 +386,73 @@ export default function Reports({
             </div>
           </div>
 
-      {/* 4 Summary Stat Cards */}
+      {/* 4 Summary Stat Cards (Reference Screen 3 Icon-Badge Card Style) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Spend */}
-        <div className="bg-white dark:bg-[#151226] rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-100 dark:border-white/10 shadow-sm transition-colors interactive-card">
-          <span className="text-xs font-medium text-slate-400 dark:text-slate-500 block mb-1">
-            {t('totalSpent', 'Total Spend')}
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {formatCurrency(total_spent)}
-          </span>
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+            <BarChart2 size={18} strokeWidth={1.9} />
+          </div>
+          <div className="min-w-0">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+              {t('totalSpent', 'Total Spend')}
+            </span>
+            <span className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums truncate block">
+              {formatCurrency(total_spent)}
+            </span>
+          </div>
         </div>
 
         {/* Total Income / Refunds */}
-        <div className="bg-white dark:bg-[#151226] rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-100 dark:border-white/10 shadow-sm transition-colors interactive-card">
-          <span className="text-xs font-medium text-slate-400 dark:text-slate-500 block mb-1">
-            {t('incomeCredits', 'Income & Credits')}
-          </span>
-          <span className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
-            {formatCurrency(total_income || 0)}
-          </span>
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <TrendingUp size={18} strokeWidth={1.9} />
+          </div>
+          <div className="min-w-0">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+              {t('incomeCredits', 'Income & Credits')}
+            </span>
+            <span className="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums truncate block">
+              {formatCurrency(total_income || 0)}
+            </span>
+          </div>
         </div>
 
         {/* Net Balance */}
-        <div className="bg-white dark:bg-[#151226] rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-100 dark:border-white/10 shadow-sm transition-colors interactive-card">
-          <span className="text-xs font-medium text-slate-400 dark:text-slate-500 block mb-1">
-            {t('netCashflow', 'Net Cashflow')}
-          </span>
-          <span className={`text-xl sm:text-2xl font-extrabold tracking-tight ${
-            (net_balance !== undefined ? net_balance : (total_income - total_spent)) >= 0 
-              ? 'text-emerald-600 dark:text-emerald-400' 
-              : 'text-slate-900 dark:text-white'
-          }`}>
-            {(net_balance !== undefined ? net_balance : (total_income - total_spent)) >= 0 ? '+' : ''}
-            {formatCurrency(net_balance !== undefined ? net_balance : (total_income - total_spent))}
-          </span>
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center flex-shrink-0">
+            <Layers size={18} strokeWidth={1.9} />
+          </div>
+          <div className="min-w-0">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+              {t('netCashflow', 'Net Cashflow')}
+            </span>
+            <span className={`text-base sm:text-lg font-extrabold tracking-tight tabular-nums truncate block ${
+              (net_balance !== undefined ? net_balance : (total_income - total_spent)) >= 0
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-slate-900 dark:text-white'
+            }`}>
+              {(net_balance !== undefined ? net_balance : (total_income - total_spent)) >= 0 ? '+' : ''}
+              {formatCurrency(net_balance !== undefined ? net_balance : (total_income - total_spent))}
+            </span>
+          </div>
         </div>
 
         {/* Remaining Budget */}
-        <div className="bg-white dark:bg-[#151226] rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-slate-100 dark:border-white/10 shadow-sm transition-colors interactive-card">
-          <span className="text-xs font-medium text-slate-400 dark:text-slate-500 block mb-1">
-            {t('remainingBudget', 'Remaining Budget')}
-          </span>
-          <span className={`text-xl sm:text-2xl font-extrabold tracking-tight ${
-            remaining_budget >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
-          }`}>
-            {formatCurrency(remaining_budget)}
-          </span>
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+            <PieChart size={18} strokeWidth={1.9} />
+          </div>
+          <div className="min-w-0">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+              {t('remainingBudget', 'Remaining Budget')}
+            </span>
+            <span className={`text-base sm:text-lg font-extrabold tracking-tight tabular-nums truncate block ${
+              remaining_budget >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
+            }`}>
+              {formatCurrency(remaining_budget)}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -440,7 +460,7 @@ export default function Reports({
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6 animate-tab-content">
           {/* Spending by Category (Donut + Legend) */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-5 transition-colors">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 transition-colors">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               {t('spendingByCategory', 'Spending by Category')}
             </h3>
@@ -471,7 +491,7 @@ export default function Reports({
                         cy={center}
                         r={radius}
                         fill="transparent"
-                        stroke={slice.color || '#6C47FF'}
+                        stroke={slice.color || '#1D72B8'}
                         strokeWidth={strokeWidth}
                         strokeDasharray={slice.strokeDasharray}
                         strokeDashoffset={slice.strokeDashoffset}
@@ -496,7 +516,7 @@ export default function Reports({
                       <div className="flex items-center gap-2.5 truncate">
                         <span
                           className="w-3 h-3 rounded-full flex-shrink-0 shadow-xs"
-                          style={{ backgroundColor: item.color || '#6C47FF' }}
+                          style={{ backgroundColor: item.color || '#1D72B8' }}
                         />
                         <span className="text-slate-700 dark:text-slate-200 font-medium truncate">
                           {item.name}
@@ -513,7 +533,7 @@ export default function Reports({
           </div>
 
           {/* Monthly Trend Bar Chart */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-5 transition-colors">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-5 transition-colors">
             <div className="flex items-center justify-between">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 {t('monthlySpendingTrend', 'Monthly Spending Trend')}
@@ -552,83 +572,89 @@ export default function Reports({
                 });
               }
 
-              const maxTrendSpend = Math.max(...sixMonthsTrend.map(m => m.total || 0), budget || 0, 1000);
-              const yAxisMax = Math.max(5000, Math.ceil(maxTrendSpend / 5000) * 5000);
-              const formatTick = (val) => (val >= 1000 ? `${Math.round(val / 1000)}K` : String(val));
-              const ticks = [yAxisMax, yAxisMax * 0.75, yAxisMax * 0.5, yAxisMax * 0.25, 0];
+              const maxTrendSpend = Math.max(...sixMonthsTrend.map(m => m.total || 0), 1000);
+              const w = 320;
+              const h = 110;
+              const padX = 14;
+              const padY = 12;
+              const pts = sixMonthsTrend.map((m, idx) => {
+                const x = padX + (idx * (w - padX * 2)) / Math.max(1, sixMonthsTrend.length - 1);
+                const y = h - padY - ((m.total / maxTrendSpend) * (h - padY * 2));
+                return { x, y, ...m };
+              });
+              const linePath = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+              const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${h} L ${pts[0].x.toFixed(1)} ${h} Z`;
 
               return (
-                <div className="flex gap-4 pt-4 pb-1">
-                  {/* Y Axis ticks */}
-                  <div className="flex flex-col justify-between text-[10px] font-semibold text-slate-400 dark:text-slate-500 pr-1 h-44">
-                    {ticks.map((t, idx) => (
-                      <span key={idx}>{formatTick(t)}</span>
-                    ))}
+                <div className="space-y-3 pt-1">
+                  {/* Smooth SVG Area Trend Chart (Finora Insights Style) */}
+                  <div className="w-full overflow-hidden">
+                    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-36 overflow-visible">
+                      <defs>
+                        <linearGradient id="finoraAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#1D72B8" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#1D72B8" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      {[0.25, 0.5, 0.75].map((ratio, i) => (
+                        <line
+                          key={i}
+                          x1={padX}
+                          x2={w - padX}
+                          y1={padY + ratio * (h - padY * 2)}
+                          y2={padY + ratio * (h - padY * 2)}
+                          stroke="currentColor"
+                          strokeDasharray="3 3"
+                          className="text-slate-200 dark:text-white/10"
+                        />
+                      ))}
+                      <path d={areaPath} fill="url(#finoraAreaGrad)" />
+                      <path
+                        d={linePath}
+                        fill="none"
+                        stroke="#1D72B8"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      {pts.map((p) => (
+                        <g key={p.month_key}>
+                          <circle
+                            cx={p.x}
+                            cy={p.y}
+                            r={p.is_current ? 5 : 3.5}
+                            fill={p.is_current ? '#1D72B8' : '#FFFFFF'}
+                            stroke="#1D72B8"
+                            strokeWidth="2"
+                          />
+                        </g>
+                      ))}
+                    </svg>
                   </div>
 
-                  {/* Bars */}
-                  <div className="flex-1 flex items-end justify-between gap-2 sm:gap-3 h-44 border-b border-slate-100 dark:border-white/10 pb-1">
-                    {sixMonthsTrend.map((m) => {
-                      const hasSpend = m.total > 0;
-                      const heightPercent = hasSpend
-                        ? Math.min(100, Math.max(12, (m.total / yAxisMax) * 100))
-                        : 3;
-                      const isCurrent = m.is_current;
-
+                  {/* Interactive Month Selector Strip */}
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {pts.map((m) => {
+                      const clickable = availableMonths.includes(m.month_key);
                       return (
-                        <div
+                        <button
                           key={m.month_key}
-                          onClick={() => {
-                            if (availableMonths.includes(m.month_key)) {
-                              onSelectMonth(m.month_key);
-                            }
-                          }}
-                          className={`flex-1 flex flex-col items-center gap-2 group ${
-                            availableMonths.includes(m.month_key) ? 'cursor-pointer' : 'cursor-default'
+                          type="button"
+                          disabled={!clickable}
+                          onClick={() => clickable && onSelectMonth(m.month_key)}
+                          className={`py-1.5 px-1 rounded-xl text-center transition-all ${
+                            m.is_current
+                              ? 'bg-[#1D72B8] text-white shadow-xs'
+                              : clickable
+                              ? 'bg-slate-50 dark:bg-white/5 hover:bg-blue-50 text-slate-600 dark:text-slate-300 cursor-pointer'
+                              : 'text-slate-400 dark:text-slate-600 cursor-default'
                           }`}
                         >
-                          {/* Tooltip / Highlight pill for active */}
-                          <div className="h-6 flex items-center justify-center">
-                            {isCurrent ? (
-                              <span className="text-[10px] font-black bg-[#6C47FF] dark:bg-[#8B5CF6] text-white px-2 py-0.5 rounded shadow-sm whitespace-nowrap">
-                                {formatCurrency(m.total)}
-                              </span>
-                            ) : hasSpend ? (
-                              <span className="text-[10px] font-semibold text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                                {formatCurrency(m.total)}
-                              </span>
-                            ) : (
-                              <span className="text-[9px] font-medium text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                                ₹0
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Bar */}
-                          <div className="w-full max-w-[34px] h-32 flex items-end">
-                            <div
-                              className={`w-full rounded-t-xl transition-all duration-500 ${
-                                isCurrent
-                                  ? 'bg-gradient-to-t from-[#5B27DC] to-[#7B42F6] dark:from-[#7C3AED] dark:to-[#A78BFA] shadow-md shadow-purple-500/30'
-                                  : hasSpend
-                                  ? 'bg-purple-100 dark:bg-white/10 hover:bg-purple-200 dark:hover:bg-white/20'
-                                  : 'bg-slate-100 dark:bg-white/5 hover:bg-slate-200'
-                              }`}
-                              style={{ height: `${heightPercent}%` }}
-                            />
-                          </div>
-
-                          {/* Month label */}
-                          <span
-                            className={`text-[11px] sm:text-xs transition-colors ${
-                              isCurrent
-                                ? 'font-bold text-[#6C47FF] dark:text-[#A78BFA]'
-                                : 'font-medium text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
-                            {m.label}
+                          <span className="text-[10px] font-bold block">{m.label}</span>
+                          <span className={`text-[9px] tabular-nums block truncate ${m.is_current ? 'text-blue-100' : 'text-slate-400'}`}>
+                            {m.total > 0 ? formatCurrency(m.total) : '—'}
                           </span>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -643,11 +669,11 @@ export default function Reports({
       {activeTab === 'category' && (
         <div className="space-y-5 animate-tab-content">
           {/* Visual Top Categories Bar Chart */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <BarChart2 size={18} className="text-[#6C47FF] dark:text-[#A78BFA]" />
+                  <BarChart2 size={18} className="text-[#1D72B8] dark:text-[#60A5FA]" />
                   <span>Category Spending Distribution</span>
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -655,7 +681,7 @@ export default function Reports({
                 </p>
               </div>
               {category_breakdown.length > 0 && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#6C47FF] dark:text-[#A78BFA] text-xs font-bold self-start">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#1D72B8] dark:text-[#60A5FA] text-xs font-bold self-start">
                   <span>Top: {category_breakdown[0]?.name || category_breakdown[0]?.category}</span>
                   <span>({category_breakdown[0]?.percentage}%)</span>
                 </div>
@@ -680,7 +706,7 @@ export default function Reports({
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-extrabold text-slate-900 dark:text-white">{formatCurrency(catTotal)}</span>
-                        <span className="text-[11px] font-bold text-[#6C47FF] dark:text-[#A78BFA] w-11 text-right">{cat.percentage}%</span>
+                        <span className="text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA] w-11 text-right">{cat.percentage}%</span>
                       </div>
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-white/5 h-2.5 rounded-full overflow-hidden">
@@ -688,7 +714,7 @@ export default function Reports({
                         className="h-full rounded-full transition-all duration-500 shadow-xs"
                         style={{
                           width: `${barWidth}%`,
-                          backgroundColor: cat.color || '#6C47FF'
+                          backgroundColor: cat.color || '#1D72B8'
                         }}
                       />
                     </div>
@@ -699,7 +725,7 @@ export default function Reports({
           </div>
 
           {/* All Category Expenditures Cards */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-4 transition-colors">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4 transition-colors">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 All Category Expenditures ({category_breakdown.length})
@@ -723,7 +749,7 @@ export default function Reports({
                         </span>
                         <div
                           className="w-9 h-9 rounded-xl flex items-center justify-center shadow-xs flex-shrink-0"
-                          style={{ backgroundColor: `${cat.color || '#6C47FF'}20` }}
+                          style={{ backgroundColor: `${cat.color || '#1D72B8'}20` }}
                         >
                           <CategoryIcon name={catName} icon={cat.icon} color={cat.color} size={18} />
                         </div>
@@ -741,7 +767,7 @@ export default function Reports({
                         <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white block">
                           {formatCurrency(catTotal)}
                         </span>
-                        <span className="text-xs font-bold text-[#6C47FF] dark:text-[#A78BFA]">
+                        <span className="text-xs font-bold text-[#1D72B8] dark:text-[#60A5FA]">
                           {cat.percentage}%
                         </span>
                       </div>
@@ -749,7 +775,7 @@ export default function Reports({
 
                     <div className="w-full bg-slate-200 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#6C47FF] dark:bg-[#8B5CF6]"
+                        className="h-full rounded-full bg-[#1D72B8] dark:bg-[#3B82F6]"
                         style={{ width: `${Math.min(cat.percentage, 100)}%` }}
                       />
                     </div>
@@ -765,11 +791,11 @@ export default function Reports({
       {activeTab === 'payment' && (
         <div className="space-y-5 animate-tab-content">
           {/* Visual Payment Methods Distribution Bar */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <CreditCard size={18} className="text-[#6C47FF] dark:text-[#A78BFA]" />
+                  <CreditCard size={18} className="text-[#1D72B8] dark:text-[#60A5FA]" />
                   <span>Payment Channels Split</span>
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -782,7 +808,7 @@ export default function Reports({
             <div className="space-y-3 pt-2">
               <div className="w-full h-4 rounded-full overflow-hidden flex bg-slate-100 dark:bg-white/5 shadow-inner">
                 {payment_breakdown.map((pm, idx) => {
-                  const colors = ['#6C47FF', '#10B981', '#3B82F6', '#F59E0B', '#EC4899'];
+                  const colors = ['#1D72B8', '#10B981', '#3B82F6', '#F59E0B', '#EC4899'];
                   const color = colors[idx % colors.length];
                   const pct = Math.max(2, parseFloat(pm.percentage) || 0);
                   return (
@@ -802,7 +828,7 @@ export default function Reports({
               {/* Legend with percentages */}
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 {payment_breakdown.map((pm, idx) => {
-                  const colors = ['#6C47FF', '#10B981', '#3B82F6', '#F59E0B', '#EC4899'];
+                  const colors = ['#1D72B8', '#10B981', '#3B82F6', '#F59E0B', '#EC4899'];
                   const color = colors[idx % colors.length];
                   return (
                     <div key={pm.payment_mode || pm.mode || idx} className="flex items-center gap-1.5 text-xs font-semibold">
@@ -817,7 +843,7 @@ export default function Reports({
           </div>
 
           {/* Payment Mode Detail Cards */}
-          <div className="bg-white dark:bg-[#151226] rounded-3xl p-5 sm:p-6 border border-slate-100 dark:border-white/10 shadow-sm space-y-4 transition-colors">
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4 transition-colors">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Payment Mode Breakdown Details
             </h3>
@@ -836,7 +862,7 @@ export default function Reports({
                       <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
                         {pmMode}
                       </span>
-                      <span className="text-xs font-extrabold text-[#6C47FF] dark:text-[#A78BFA] bg-purple-50 dark:bg-purple-950/60 px-2.5 py-1 rounded-full">
+                      <span className="text-xs font-extrabold text-[#1D72B8] dark:text-[#60A5FA] bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full">
                         {pm.percentage}% of total
                       </span>
                     </div>

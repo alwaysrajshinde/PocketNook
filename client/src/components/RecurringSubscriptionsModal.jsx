@@ -154,7 +154,7 @@ export default function RecurringSubscriptionsModal({
       data-testid="recurring-subscriptions-modal"
     >
       <div className="relative w-full max-w-2xl bg-white dark:bg-[#16132A] rounded-3xl border border-slate-200/80 dark:border-purple-500/20 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
-        
+
         {/* Header */}
         <div className="px-6 py-4.5 border-b border-slate-100 dark:border-purple-500/10 flex items-center justify-between bg-gradient-to-r from-purple-500/5 via-transparent to-pink-500/5">
           <div className="flex items-center gap-3">
@@ -223,11 +223,10 @@ export default function RecurringSubscriptionsModal({
               type="button"
               data-testid="tab-active-subs"
               onClick={() => setActiveTab('list')}
-              className={`pb-2.5 px-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${
-                activeTab === 'list'
-                  ? 'border-[#6C47FF] text-[#6C47FF] dark:text-[#C084FC]'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
+              className={`pb-2.5 px-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${activeTab === 'list'
+                ? 'border-[#6C47FF] text-[#6C47FF] dark:text-[#C084FC]'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
             >
               All Subscriptions ({subscriptions.length})
             </button>
@@ -235,11 +234,10 @@ export default function RecurringSubscriptionsModal({
               type="button"
               data-testid="tab-upcoming-subs"
               onClick={() => setActiveTab('upcoming')}
-              className={`pb-2.5 px-3 text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'upcoming'
-                  ? 'border-amber-500 text-amber-500'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
+              className={`pb-2.5 px-3 text-xs font-bold transition-all border-b-2 cursor-pointer flex items-center gap-1.5 ${activeTab === 'upcoming'
+                ? 'border-amber-500 text-amber-500'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
             >
               <AlertCircle size={13} />
               <span>Upcoming Renewals ({upcomingRenewals.length})</span>
@@ -494,28 +492,25 @@ export default function RecurringSubscriptionsModal({
                     <div
                       key={sub.id}
                       data-testid={`subscription-item-${sub.id}`}
-                      className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                        isPaused
-                          ? 'border-slate-200/50 dark:border-white/5 bg-slate-50/40 dark:bg-white/[0.01] opacity-60'
-                          : 'border-slate-200 dark:border-purple-500/15 bg-white dark:bg-white/[0.02] hover:border-purple-500/40'
-                      }`}
+                      className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isPaused
+                        ? 'border-slate-200/50 dark:border-white/5 bg-slate-50/40 dark:bg-white/[0.01] opacity-60'
+                        : 'border-slate-200 dark:border-purple-500/15 bg-white dark:bg-white/[0.02] hover:border-purple-500/40'
+                        }`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold flex-shrink-0 ${
-                          isPaused
-                            ? 'bg-slate-200 dark:bg-white/10 text-slate-400'
-                            : 'bg-purple-500/10 text-[#6C47FF] dark:text-[#C084FC] border border-purple-500/20'
-                        }`}>
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold flex-shrink-0 ${isPaused
+                          ? 'bg-slate-200 dark:bg-white/10 text-slate-400'
+                          : 'bg-purple-500/10 text-[#6C47FF] dark:text-[#C084FC] border border-purple-500/20'
+                          }`}>
                           <CalendarClock size={16} />
                         </div>
                         <div>
                           <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <span>{sub.name}</span>
-                            <span className={`text-[10px] px-2 py-0.2 rounded-full font-bold uppercase ${
-                              isPaused
-                                ? 'bg-slate-200 dark:bg-white/10 text-slate-500'
-                                : 'bg-purple-500/15 text-[#6C47FF] dark:text-[#C084FC]'
-                            }`}>
+                            <span className={`text-[10px] px-2 py-0.2 rounded-full font-bold uppercase ${isPaused
+                              ? 'bg-slate-200 dark:bg-white/10 text-slate-500'
+                              : 'bg-purple-500/15 text-[#6C47FF] dark:text-[#C084FC]'
+                              }`}>
                               {sub.frequency}
                             </span>
                             {isPaused && (

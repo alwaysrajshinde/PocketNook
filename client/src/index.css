@@ -366,6 +366,54 @@ html.dark ::-webkit-scrollbar-thumb {
 }
 
 /* 8. Sub-tab Content Cross-fade */
+/* 10. QA UI Redesign Utilities (Soft-Blue Atmosphere, Slide & Bottom Sheet Animations) */
+.soft-blue-atmosphere {
+  background: linear-gradient(180deg, #9ec8f5 0%, #d9ebfc 26%, #f5f8fd 58%, #ffffff 100%);
+}
+
+html.dark .soft-blue-atmosphere,
+html.theme-dark .soft-blue-atmosphere {
+  background: linear-gradient(180deg, #09172e 0%, #071021 38%, #050912 75%, #050912 100%);
+}
+
+@keyframes pageSlideFromRight {
+  from { opacity: 0; transform: translate3d(28px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes pageSlideFromLeft {
+  from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.page-slide-left {
+  animation: pageSlideFromRight 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.page-slide-right {
+  animation: pageSlideFromLeft 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-up {
+  animation: slideUp var(--motion-duration-smooth, 260ms) var(--motion-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  will-change: opacity, transform;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @keyframes tabEnter {
   from {
     opacity: 0;

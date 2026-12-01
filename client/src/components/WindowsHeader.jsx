@@ -1,29 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar, ChevronDown, RefreshCw, Bell, Sun, Moon, CheckCircle2, LogOut, User } from 'lucide-react';
+import React from 'react';
+import { Bell, Sun, Moon, Plus, Settings as SettingsIcon, Wallet } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { IS_QA, APP_DISPLAY_NAME } from '../utils/appBrand';
+import MonthSelectorPill from './MonthSelectorPill';
 
 export default function WindowsHeader({
-  userName = "User",
-  userEmail = "",
-  selectedMonth = "2026-11",
+  userName = 'User',
+  selectedMonth = '2026-11',
   availableMonths = [],
   onSelectMonth,
+  onOpenAddExpense,
   onOpenNotifications,
-  onOpenProfile,
-  onLogout,
-  hasUnreadNotifications = false,
-  onRefresh,
-  activeTab = 'home',
-  authProvider = 'password',
-  emailVerified = false,
-  onResendVerification
+  onOpenSettings,
+  hasUnreadNotifications = false
 }) {
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
   const { t } = useLanguage();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -32,172 +25,108 @@ export default function WindowsHeader({
     return t('goodEvening', 'Good Evening');
   };
 
-  const formatMonthName = (monthKey) => {
-    if (!monthKey || monthKey === 'all') return 'All Time';
-    const [year, month] = monthKey.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1, 1);
-    return date.toLocaleString('default', { month: 'short', year: 'numeric' });
-  };
-
-  const handleRefresh = async () => {
-    try {
-      setRefreshing(true);
-      if (onRefresh) await onRefresh();
-    } catch (e) {
-      console.warn('Refresh failed:', e);
-    } finally {
-      setTimeout(() => setRefreshing(false), 400);
-    }
-  };
-
-  const initials = (userName || 'User')
-    .trim()
-    .charAt(0)
-    .toUpperCase() || 'R';
+  const initials = (userName || 'U')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'U';
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-      {/* Greeting Title */}
-      <div>
-        {activeTab === 'transactions' ? (
-          <>
-            <h1 className="text-2xl sm:text-[26px] font-extrabold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
-              {t('transactions', 'Transactions')}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-[#A78BFA]/80 mt-0.5">
-              {t('expenseRecords', 'Expense records & history')}
-            </p>
-          </>
-        ) : activeTab === 'reports' ? (
-          <>
-            <h1 className="text-2xl sm:text-[26px] font-extrabold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
-              {t('reports', 'Reports')}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-[#A78BFA]/80 mt-0.5">
-              {t('spendingAnalytics', 'Spending & expense analytics')}
-            </p>
-          </>
-        ) : activeTab === 'settings' ? (
-          <>
-            <h1 className="text-2xl sm:text-[26px] font-extrabold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
-              {t('more', 'More')}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-[#A78BFA]/80 mt-0.5">
-              {t('moreSubtitle', 'Settings, data management and preferences')}
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className="text-2xl sm:text-[26px] font-extrabold text-slate-900 dark:text-white flex items-center gap-2 tracking-tight">
-              {getGreeting()}, {userName.split(' ')[0]}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Here's your expense summary
-            </p>
-          </>
-        )}
-      </div>
+    <header className="sticky top-0 z-30 w-full backdrop-blur-xl bg-white/85 dark:bg-[#0B1220]/85 border-b border-slate-200/75 dark:border-white/[0.08] transition-colors">
+      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+        {/* Left: Brand + Divider + Context Greeting */}
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex items-center gap-2.5 flex-shrink-0">
+            <div
+              className={`relative w-9 h-9 rounded-xl text-white flex items-center justify-center shadow-xs ${
+                IS_QA ? 'bg-amber-600' : 'bg-[#0B1220] dark:bg-[#1D72B8]'
+              }`}
+              title={APP_DISPLAY_NAME}
+            >
+              <Wallet size={17} strokeWidth={2.2} />
+              {IS_QA && (
+                <span className="absolute -bottom-1 -right-1 px-1 bg-slate-900 text-amber-300 border border-amber-300 text-[8px] font-black rounded leading-tight">
+                  QA
+                </span>
+              )}
+            </div>
+            <span className="text-[15px] font-extrabold text-[#0B1220] dark:text-white tracking-tight">
+              {APP_DISPLAY_NAME}
+            </span>
+          </div>
 
-      {/* Action Controls Toolbar */}
-      <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="h-4 w-px bg-slate-200 dark:bg-white/10 hidden lg:block" />
 
-        {/* Refresh Data Button */}
-        <button
-          onClick={handleRefresh}
-          disabled={refreshing}
-          title="Refresh expense records and dashboard"
-          className="flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold shadow-xs transition-colors cursor-pointer bg-purple-50 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-800/40 text-[#6C47FF] dark:text-[#A78BFA] hover:bg-purple-100/70"
-        >
-          <RefreshCw size={14} className={`text-[#6C47FF] dark:text-[#A78BFA] ${refreshing ? 'animate-spin' : ''}`} />
-          <span className="hidden md:inline">Refresh Data</span>
-        </button>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate hidden lg:block">
+            {getGreeting()}, <strong className="font-semibold text-slate-700 dark:text-slate-200">{(userName || 'User').split(' ')[0]}</strong>
+          </span>
+        </div>
 
-        {/* Theme Toggle Button */}
-        <button
-          onClick={toggleTheme}
-          title={`Switch to ${isDark ? 'Light' : 'Dark'} Theme`}
-          className="w-10 h-10 rounded-full bg-white dark:bg-[#16132A] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-amber-300 shadow-xs hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
-        >
-          {isDark ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
+        {/* Right Controls: Month Pill | Add Expense CTA | Utility Icons | Account/Settings */}
+        <div className="flex items-center gap-2.5 flex-shrink-0">
+          {availableMonths && availableMonths.length > 0 && onSelectMonth && (
+            <MonthSelectorPill
+              selectedMonth={selectedMonth}
+              availableMonths={availableMonths}
+              onSelectMonth={onSelectMonth}
+              variant="desktop"
+              dropdownAlign="right"
+            />
+          )}
 
-        {/* User Avatar with Profile Dropdown Menu (includes Notifications) */}
-        <div className="relative">
+          {onOpenAddExpense && (
+            <button
+              type="button"
+              onClick={onOpenAddExpense}
+              className="h-9 px-4 rounded-full bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              <span>{t('addExpense', 'Add Expense')}</span>
+            </button>
+          )}
+
+          <span className="h-4 w-px bg-slate-200 dark:bg-white/10 mx-0.5" />
+
           <button
-            onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-            className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#381285] to-[#763cf8] text-white font-bold text-xs flex items-center justify-center shadow-xs hover:opacity-90 transition-opacity cursor-pointer ring-2 ring-purple-500/20 relative"
+            type="button"
+            onClick={toggleTheme}
+            title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
+            aria-label="Toggle Theme"
+            className="w-9 h-9 rounded-full bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-200/70 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/[0.08] flex items-center justify-center text-slate-700 dark:text-amber-300 transition-colors cursor-pointer"
           >
-            {initials}
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-[#C084FC] rounded-full ring-2 ring-white dark:ring-[#16132A]" />
+            {isDark ? <Sun size={15} /> : <Moon size={15} />}
           </button>
 
-          {profileDropdownOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setProfileDropdownOpen(false)} />
-              <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#1A172B] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-2 z-40 space-y-1 animate-slide-up">
-                {/* Profile Header */}
-                <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-white/5">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white block truncate">
-                    {userName}
-                  </span>
-                  <span className="text-[11px] text-slate-400 block truncate">
-                    {userEmail}
-                  </span>
-                  {authProvider === 'google.com' ? (
-                    <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
-                      <CheckCircle2 size={11} />
-                      <span>Google Account</span>
-                    </span>
-                  ) : emailVerified ? (
-                    <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
-                      <CheckCircle2 size={11} />
-                      <span>Email Verified</span>
-                    </span>
-                  ) : (
-                    <div className="mt-1.5 flex items-center justify-between gap-1">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
-                        <span>Pending Verification</span>
-                      </span>
-                      {onResendVerification && (
-                        <button
-                          onClick={onResendVerification}
-                          className="text-[10px] text-[#6C47FF] dark:text-[#A78BFA] font-bold hover:underline cursor-pointer"
-                        >
-                          Resend
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
+          <button
+            type="button"
+            onClick={onOpenNotifications}
+            aria-label="Notifications"
+            className="relative w-9 h-9 rounded-full bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-200/70 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/[0.08] flex items-center justify-center text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+          >
+            <Bell size={15} />
+            {hasUnreadNotifications && (
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#1D72B8] ring-2 ring-white dark:ring-[#0B1220]" />
+            )}
+          </button>
 
-                {/* Profile Actions */}
-                <button
-                  onClick={() => {
-                    setProfileDropdownOpen(false);
-                    if (onOpenProfile) onOpenProfile();
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors text-left cursor-pointer"
-                >
-                  <User size={14} className="text-slate-400" />
-                  <span>Account Settings</span>
-                </button>
-
-                {/* Log Out */}
-                <button
-                  onClick={() => {
-                    setProfileDropdownOpen(false);
-                    if (onLogout) onLogout();
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
-                >
-                  <LogOut size={14} />
-                  <span>Log Out</span>
-                </button>
-              </div>
-            </>
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="Settings & Account"
+              aria-label="Settings & Account"
+              data-testid="desktop-settings-btn"
+              className="h-9 pl-1.5 pr-3 rounded-full bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-200/70 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/[0.08] flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            >
+              <span className="w-6 h-6 rounded-full bg-[#0B1220] dark:bg-[#1D72B8] text-white text-[10px] font-bold flex items-center justify-center">
+                {initials}
+              </span>
+              <SettingsIcon size={13} className="text-slate-500 dark:text-slate-400" />
+            </button>
           )}
         </div>
       </div>
-    </div>
+    </header>
   );
 }

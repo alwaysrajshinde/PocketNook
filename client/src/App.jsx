@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import WindowsSidebar from './components/WindowsSidebar';
 import WindowsHeader from './components/WindowsHeader';
 import Header from './components/Header';
 import Navbar from './components/Navbar';
@@ -9,6 +8,8 @@ import Transactions from './pages/Transactions';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import AddExpenseModal from './components/AddExpenseModal';
+import BudgetModal from './components/BudgetModal';
+import SpeedChipsModal from './components/SpeedChipsModal';
 import NotificationsModal from './components/NotificationsModal';
 import OnboardingTourModal from './components/OnboardingTourModal';
 import ReleaseNotesModal from './components/ReleaseNotesModal';
@@ -263,6 +264,10 @@ function MainApp() {
   }, [user]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
+  const [budgetCardRect, setBudgetCardRect] = useState(null);
+  const [isSpeedChipsOpen, setIsSpeedChipsOpen] = useState(false);
+  const [isDesktopSettingsOpen, setIsDesktopSettingsOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -577,223 +582,236 @@ function MainApp() {
   return (
     <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] transition-colors flex flex-col font-sans">
       {/* ========================================================
-          1. WINDOWS DESKTOP DASHBOARD (>= 1024px)
-          Strictly following Purple Expense Tracker Dashboard.png
+          1. SINGLE-PAGE PRO WEB DASHBOARD (>= 1024px)
          ======================================================== */}
       {isDesktopScreen ? (
-        <div className="flex-1 flex overflow-hidden h-screen">
-          {/* Left Windows Sidebar with 9 navigation items and Raj Shinde profile footer */}
-          <div className="flex-shrink-0">
-            <WindowsSidebar
-              activeTab={activeTab === 'settings' ? settingsSection : activeTab}
-              onTabChange={handleSidebarTabChange}
-              onOpenAddExpense={() => openAddModal(null)}
-              userName={settings.user_name || user?.name || 'User'}
-              userEmail={settings.user_email || user?.email || ''}
-              onLogout={handleLogout}
-              onOpenReleaseNotes={() => setIsReleaseNotesOpen(true)}
-            />
-          </div>
+        <div className="flex-1 flex flex-col min-h-screen bg-[#F4F7FB] dark:bg-[#070B14] transition-colors">
+          {/* Real-time Offline / Syncing Progress Indicator (Desktop) */}
+          <SyncProgressIndicator syncState={syncState} isDesktop={true} />
 
-          {/* Main Desktop Work Area */}
-          <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
-            {/* Real-time Offline / Syncing Progress Indicator (Desktop) */}
-            <SyncProgressIndicator syncState={syncState} isDesktop={true} />
-
-            {/* Unverified Email Warning Banner (Desktop) */}
-            {user && !isEmailVerified && !dismissedEmailBanner && (
-              <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-4 transition-colors">
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <ShieldCheck size={16} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
-                  <span className="font-medium truncate">
-                    Please verify your email ({user.email}). Email verification helps confirm you own this address, protects your account, and enables password recovery.
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleResendVerification}
-                    className="font-bold text-[#6C47FF] dark:text-[#A78BFA] hover:underline cursor-pointer"
-                  >
-                    Resend Email
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDismissEmailBanner}
-                    aria-label="Dismiss verification notification"
-                    title="Dismiss for this session"
-                    className="p-1 rounded-lg text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors cursor-pointer"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
+          {/* Unverified Email Warning Banner (Desktop) */}
+          {user && !isEmailVerified && !dismissedEmailBanner && (
+            <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-4 transition-colors">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <ShieldCheck size={16} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                <span className="font-medium truncate">
+                  Please verify your email ({user.email}). Email verification helps confirm you own this address, protects your account, and enables password recovery.
+                </span>
               </div>
-            )}
+              <div className="flex items-center gap-3 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  className="font-bold text-[#1D72B8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                >
+                  Resend Email
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDismissEmailBanner}
+                  aria-label="Dismiss verification notification"
+                  title="Dismiss for this session"
+                  className="p-1 rounded-lg text-amber-700 dark:text-amber-400 hover:bg-amber-500/20 transition-colors cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+          )}
 
-            {/* Windows Header Bar (Matching Purple Expense Tracker Dashboard.png) */}
-            <div className="px-5 sm:px-7 pt-5">
-              <WindowsHeader
-                userName={settings.user_name || user?.name || 'User'}
-                userEmail={settings.user_email || user?.email || ''}
+          {/* Sticky Pro Web Navigation Bar */}
+          <WindowsHeader
+            userName={settings.user_name || user?.name || 'User'}
+            selectedMonth={selectedMonth}
+            availableMonths={availableMonths}
+            onSelectMonth={setSelectedMonth}
+            onOpenAddExpense={() => openAddModal(null)}
+            onOpenNotifications={openNotificationsModal}
+            onOpenSettings={() => {
+              setSettingsSection('account');
+              setIsDesktopSettingsOpen(true);
+            }}
+            hasUnreadNotifications={hasUnreadNotifs}
+          />
+
+          {/* Single-Page Pro Bento Workspace */}
+          <main className="flex-1 px-6 py-6 pb-12 max-w-7xl mx-auto w-full">
+            <div className="page-enter">
+              <Home
+                dashboardData={dashboardData}
+                reportsData={reportsData}
+                categories={categories}
                 selectedMonth={selectedMonth}
+                animateNumbers={!showWelcomeOverlay}
                 availableMonths={availableMonths}
-                onSelectMonth={setSelectedMonth}
-                onOpenNotifications={openNotificationsModal}
-                onOpenProfile={() => {
-                  handleNavigate({ tab: 'settings', section: 'profile' });
+                onOpenAddExpense={() => openAddModal(null)}
+                onQuickAddExpense={handleSaveTransaction}
+                onEditTransaction={(tx) => openAddModal(tx)}
+                onDeleteTransaction={handleDeleteTransaction}
+                onViewAllCategories={() => {
+                  setSettingsSection('categories');
+                  setIsDesktopSettingsOpen(true);
                 }}
-                onLogout={handleLogout}
-                hasUnreadNotifications={hasUnreadNotifs}
-                onRefresh={handleRefreshAll}
-                activeTab={activeTab}
-                authProvider={user?.providerId || 'password'}
-                emailVerified={Boolean(user?.emailVerified || user?.isGoogleUser)}
-                onResendVerification={handleResendVerification}
+                onSetBudget={(rect) => {
+                  setBudgetCardRect(rect || null);
+                  setIsBudgetModalOpen(true);
+                }}
+                onManageSpeedChips={() => setIsSpeedChipsOpen(true)}
+                formatCurrency={formatCurrency}
+                onSelectMonth={setSelectedMonth}
+                transactionsSlot={(
+                  <div className="bg-white dark:bg-[#0F172A] rounded-2xl p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
+                      <div>
+                        <h2 className="text-base font-bold text-[#0B1220] dark:text-white tracking-tight">
+                          Transactions
+                        </h2>
+                        <p className="text-[11px] text-slate-400">
+                          Search, filter, or select multiple entries to manage your ledger
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsImportModalOpen(true)}
+                        className="px-3.5 py-1.5 rounded-full bg-slate-100/90 dark:bg-white/[0.06] hover:bg-slate-200/70 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/[0.08] text-xs font-semibold text-[#0B1220] dark:text-white transition-colors cursor-pointer"
+                      >
+                        Import CSV / Excel
+                      </button>
+                    </div>
+                    <Transactions
+                      selectedMonth={selectedMonth}
+                      categories={categories}
+                      availableMonths={availableMonths}
+                      onEditTransaction={(tx) => openAddModal(tx)}
+                      onDeleteTransaction={handleDeleteTransaction}
+                      formatCurrency={formatCurrency}
+                      onSelectMonth={setSelectedMonth}
+                      onOpenImport={() => setIsImportModalOpen(true)}
+                      hideHeader={true}
+                    />
+                  </div>
+                )}
               />
             </div>
+          </main>
 
-            {/* Main Desktop Views */}
-            <main className="flex-1 px-5 sm:px-7 py-4 pb-8">
-              <div key={activeTab} className="page-enter">
-                {activeTab === 'home' && (
-                <Home
-                  dashboardData={dashboardData}
-                  reportsData={reportsData}
-                  categories={categories}
-                  selectedMonth={selectedMonth}
-                  availableMonths={availableMonths}
-                  onOpenAddExpense={() => openAddModal(null)}
-                  onQuickAddExpense={handleSaveTransaction}
-                  onViewAllCategories={() => {
-                    handleNavigate({ tab: 'settings', section: 'categories' });
-                  }}
-                  onViewAllTransactions={() => handleNavigate({ tab: 'transactions' })}
-                  onSetBudget={() => {
-                    handleNavigate({ tab: 'settings', section: 'budget' });
-                  }}
-                  formatCurrency={formatCurrency}
-                  onSelectMonth={setSelectedMonth}
-                />
-              )}
-
-              {activeTab === 'transactions' && (
-                <Transactions
-                  selectedMonth={selectedMonth}
-                  categories={categories}
-                  availableMonths={availableMonths}
-                  onEditTransaction={(tx) => openAddModal(tx)}
-                  onDeleteTransaction={handleDeleteTransaction}
-                  formatCurrency={formatCurrency}
-                  onSelectMonth={setSelectedMonth}
-                  onOpenImport={() => setIsImportModalOpen(true)}
-                />
-              )}
-
-              {activeTab === 'reports' && (
-                <Reports
-                  reportsData={reportsData}
-                  selectedMonth={selectedMonth}
-                  availableMonths={availableMonths}
-                  onSelectMonth={setSelectedMonth}
-                  formatCurrency={formatCurrency}
-                  activeTab={reportsActiveTab}
-                  onTabChange={handleReportsTabChange}
-                  isMobileScreen={false}
-                />
-              )}
-
-              {activeTab === 'settings' && (
-                <Settings
-                  settings={settings}
-                  categories={categories}
-                  initialSection={settingsSection}
-                  isDesktopScreen={true}
-                  selectedMonth={selectedMonth}
-                  availableMonths={availableMonths}
-                  onLogout={handleLogout}
-                  onOpenTour={() => setIsOnboardingTourOpen(true)}
-                  onOpenReleaseNotes={openReleaseNotesModal}
-                  onSectionChange={(sec) => handleNavigate({ tab: 'settings', section: sec }, true)}
-                  settingsSearch={settingsSearch}
-                  setSettingsSearch={setSettingsSearch}
-                  onUpdateSettings={async (data) => {
-                    const updated = await api.updateSettings(data);
-                    setSettings(prev => ({ ...prev, ...updated }));
-                    if (data.user_name) {
-                      setUser(prev => prev ? ({ ...prev, name: data.user_name, displayName: data.user_name }) : prev);
-                    }
-                    showToast('Settings saved successfully', 'success');
-                  }}
-                  onUpdateBudget={async (month, budget) => {
-                    await api.updateBudget(month, budget);
-                    loadMonthData(selectedMonth);
-                    showToast(`Monthly budget set to ${formatCurrency(budget)}`, 'success');
-                  }}
-                  onAddCategory={async (cat) => {
-                    await api.createCategory(cat);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast(`Category "${cat.name}" added successfully`, 'success');
-                  }}
-                  onUpdateCategory={async (id, data) => {
-                    await api.updateCategory(id, data);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast(`Category updated successfully`, 'success');
-                  }}
-                  onArchiveCategory={async (id) => {
-                    await api.archiveCategory(id);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast('Category archived', 'info');
-                  }}
-                  onRestoreCategory={async (id) => {
-                    await api.restoreCategory(id);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast('Category restored', 'success');
-                  }}
-                  onReassignCategory={async (oldCatName, newCatName, categoryIdToDelete) => {
-                    const reassigned = await api.reassignCategoryTransactions(oldCatName, newCatName);
-                    if (categoryIdToDelete) {
-                      await api.deleteCategory(categoryIdToDelete);
-                    }
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    handleRefreshAll();
-                    showToast(`Reassigned ${reassigned} transactions to "${newCatName}" and removed category`, 'success');
-                  }}
-                  onDeleteCategory={async (id) => {
-                    await api.deleteCategory(id);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast('Category deleted', 'info');
-                  }}
-                  onImportFile={api.importExcelOrCsv}
-                  onRestoreBackup={api.restoreBackup}
-                  onExportExcel={handleExportExcel}
-                  onExportJson={handleExportJson}
-                  nativeUpdateState={nativeUpdateState}
-                  onDownloadNativeApk={() => openNativeApkDownload(nativeUpdateState?.apkUrl)}
-                  onRefreshAll={handleRefreshAll}
-                  onOpenImport={() => setIsImportModalOpen(true)}
-                  onOpenImportHistory={() => setIsImportHistoryOpen(true)}
-                  onOpenNotifications={() => setIsNotificationsOpen(true)}
-                  hasUnreadNotifs={hasUnreadNotifs}
-                  formatCurrency={formatCurrency}
-                  selectedMonth={selectedMonth}
-                />
-              )}
-
-              {activeTab === 'not_found' && (
-                <NotFoundRoute
-                  rawPath={currentRoute?.rawPath}
-                  onGoHome={() => handleNavigate({ tab: 'home' })}
-                />
-              )}
+          {/* Slide-Over Settings & Account Drawer */}
+          {isDesktopSettingsOpen && (
+            <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/40 backdrop-blur-xs animate-fade-in">
+              <div className="fixed inset-0" onClick={() => setIsDesktopSettingsOpen(false)} />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Settings and Account"
+                className="relative z-10 w-full max-w-2xl h-full bg-[#F8FAFC] dark:bg-[#070B14] border-l border-slate-200/80 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden"
+              >
+                <div className="flex items-center justify-between px-6 py-4 bg-white/90 dark:bg-[#0B1220]/90 border-b border-slate-200/70 dark:border-white/10">
+                  <div>
+                    <h2 className="text-base font-extrabold text-[#0B1220] dark:text-white">
+                      Settings &amp; Account
+                    </h2>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Profile, budget, categories, preferences &amp; backup
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsDesktopSettingsOpen(false)}
+                    aria-label="Close Settings"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto p-6">
+                  <Settings
+                    settings={settings}
+                    categories={categories}
+                    initialSection={settingsSection}
+                    isDesktopScreen={true}
+                    selectedMonth={selectedMonth}
+                    availableMonths={availableMonths}
+                    onLogout={() => {
+                      setIsDesktopSettingsOpen(false);
+                      handleLogout();
+                    }}
+                    onOpenTour={() => setIsOnboardingTourOpen(true)}
+                    onOpenReleaseNotes={openReleaseNotesModal}
+                    onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
+                    onSectionChange={(sec) => setSettingsSection(sec)}
+                    settingsSearch={settingsSearch}
+                    setSettingsSearch={setSettingsSearch}
+                    onUpdateSettings={async (data) => {
+                      const updated = await api.updateSettings(data);
+                      setSettings(prev => ({ ...prev, ...updated }));
+                      if (data.user_name) {
+                        setUser(prev => prev ? ({ ...prev, name: data.user_name, displayName: data.user_name }) : prev);
+                      }
+                      showToast('Settings saved successfully', 'success');
+                    }}
+                    onUpdateBudget={async (month, budget) => {
+                      await api.updateBudget(month, budget);
+                      loadMonthData(selectedMonth);
+                      showToast(`Monthly budget set to ${formatCurrency(budget)}`, 'success');
+                    }}
+                    onAddCategory={async (cat) => {
+                      await api.createCategory(cat);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast(`Category "${cat.name}" added successfully`, 'success');
+                    }}
+                    onUpdateCategory={async (id, data) => {
+                      await api.updateCategory(id, data);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast(`Category updated successfully`, 'success');
+                    }}
+                    onArchiveCategory={async (id) => {
+                      await api.archiveCategory(id);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast('Category archived', 'info');
+                    }}
+                    onRestoreCategory={async (id) => {
+                      await api.restoreCategory(id);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast('Category restored', 'success');
+                    }}
+                    onReassignCategory={async (oldCatName, newCatName, categoryIdToDelete) => {
+                      const reassigned = await api.reassignCategoryTransactions(oldCatName, newCatName);
+                      if (categoryIdToDelete) {
+                        await api.deleteCategory(categoryIdToDelete);
+                      }
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      handleRefreshAll();
+                      showToast(`Reassigned ${reassigned} transactions to "${newCatName}" and removed category`, 'success');
+                    }}
+                    onDeleteCategory={async (id) => {
+                      await api.deleteCategory(id);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast('Category deleted', 'info');
+                    }}
+                    onImportFile={api.importExcelOrCsv}
+                    onRestoreBackup={api.restoreBackup}
+                    onExportExcel={handleExportExcel}
+                    onExportJson={handleExportJson}
+                    nativeUpdateState={nativeUpdateState}
+                    onDownloadNativeApk={() => openNativeApkDownload(nativeUpdateState?.apkUrl)}
+                    onRefreshAll={handleRefreshAll}
+                    onOpenImport={() => setIsImportModalOpen(true)}
+                    onOpenImportHistory={() => setIsImportHistoryOpen(true)}
+                    onOpenNotifications={() => setIsNotificationsOpen(true)}
+                    hasUnreadNotifs={hasUnreadNotifs}
+                    formatCurrency={formatCurrency}
+                    selectedMonth={selectedMonth}
+                  />
+                </div>
               </div>
-            </main>
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         /* ========================================================
@@ -896,6 +914,8 @@ function MainApp() {
               <AndroidHome
                 dashboardData={dashboardData}
                 categories={categories}
+                selectedMonth={selectedMonth}
+                animateNumbers={!showWelcomeOverlay}
                 onOpenAddExpense={() => openAddModal(null)}
                 onQuickAddExpense={handleSaveTransaction}
                 onEditTransaction={(tx) => openAddModal(tx)}
@@ -903,9 +923,11 @@ function MainApp() {
                   handleNavigate({ tab: 'settings', section: 'categories' });
                 }}
                 onViewAllTransactions={() => handleNavigate({ tab: 'transactions' })}
-                onSetBudget={() => {
-                  handleNavigate({ tab: 'settings', section: 'budget' });
+                onSetBudget={(rect) => {
+                  setBudgetCardRect(rect || null);
+                  setIsBudgetModalOpen(true);
                 }}
+                onManageSpeedChips={() => setIsSpeedChipsOpen(true)}
                 formatCurrency={formatCurrency}
               />
             )}
@@ -953,6 +975,7 @@ function MainApp() {
                   onLogout={handleLogout}
                   onOpenTour={() => setIsOnboardingTourOpen(true)}
                   onOpenReleaseNotes={openReleaseNotesModal}
+                  onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
                   onSectionChange={(sec) => handleNavigate({ tab: 'settings', section: sec }, true)}
                   settingsSearch={settingsSearch}
                   setSettingsSearch={setSettingsSearch}
@@ -1061,6 +1084,22 @@ function MainApp() {
         initialDate={dashboardData?.today_date || new Date().toISOString().slice(0, 10)}
         onSaveAnotherSuccess={() => showToast('Expense saved! Ready for next.', 'success')}
         currency={settings?.currency || '₹'}
+      />
+
+      <BudgetModal
+        isOpen={isBudgetModalOpen}
+        onClose={() => setIsBudgetModalOpen(false)}
+        sourceRect={budgetCardRect}
+        dashboardData={dashboardData}
+        selectedMonth={selectedMonth}
+        formatCurrency={formatCurrency}
+      />
+
+      <SpeedChipsModal
+        isOpen={isSpeedChipsOpen}
+        onClose={() => setIsSpeedChipsOpen(false)}
+        categories={categories}
+        formatCurrency={formatCurrency}
       />
 
       {/* Global Notifications Modal */}

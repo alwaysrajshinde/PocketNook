@@ -25,6 +25,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: pocketnook-android-ota-publish
+  cancel-in-progress: false
+
 jobs:
   build_android_and_ota:
     runs-on: ubuntu-latest
@@ -285,17 +289,69 @@ jobs:
           '
           echo "Verified HTTP 200 + SHA-256 ($ACTUAL_SHA) + ECDSA signature for $BUNDLE_URL before publishing ota-manifest."
 
-          # Publish signed update-manifest.json to dedicated ota-manifest branch (HTTPS + CORS *, zero conflict with main/deploy.yml)
+          # Publish signed update-manifest.json to ota-manifest branch WITHOUT force-pushing or deleting apk-manifest.json
+          REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           TMP_OTA=$(mktemp -d)
+          REMOTE_BRANCH_EXISTED="false"
+          HAD_APK_MANIFEST="false"
+
+          if git ls-remote --exit-code --heads "$REPO_URL" ota-manifest >/dev/null 2>&1; then
+            REMOTE_BRANCH_EXISTED="true"
+            git clone --depth 1 --branch ota-manifest "$REPO_URL" "$TMP_OTA"
+            if [ -f "${TMP_OTA}/apk-manifest.json" ]; then
+              HAD_APK_MANIFEST="true"
+            fi
+          else
+            (
+              cd "$TMP_OTA"
+              git init -b ota-manifest
+              git remote add origin "$REPO_URL"
+            )
+          fi
+
           cp "$MANIFEST_PATH" "${TMP_OTA}/update-manifest.json"
+
           (
             cd "$TMP_OTA"
-            git init -b ota-manifest
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
+
             git add update-manifest.json
-            git commit -m "ota: publish signed update-manifest ${TAG}"
-            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
-            git push --force origin ota-manifest
+            if ! git diff --cached --quiet; then
+              git commit -m "ota: publish signed update-manifest ${TAG}"
+            else
+              echo "No changes to update-manifest.json; skipping commit."
+            fi
+
+            # Validate required manifests in resulting branch tree before pushing
+            node -e 'JSON.parse(require("fs").readFileSync("update-manifest.json", "utf8"));'
+            if [ "$REMOTE_BRANCH_EXISTED" = "true" ] || [ "$HAD_APK_MANIFEST" = "true" ]; then
+              if [ ! -f "apk-manifest.json" ] || ! git ls-tree -r --name-only HEAD | grep -qx "apk-manifest.json"; then
+                echo "ERROR: Resulting ota-manifest branch is missing apk-manifest.json! Aborting push."
+                exit 1
+              fi
+              node -e 'JSON.parse(require("fs").readFileSync("apk-manifest.json", "utf8"));'
+            fi
+
+            # Non-force push with rebase retry to prevent silent overwrites during concurrent publishes
+            PUSH_OK="false"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:ota-manifest; then
+                PUSH_OK="true"
+                break
+              fi
+              echo "Concurrent ota-manifest update detected (attempt ${attempt}/3); fetching and rebasing..."
+              git fetch origin ota-manifest
+              git rebase FETCH_HEAD
+              if [ "$REMOTE_BRANCH_EXISTED" = "true" ] && { [ ! -f "apk-manifest.json" ] || ! git ls-tree -r --name-only HEAD | grep -qx "apk-manifest.json"; }; then
+                echo "ERROR: apk-manifest.json missing after rebase! Aborting push."
+                exit 1
+              fi
+            done
+
+            if [ "$PUSH_OK" != "true" ]; then
+              echo "ERROR: Failed to push ota-manifest safely after 3 attempts."
+              exit 1
+            fi
           )
           rm -rf "$TMP_OTA"
