@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { IS_QA, APP_DISPLAY_NAME } from '../utils/appBrand';
 import {
   Wallet,
   CheckCircle2,
@@ -14,14 +15,12 @@ import {
   Lock,
   User,
   X,
-  ArrowLeft,
   Sun,
   Moon
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import LegalModal from './LegalModal';
-import PublicLanding from './PublicLanding';
 import PublicLegalView from './PublicLegalView';
 import { saveIntendedRoute, consumeIntendedRoute } from '../services/routeService';
 
@@ -71,9 +70,8 @@ export default function AuthGate({ children }) {
   const [submitting, setSubmitting] = useState(false);
   const [legalModalType, setLegalModalType] = useState(null);
 
-  // Hash route & Public Homepage state (Resolves Google OAuth Verification Requirements)
+  // Hash route for standalone legal pages
   const [currentHash, setCurrentHash] = useState(() => (typeof window !== 'undefined' ? window.location.hash : ''));
-  const [showAuthCard, setShowAuthCard] = useState(false);
 
   useEffect(() => {
     const onHashChange = () => setCurrentHash(window.location.hash);
@@ -119,10 +117,11 @@ export default function AuthGate({ children }) {
       const intended = consumeIntendedRoute();
       if (intended) {
         let clean = intended.replace(/^#\/?/, '').replace(/^\//, '');
-        clean = clean.replace(/^(?:expense-tracker|pocketnook)\/?/i, '');
+        clean = clean.replace(/^(?:expense-tracker|pocketnook(?:-[a-z0-9_-]+)?)(?:\/|$)/i, '');
+        clean = clean.replace(/^-qa(?:\/|$)/i, '');
         clean = clean.replace(/^\/+/, '').replace(/\/+$/, '');
-        
-        if (!clean || clean === 'home' || clean === 'overview' || clean === 'pocketnook' || clean === 'expense-tracker') {
+
+        if (!clean || clean === 'home' || clean === 'overview' || clean === 'pocketnook' || clean === 'pocketnook-qa' || clean === '-qa' || clean === 'expense-tracker') {
           if (window.location.hash !== '#/overview') {
             window.location.hash = '#/overview';
           }
@@ -144,9 +143,9 @@ export default function AuthGate({ children }) {
   // Loading existing session on startup
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#f4f5fa] dark:bg-[#0d0b18] flex items-center justify-center p-6">
+      <div className="min-h-screen soft-blue-atmosphere dark:bg-[#0B1220] flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-3 text-slate-500">
-          <div className="w-10 h-10 border-3 border-[#6C47FF] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-3 border-[#1D72B8] border-t-transparent rounded-full animate-spin" />
           <span className="text-xs font-semibold tracking-wide">Connecting to your personal vault...</span>
         </div>
       </div>
@@ -161,22 +160,6 @@ export default function AuthGate({ children }) {
         onBack={() => {
           window.location.hash = '';
           setCurrentHash('');
-        }}
-      />
-    );
-  }
-
-  // Public Landing Page (Homepage is NOT behind a login wall, complying with Google OAuth guidelines)
-  if (!showAuthCard && !resetOobCode) {
-    return (
-      <PublicLanding
-        onOpenAuth={(tab) => {
-          setActiveAuthTab(tab);
-          setShowAuthCard(true);
-        }}
-        onOpenLegal={(tab) => {
-          window.location.hash = '#' + tab;
-          setCurrentHash('#' + tab);
         }}
       />
     );
@@ -300,47 +283,41 @@ export default function AuthGate({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8f9fe] via-[#ede9fe] to-[#e0e7ff] dark:from-[#0d0b18] dark:via-[#16132a] dark:to-[#1a1435] flex items-center justify-center p-4 sm:p-6 transition-colors">
-      <div className="w-full max-w-md bg-white dark:bg-[#16132A] rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/80 dark:border-white/10 relative overflow-hidden transition-all">
-        {/* Ambient background glow */}
-        <div className="absolute -top-24 -right-24 w-48 h-48 bg-purple-500/15 rounded-full blur-2xl pointer-events-none" />
-
-        {/* Top Header: Back to Overview & Accessible Theme Toggle */}
-        <div className="flex items-center justify-between mb-4">
-          <button
-            type="button"
-            onClick={() => {
-              setShowAuthCard(false);
-              setErrorMsg('');
-            }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
-          >
-            <ArrowLeft size={14} />
-            <span>Back to Overview</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="w-8 h-8 rounded-xl flex items-center justify-center border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-          >
-            {isDark ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
-        </div>
-
-        {/* Brand Header */}
-        <div className="text-center space-y-2 mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#371485] to-[#763cf8] text-white flex items-center justify-center mx-auto shadow-lg shadow-purple-600/30">
-            <Wallet size={28} />
+    <div className="min-h-screen soft-blue-atmosphere dark:bg-[#0B1220] flex flex-col items-center justify-center p-4 sm:p-6 transition-colors">
+      {/* Top Floating Brand & Theme Toggle */}
+      <div className="w-full max-w-md flex items-center justify-between mb-5 px-1">
+        <div className="flex items-center gap-2.5">
+          <div className={`w-10 h-10 rounded-2xl text-white flex items-center justify-center shadow-md ${IS_QA ? 'bg-amber-600 shadow-amber-600/25' : 'bg-[#0B1220] dark:bg-[#1D72B8] shadow-blue-900/20'}`}>
+            <Wallet size={20} />
           </div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-            PocketNook
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium max-w-xs mx-auto">
-            Your personal financial sanctuary with multi-device synchronization and private records
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-extrabold text-[#0B1220] dark:text-white tracking-tight leading-none">
+                {APP_DISPLAY_NAME}
+              </h1>
+              {IS_QA && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase tracking-wider">
+                  QA
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+              {IS_QA ? 'QA staging environment' : 'Private offline-first expense tracker'}
+            </p>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label="Toggle theme"
+          className="w-9 h-9 rounded-full flex items-center justify-center bg-white/80 dark:bg-[#111B2E] border border-white/70 dark:border-white/10 text-[#0B1220] dark:text-amber-300 shadow-xs hover:bg-white transition-colors cursor-pointer"
+        >
+          {isDark ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
+      </div>
+
+      <div className="w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 sm:p-8 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.12)] border border-slate-200/80 dark:border-white/10 relative overflow-hidden transition-all">
 
         {/* Error / Success Notifications */}
         {(authError || errorMsg) && (
@@ -359,7 +336,7 @@ export default function AuthGate({ children }) {
         {/* In-Flight Onboarding Animation */}
         {onboardingStep ? (
           <div className="py-8 px-4 text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-purple-50 dark:bg-purple-900/40 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
               <Loader2 size={24} className="animate-spin" />
             </div>
 
@@ -407,7 +384,7 @@ export default function AuthGate({ children }) {
                   placeholder="Enter new password"
                   value={newPasswordVal}
                   onChange={(e) => setNewPasswordVal(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                 />
                 <button
                   type="button"
@@ -431,7 +408,7 @@ export default function AuthGate({ children }) {
                   placeholder="Re-enter new password"
                   value={confirmNewPasswordVal}
                   onChange={(e) => setConfirmNewPasswordVal(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                 />
               </div>
             </div>
@@ -439,7 +416,7 @@ export default function AuthGate({ children }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/25 hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 bg-gradient-to-r from-[#1D72B8] to-[#3B82F6] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/25 hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <span>Update Password &amp; Sign In</span>}
             </button>
@@ -474,7 +451,7 @@ export default function AuthGate({ children }) {
                   placeholder="name@example.com"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                 />
               </div>
             </div>
@@ -482,7 +459,7 @@ export default function AuthGate({ children }) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/25 hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 bg-gradient-to-r from-[#1D72B8] to-[#3B82F6] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/25 hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <span>Send Reset Instructions</span>}
             </button>
@@ -493,13 +470,13 @@ export default function AuthGate({ children }) {
              ======================================================== */
           <div className="space-y-5">
             {/* Tab Switcher: Sign In vs Create Account */}
-            <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-white/5 rounded-2xl">
+            <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-white/5 rounded-full">
               <button
                 type="button"
                 onClick={() => { setActiveAuthTab('signin'); setErrorMsg(''); }}
-                className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${activeAuthTab === 'signin'
-                  ? 'bg-white dark:bg-[#1E1B38] text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                className={`py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${activeAuthTab === 'signin'
+                  ? 'bg-[#1D72B8] text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                   }`}
               >
                 Sign In
@@ -507,9 +484,9 @@ export default function AuthGate({ children }) {
               <button
                 type="button"
                 onClick={() => { setActiveAuthTab('signup'); setErrorMsg(''); }}
-                className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${activeAuthTab === 'signup'
-                  ? 'bg-white dark:bg-[#1E1B38] text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                className={`py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${activeAuthTab === 'signup'
+                  ? 'bg-[#1D72B8] text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                   }`}
               >
                 Create Account
@@ -533,7 +510,7 @@ export default function AuthGate({ children }) {
                       placeholder="name@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
                   </div>
                 </div>
@@ -546,7 +523,7 @@ export default function AuthGate({ children }) {
                     <button
                       type="button"
                       onClick={() => { setShowForgotModal(true); setForgotEmail(email); }}
-                      className="text-[11px] font-semibold text-[#6C47FF] dark:text-[#A78BFA] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-[#1D72B8] dark:text-[#60A5FA] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -561,7 +538,7 @@ export default function AuthGate({ children }) {
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                      className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
                     <button
                       type="button"
@@ -576,7 +553,7 @@ export default function AuthGate({ children }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 px-5 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-600/25 active:scale-[0.99] transition-all cursor-pointer"
+                  className="w-full py-3 px-5 bg-[#1D72B8] hover:bg-[#19629E] text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-900/15 active:scale-[0.99] transition-all cursor-pointer"
                 >
                   {submitting ? <Loader2 size={16} className="animate-spin" /> : <span>Sign In</span>}
                   <ArrowRight size={14} />
@@ -598,7 +575,7 @@ export default function AuthGate({ children }) {
                       placeholder="Your Full Name"
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
                   </div>
                 </div>
@@ -617,7 +594,7 @@ export default function AuthGate({ children }) {
                       placeholder="name@example.com"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
                   </div>
                 </div>
@@ -636,7 +613,7 @@ export default function AuthGate({ children }) {
                       placeholder="At least 8 chars with number/symbol"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                      className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
                     <button
                       type="button"
@@ -662,7 +639,7 @@ export default function AuthGate({ children }) {
                       placeholder="Re-enter password"
                       value={regConfirmPassword}
                       onChange={(e) => setRegConfirmPassword(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
+                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
                   </div>
                 </div>
@@ -670,7 +647,7 @@ export default function AuthGate({ children }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 px-5 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:opacity-95 text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-600/25 active:scale-[0.99] transition-all cursor-pointer"
+                  className="w-full py-3 px-5 bg-[#1D72B8] hover:bg-[#19629E] text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-blue-900/15 active:scale-[0.99] transition-all cursor-pointer"
                 >
                   {submitting ? <Loader2 size={16} className="animate-spin" /> : <span>Create Account</span>}
                   <ArrowRight size={14} />
@@ -692,7 +669,7 @@ export default function AuthGate({ children }) {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={submitting}
-              className="w-full py-3 px-4 bg-white dark:bg-[#1E1B38] border border-slate-200 dark:border-white/15 hover:border-slate-300 dark:hover:border-white/30 text-slate-700 dark:text-slate-200 rounded-2xl font-bold text-xs flex items-center justify-center gap-2.5 shadow-xs hover:shadow-sm transition-all active:scale-[0.99] cursor-pointer"
+              className="w-full py-3 px-4 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25 text-slate-700 dark:text-slate-200 rounded-2xl font-bold text-xs flex items-center justify-center gap-2.5 shadow-xs hover:shadow-sm transition-all active:scale-[0.99] cursor-pointer"
             >
               <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -713,7 +690,7 @@ export default function AuthGate({ children }) {
               <span>100% Private</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Database size={14} className="text-[#6C47FF] dark:text-[#A78BFA]" />
+              <Database size={14} className="text-[#1D72B8] dark:text-[#60A5FA]" />
               <span>Cloud Firestore</span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -729,7 +706,7 @@ export default function AuthGate({ children }) {
                 window.location.hash = '#privacy';
                 setCurrentHash('#privacy');
               }}
-              className="hover:text-[#6C47FF] dark:hover:text-[#A78BFA] transition-colors underline cursor-pointer"
+              className="hover:text-[#1D72B8] dark:hover:text-[#60A5FA] transition-colors underline cursor-pointer"
             >
               Privacy Policy
             </button>
@@ -740,7 +717,7 @@ export default function AuthGate({ children }) {
                 window.location.hash = '#terms';
                 setCurrentHash('#terms');
               }}
-              className="hover:text-[#6C47FF] dark:hover:text-[#A78BFA] transition-colors underline cursor-pointer"
+              className="hover:text-[#1D72B8] dark:hover:text-[#60A5FA] transition-colors underline cursor-pointer"
             >
               Terms of Service
             </button>

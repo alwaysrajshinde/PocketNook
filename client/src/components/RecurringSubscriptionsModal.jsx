@@ -153,12 +153,12 @@ export default function RecurringSubscriptionsModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
       data-testid="recurring-subscriptions-modal"
     >
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#16132A] rounded-3xl border border-slate-200/80 dark:border-purple-500/20 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl border border-slate-200/80 dark:border-blue-500/20 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
         
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-slate-100 dark:border-purple-500/10 flex items-center justify-between bg-gradient-to-r from-purple-500/5 via-transparent to-pink-500/5">
+        <div className="px-6 py-4.5 border-b border-slate-100 dark:border-blue-500/10 flex items-center justify-between bg-gradient-to-r from-blue-500/5 via-transparent to-pink-500/5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6C47FF] to-[#A78BFA] flex items-center justify-center text-white shadow-md shadow-purple-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1D72B8] to-[#60A5FA] flex items-center justify-center text-white shadow-md shadow-blue-500/20">
               <CalendarClock size={20} />
             </div>
             <div>
@@ -185,11 +185,11 @@ export default function RecurringSubscriptionsModal({
         </div>
 
         {/* Burn Rate Summary Banner */}
-        <div className="px-6 py-3.5 bg-slate-50/70 dark:bg-[#1A1633] border-b border-slate-100 dark:border-purple-500/10 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center sm:text-left">
+        <div className="px-6 py-3.5 bg-slate-50/70 dark:bg-[#1A1633] border-b border-slate-100 dark:border-blue-500/10 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center sm:text-left">
           <div className="p-2 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
             <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Monthly Burn Rate</div>
             <div
-              className="text-base sm:text-lg font-black text-[#6C47FF] dark:text-[#C084FC]"
+              className="text-base sm:text-lg font-black text-[#1D72B8] dark:text-[#93C5FD]"
               data-testid="monthly-burn-rate-amount"
             >
               {formatCurrency(burnRate.monthlyTotal)}
@@ -225,7 +225,7 @@ export default function RecurringSubscriptionsModal({
               onClick={() => setActiveTab('list')}
               className={`pb-2.5 px-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${
                 activeTab === 'list'
-                  ? 'border-[#6C47FF] text-[#6C47FF] dark:text-[#C084FC]'
+                  ? 'border-[#1D72B8] text-[#1D72B8] dark:text-[#93C5FD]'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -250,7 +250,7 @@ export default function RecurringSubscriptionsModal({
             type="button"
             data-testid="btn-add-subscription"
             onClick={handleStartAdd}
-            className="mb-2 px-3 py-1.5 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+            className="mb-2 px-3 py-1.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
           >
             <Plus size={14} />
             <span>Add Subscription</span>
@@ -283,7 +283,7 @@ export default function RecurringSubscriptionsModal({
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Netflix, Spotify, Gym Membership"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                   required
                 />
               </div>
@@ -300,7 +300,7 @@ export default function RecurringSubscriptionsModal({
                     value={formAmount}
                     onChange={(e) => setFormAmount(e.target.value)}
                     placeholder="499"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                     required
                   />
                 </div>
@@ -313,7 +313,7 @@ export default function RecurringSubscriptionsModal({
                     data-testid="select-sub-frequency"
                     value={formFrequency}
                     onChange={(e) => setFormFrequency(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                   >
                     <option value="monthly">Monthly</option>
                     <option value="yearly">Yearly</option>
@@ -334,7 +334,7 @@ export default function RecurringSubscriptionsModal({
                     data-testid="input-sub-billing-day"
                     value={formBillingDay}
                     onChange={(e) => setFormBillingDay(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                   />
                 </div>
 
@@ -346,7 +346,7 @@ export default function RecurringSubscriptionsModal({
                     data-testid="select-sub-payment-method"
                     value={formPaymentMethod}
                     onChange={(e) => setFormPaymentMethod(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                   >
                     <option value="UPI">UPI / Auto-Pay</option>
                     <option value="Credit Card">Credit Card</option>
@@ -365,7 +365,7 @@ export default function RecurringSubscriptionsModal({
                   data-testid="select-sub-category"
                   value={formCategory}
                   onChange={(e) => setFormCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                 >
                   {categories.length > 0 ? (
                     categories.map(c => (
@@ -391,7 +391,7 @@ export default function RecurringSubscriptionsModal({
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="e.g. Shared with family, plan details"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                 />
               </div>
 
@@ -399,7 +399,7 @@ export default function RecurringSubscriptionsModal({
                 <button
                   type="submit"
                   data-testid="btn-save-subscription"
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white font-bold text-sm transition-all shadow-md shadow-purple-500/20 cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white font-bold text-sm transition-all shadow-md shadow-blue-500/20 cursor-pointer"
                 >
                   {editingSub ? 'Update Subscription' : 'Add Subscription'}
                 </button>
@@ -481,7 +481,7 @@ export default function RecurringSubscriptionsModal({
                 <button
                   type="button"
                   onClick={handleStartAdd}
-                  className="px-4 py-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold cursor-pointer"
                 >
                   Add Your First Subscription
                 </button>
@@ -497,14 +497,14 @@ export default function RecurringSubscriptionsModal({
                       className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                         isPaused
                           ? 'border-slate-200/50 dark:border-white/5 bg-slate-50/40 dark:bg-white/[0.01] opacity-60'
-                          : 'border-slate-200 dark:border-purple-500/15 bg-white dark:bg-white/[0.02] hover:border-purple-500/40'
+                          : 'border-slate-200 dark:border-blue-500/15 bg-white dark:bg-white/[0.02] hover:border-blue-500/40'
                       }`}
                     >
                       <div className="flex items-start gap-3">
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold flex-shrink-0 ${
                           isPaused
                             ? 'bg-slate-200 dark:bg-white/10 text-slate-400'
-                            : 'bg-purple-500/10 text-[#6C47FF] dark:text-[#C084FC] border border-purple-500/20'
+                            : 'bg-blue-500/10 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/20'
                         }`}>
                           <CalendarClock size={16} />
                         </div>
@@ -514,7 +514,7 @@ export default function RecurringSubscriptionsModal({
                             <span className={`text-[10px] px-2 py-0.2 rounded-full font-bold uppercase ${
                               isPaused
                                 ? 'bg-slate-200 dark:bg-white/10 text-slate-500'
-                                : 'bg-purple-500/15 text-[#6C47FF] dark:text-[#C084FC]'
+                                : 'bg-blue-500/15 text-[#1D72B8] dark:text-[#93C5FD]'
                             }`}>
                               {sub.frequency}
                             </span>
@@ -589,7 +589,7 @@ export default function RecurringSubscriptionsModal({
           </div>
           <button
             onClick={onClose}
-            className="text-xs font-bold text-[#6C47FF] dark:text-[#C084FC] hover:underline cursor-pointer"
+            className="text-xs font-bold text-[#1D72B8] dark:text-[#93C5FD] hover:underline cursor-pointer"
           >
             Done
           </button>

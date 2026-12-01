@@ -101,10 +101,10 @@ export default function ReceiptScannerModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
       data-testid="receipt-scanner-modal"
     >
-      <div className="relative w-full max-w-3xl bg-white dark:bg-[#16132A] rounded-3xl border border-slate-200/80 dark:border-purple-500/20 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
+      <div className="relative w-full max-w-3xl bg-white dark:bg-[#111B2E] rounded-3xl border border-slate-200/80 dark:border-blue-500/20 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
         
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-slate-100 dark:border-purple-500/10 flex items-center justify-between bg-gradient-to-r from-emerald-500/5 via-transparent to-purple-500/5">
+        <div className="px-6 py-4.5 border-b border-slate-100 dark:border-blue-500/10 flex items-center justify-between bg-gradient-to-r from-emerald-500/5 via-transparent to-blue-500/5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
               <Camera size={20} />
@@ -167,7 +167,7 @@ export default function ReceiptScannerModal({
           ) : !scannedResult ? (
             /* Upload / Capture Initial State */
             <div className="space-y-6">
-              <div className="border-2 border-dashed border-slate-200 dark:border-purple-500/30 rounded-3xl p-8 text-center bg-slate-50/50 dark:bg-white/[0.02] hover:bg-slate-100/50 dark:hover:bg-purple-950/10 transition-colors">
+              <div className="border-2 border-dashed border-slate-200 dark:border-blue-500/30 rounded-3xl p-8 text-center bg-slate-50/50 dark:bg-white/[0.02] hover:bg-slate-100/50 dark:hover:bg-blue-950/10 transition-colors">
                 <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto mb-4 border border-emerald-500/20">
                   <Camera size={30} />
                 </div>
@@ -183,7 +183,7 @@ export default function ReceiptScannerModal({
                     type="button"
                     data-testid="receipt-upload-btn"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-5 py-2.5 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-purple-500/20 cursor-pointer transition-all"
+                    className="px-5 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-blue-500/20 cursor-pointer transition-all"
                   >
                     <Upload size={15} />
                     <span>Choose File / Photo</span>
@@ -201,7 +201,7 @@ export default function ReceiptScannerModal({
               </div>
 
               {/* Privacy highlights card */}
-              <div className="p-4 rounded-2xl bg-purple-500/5 border border-purple-500/15 flex items-start gap-3">
+              <div className="p-4 rounded-2xl bg-blue-500/5 border border-blue-500/15 flex items-start gap-3">
                 <ShieldCheck size={20} className="text-emerald-500 flex-shrink-0 mt-0.5" />
                 <div className="text-xs space-y-1">
                   <div className="font-bold text-slate-800 dark:text-slate-200">
@@ -246,7 +246,7 @@ export default function ReceiptScannerModal({
               <form onSubmit={handleSaveExpense} className="space-y-3.5">
                 <div className="text-xs font-bold text-slate-700 dark:text-slate-300 pb-1 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
                   <span>Verify Extracted Details</span>
-                  <span className="text-[10px] font-semibold text-purple-600 dark:text-[#C084FC]">
+                  <span className="text-[10px] font-semibold text-blue-600 dark:text-[#93C5FD]">
                     Verify before logging
                   </span>
                 </div>
@@ -261,7 +261,7 @@ export default function ReceiptScannerModal({
                     value={vendor}
                     onChange={(e) => setVendor(e.target.value)}
                     placeholder="e.g. Starbucks, Apollo, Reliance"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                     required
                   />
                 </div>
@@ -278,7 +278,7 @@ export default function ReceiptScannerModal({
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder="450.00"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                       required
                     />
                   </div>
@@ -292,7 +292,7 @@ export default function ReceiptScannerModal({
                       data-testid="receipt-extracted-date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                       required
                     />
                   </div>
@@ -307,7 +307,7 @@ export default function ReceiptScannerModal({
                       data-testid="receipt-extracted-category"
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                     >
                       {categories.length > 0 ? (
                         categories.map(c => (
@@ -335,7 +335,7 @@ export default function ReceiptScannerModal({
                       data-testid="receipt-extracted-payment"
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                     >
                       <option value="UPI">UPI / GPay / PhonePe</option>
                       <option value="Cash">Cash</option>
@@ -370,7 +370,7 @@ export default function ReceiptScannerModal({
           </div>
           <button
             onClick={() => { handleReset(); onClose(); }}
-            className="text-xs font-bold text-[#6C47FF] dark:text-[#C084FC] hover:underline cursor-pointer"
+            className="text-xs font-bold text-[#1D72B8] dark:text-[#93C5FD] hover:underline cursor-pointer"
           >
             Cancel
           </button>

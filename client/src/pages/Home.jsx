@@ -1,40 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Calendar, BarChart2, Plus, ArrowRight, MoreVertical, Receipt,
-  RotateCcw, Tag, FileText, Check, ChevronDown, Eye, EyeOff
-} from 'lucide-react';
+import { Eye, EyeOff, Zap, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import CategoryIcon from '../components/CategoryIcon';
-import CustomDropdown from '../components/CustomDropdown';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
+import useCountUp from '../hooks/useCountUp';
+import { loadSpeedChips, SPEED_CHIPS_EVENT } from '../services/speedChipsService';
 
 export default function Home({
   dashboardData,
   reportsData,
-  categories = [],
-  selectedMonth = new Date().toISOString().slice(0, 7),
-  availableMonths = [],
-  onOpenAddExpense,
+  selectedMonth,
+  animateNumbers = true,
   onQuickAddExpense,
   onViewAllCategories,
-  onViewAllTransactions,
   onSetBudget,
-  formatCurrency,
-  onSelectMonth
+  onManageSpeedChips,
+  transactionsSlot,
+  formatCurrency
 }) {
   const { showToast } = useToast();
   const { t } = useLanguage();
-  // Quick Add Expense Inline Form State (Must be top level before any early return)
-  const [quickAmount, setQuickAmount] = useState('');
-  const [quickCategory, setQuickCategory] = useState(categories[0]?.name || 'Food & Dining');
-  const [quickDate, setQuickDate] = useState(dashboardData?.today_date || new Date().toISOString().slice(0, 10));
-  const [quickDesc, setQuickDesc] = useState('');
-  const [quickIsRefund, setQuickIsRefund] = useState(false);
-  const [quickPaymentMode, setQuickPaymentMode] = useState('UPI');
-  const [quickSaving, setQuickSaving] = useState(false);
-  const [quickSuccess, setQuickSuccess] = useState(false);
 
-  // Groww-style Show / Hide Financial Amounts on Overview
+  const animatedTotalSpent = useCountUp(dashboardData?.total_spent || 0, 520, animateNumbers);
+  const animatedRemainingBudget = useCountUp(Math.abs(dashboardData?.remaining_budget || 0), 560, animateNumbers);
+  const [loggingChipId, setLoggingChipId] = useState(null);
+
   const [hideAmounts, setHideAmounts] = useState(() => {
     try {
       return localStorage.getItem('expense_tracker_hide_amounts') === 'true';
@@ -42,6 +32,33 @@ export default function Home({
       return false;
     }
   });
+
+  const [speedChips, setSpeedChips] = useState(() => loadSpeedChips());
+
+  useEffect(() => {
+    const syncChips = () => setSpeedChips(loadSpeedChips());
+    window.addEventListener(SPEED_CHIPS_EVENT, syncChips);
+    return () => window.removeEventListener(SPEED_CHIPS_EVENT, syncChips);
+  }, []);
+
+  const handleQuickChip = async (chip) => {
+    if (loggingChipId || !onQuickAddExpense) return;
+    try {
+      setLoggingChipId(chip.id);
+      await onQuickAddExpense({
+        amount: chip.amount,
+        category: chip.category,
+        payment_mode: chip.paymentMode || 'UPI',
+        note: chip.label,
+        date: dashboardData?.today_date || new Date().toISOString().slice(0, 10)
+      });
+      showToast(`Logged ${chip.icon} ${chip.label} (${formatCurrency(chip.amount)})`, 'success');
+    } catch (err) {
+      showToast(err.message || 'Quick add failed', 'error');
+    } finally {
+      setLoggingChipId(null);
+    }
+  };
 
   const toggleHideAmounts = () => {
     const next = !hideAmounts;
@@ -80,582 +97,300 @@ export default function Home({
   }
 
   const {
-    budget = 12000,
+    budget = 0,
     total_spent = 0,
     remaining_budget = 0,
     percent_spent = 0,
     today_spent = 0,
     week_spent = 0,
-    top_categories = [],
-    recent_transactions = []
+    top_categories = []
   } = dashboardData;
 
-  const {
-    chart_data = [],
-    monthly_trend = []
-  } = reportsData || {};
-
   const percentSpentVal = Math.round(percent_spent * 10) / 10;
+  const isOverBudget = budget > 0 && remaining_budget < 0;
 
-  // Circular progress math
-  const radius = 38;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (Math.min(percentSpentVal, 100) / 100) * circumference;
+  const now = new Date();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+  const dailySafePace = budget > 0 && remaining_budget > 0 ? Math.round(remaining_budget / daysLeft) : 0;
+  const elapsedDays = Math.max(1, now.getDate());
+  const dailyAverage = Math.round((total_spent || 0) / elapsedDays);
 
-  // Donut chart math
-  const donutSize = 135;
-  const strokeWidth = 22;
-  const center = donutSize / 2;
-  const donutRadius = center - strokeWidth / 2;
-  const donutCircumference = 2 * Math.PI * donutRadius;
+  const txCount = reportsData?.tx_count ?? dashboardData?.recent_transactions?.length ?? 0;
+  const totalIncome = reportsData?.total_income || 0;
+  const topPayment = reportsData?.payment_breakdown?.[0]?.mode || reportsData?.payment_breakdown?.[0]?.payment_mode || '—';
 
-  const totalRawPct = chart_data.reduce((sum, item) => sum + (parseFloat(item.percentage) || 0), 0);
-  const normalizedScale = totalRawPct > 0 ? (100 / totalRawPct) : 1;
-
-  let cumulativeAngle = 0;
-  const donutSlices = chart_data.map((item) => {
-    const normalizedPct = (parseFloat(item.percentage) || 0) * normalizedScale;
-    const strokeDasharray = `${(normalizedPct / 100) * donutCircumference} ${donutCircumference}`;
-    const strokeDashoffset = -((cumulativeAngle / 100) * donutCircumference);
-    cumulativeAngle += normalizedPct;
-    return {
-      ...item,
-      strokeDasharray,
-      strokeDashoffset
-    };
-  });
-
-  const handleQuickSubmit = async (e) => {
-    e.preventDefault();
-    if (!quickAmount || isNaN(parseFloat(quickAmount)) || parseFloat(quickAmount) <= 0) {
-      showToast('Please enter a valid amount', 'warning');
-      return;
-    }
-
-    try {
-      setQuickSaving(true);
-      await onQuickAddExpense({
-        amount: parseFloat(quickAmount),
-        category: quickCategory,
-        payment_mode: quickPaymentMode,
-        date: quickDate,
-        description: quickDesc,
-        is_refund: quickIsRefund
-      });
-      setQuickAmount('');
-      setQuickDesc('');
-      setQuickSuccess(true);
-      showToast('Expense added successfully!', 'success');
-      setTimeout(() => setQuickSuccess(false), 2000);
-    } catch (err) {
-      showToast(err.message || 'Failed to add expense', 'error');
-    } finally {
-      setQuickSaving(false);
-    }
-  };
+  const palette = ['#1D72B8', '#0EA5E9', '#6366F1', '#10B981', '#F59E0B'];
 
   return (
-    <div className="space-y-5 pb-6">
-      {/* ========================================================
-          ROW 1: Hero Purple Card + 3 Quick Stat Cards
-         ======================================================== */}
+    <div className="space-y-5">
+      {/* ROW 1: 12-Col Executive Bento Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left: Hero Purple Card (takes ~45-50% on desktop) */}
-        <div className="lg:col-span-5 purple-hero-gradient rounded-3xl p-5 sm:p-6 text-white shadow-xl shadow-purple-900/15 relative flex flex-col justify-between min-h-[185px] animate-card interactive-card card-hover-lift">
-          <div className="flex items-center justify-between z-10">
-            <div className="space-y-2.5">
+        {/* LEFT (5 cols): Financial Command Card (Spend + Velocity + Budget) */}
+        <div className="lg:col-span-5 bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-5">
+          {/* Spend Header & Hero Number */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t('thisMonthSpend', 'Monthly Spend')}
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleHideAmounts}
+                  data-testid="toggle-hide-amounts"
+                  aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  {hideAmounts ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
+              </div>
+
+              {budget > 0 ? (
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                  isOverBudget
+                    ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                }`}>
+                  {isOverBudget
+                    ? `Over by ${maskAmount(Math.abs(remaining_budget))}`
+                    : `${maskAmount(dailySafePace)}/day pace · ${daysLeft}d left`}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSetBudget && onSetBudget()}
+                  className="text-xs font-semibold text-[#1D72B8] dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  + Set budget
+                </button>
+              )}
+            </div>
+
+            <div className="text-[38px] font-extrabold text-[#0B1220] dark:text-white tracking-tight tabular-nums leading-none">
+              {maskAmount(animatedTotalSpent)}
+            </div>
+
+            {/* Clean 3-Metric Hairline Strip */}
+            <div className="grid grid-cols-3 pt-2 border-t border-slate-100 dark:border-white/[0.06] divide-x divide-slate-100 dark:divide-white/[0.06]">
+              <div className="pr-3">
+                <span className="text-[11px] font-medium text-slate-400 block">{t('today', 'Today')}</span>
+                <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums">{maskAmount(today_spent)}</span>
+              </div>
+              <div className="px-3">
+                <span className="text-[11px] font-medium text-slate-400 block">{t('thisWeek', 'This Week')}</span>
+                <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums">{maskAmount(week_spent)}</span>
+              </div>
+              <div className="pl-3">
+                <span className="text-[11px] font-medium text-slate-400 block">Daily Avg</span>
+                <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums">{maskAmount(dailyAverage)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Integrated Money-Card Budget Widget */}
+          <button
+            type="button"
+            onClick={(e) => onSetBudget && onSetBudget(e.currentTarget.getBoundingClientRect())}
+            className="relative overflow-hidden w-full rounded-2xl p-4 bg-gradient-to-br from-[#0F1B33] via-[#13284A] to-[#1D5E9E] dark:from-[#F2F6FC] dark:via-[#E3ECF8] dark:to-[#CFE0F5] text-white dark:text-[#0B1220] border border-white/15 dark:border-white/80 shadow-md hover:brightness-105 active:scale-[0.99] transition-all cursor-pointer text-left space-y-3"
+          >
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-white/80 text-[11px] font-semibold tracking-wide uppercase">
-                    {t('monthlyBudget', 'Monthly Budget')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={toggleHideAmounts}
-                    data-testid="toggle-hide-amounts"
-                    aria-label={hideAmounts ? "Show amounts" : "Hide amounts"}
-                    title={hideAmounts ? "Show amounts" : "Hide amounts"}
-                    className="p-1 rounded-full text-white/80 hover:text-white hover:bg-white/20 active:scale-90 transition-all cursor-pointer inline-flex items-center justify-center"
-                  >
-                    {hideAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-white/65 dark:text-[#0B1220]/60 block">
+                  {isOverBudget ? 'Over Monthly Budget' : t('remainingBudget', 'Remaining Budget')}
+                </span>
+                <span className={`text-2xl font-extrabold tracking-tight tabular-nums block mt-0.5 ${
+                  isOverBudget ? 'text-rose-300 dark:text-rose-700' : ''
+                }`}>
+                  {budget > 0
+                    ? (isOverBudget ? `-${maskAmount(animatedRemainingBudget)}` : maskAmount(animatedRemainingBudget))
+                    : 'Not Set'}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 dark:bg-[#0B1220]/10 text-[11px] font-semibold">
+                <span>{budget > 0 ? `Cap ${maskAmount(budget)}` : 'Configure'}</span>
+                <ArrowUpRight size={12} />
+              </span>
+            </div>
+
+            {budget > 0 && (
+              <div className="space-y-1">
+                <div className="w-full h-1.5 rounded-full bg-white/20 dark:bg-[#0B1220]/15 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      isOverBudget ? 'bg-rose-400' : 'bg-white dark:bg-[#1D72B8]'
+                    }`}
+                    style={{ width: `${Math.min(percentSpentVal, 100)}%` }}
+                  />
                 </div>
-                <p className="text-white text-base sm:text-lg font-bold tracking-tight mt-0.5">
-                  {budget > 0 ? maskAmount(budget) : t('noBudgetSet', 'No budget set')}
-                </p>
+                <div className="flex items-center justify-between text-[10px] font-medium text-white/75 dark:text-[#0B1220]/70">
+                  <span>{percentSpentVal}% used</span>
+                  <span>{Math.max(0, Math.round((100 - percentSpentVal) * 10) / 10)}% left</span>
+                </div>
               </div>
+            )}
+          </button>
+        </div>
 
+        {/* RIGHT (7 cols): Spending Breakdown & Monthly Pulse */}
+        <div className="lg:col-span-7 bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <span className="text-white/80 text-[11px] font-semibold tracking-wide uppercase">
-                  {t('spent', 'Spent')}
-                </span>
-                <p className="text-white text-3xl sm:text-4xl font-extrabold tracking-tight">
-                  {maskAmount(total_spent)}
+                <h2 className="text-sm font-bold text-[#0B1220] dark:text-white">
+                  {t('topCategories', 'Where Your Money Went')}
+                </h2>
+                <p className="text-[11px] text-slate-400">
+                  Category distribution for {selectedMonth || 'this month'}
                 </p>
               </div>
-
-              <div className="pt-0.5">
-                {budget > 0 ? (
-                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold shadow-sm ${remaining_budget >= 0
-                    ? 'bg-emerald-100 text-emerald-950'
-                    : 'bg-rose-100 text-rose-950'
-                    }`}>
-                    {remaining_budget >= 0 ? `${t('remaining', 'Remaining')}: ` : `${t('remaining', 'Remaining')}: `}
-                    {maskAmount(Math.abs(remaining_budget))}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-purple-200/90 text-purple-950 shadow-xs">
-                    {t('noBudgetSet', 'No budget set')}
-                  </span>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={onViewAllCategories}
+                className="text-xs font-semibold text-[#1D72B8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+              >
+                Manage Categories
+              </button>
             </div>
 
-            {/* Circular Progress Gauge */}
-            <div className="relative flex items-center justify-center flex-shrink-0 mr-1 sm:mr-2">
-              <svg className="w-28 h-28 transform -rotate-90">
-                <circle
-                  cx="56"
-                  cy="56"
-                  r={radius}
-                  className="text-white/20"
-                  strokeWidth="7"
-                  stroke="currentColor"
-                  fill="transparent"
-                />
-                <circle
-                  cx="56"
-                  cy="56"
-                  r={radius}
-                  className="text-white"
-                  strokeWidth="7"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                  stroke="currentColor"
-                  fill="transparent"
-                  style={{ transition: 'stroke-dashoffset 0.8s ease-in-out' }}
-                />
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-white text-base font-extrabold tracking-tight">
-                  {percentSpentVal}%
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: 3 Stat Cards in a row (takes ~50-55% on desktop) */}
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Today */}
-          <div className="bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm flex flex-col justify-between transition-colors interactive-card card-hover-lift">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center mb-4">
-              <Calendar size={18} />
-            </div>
-            <div>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                {t('today', 'Today')}
-              </span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                {maskAmount(today_spent)}
-              </span>
-            </div>
-          </div>
-
-          {/* This Week */}
-          <div className="bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm flex flex-col justify-between transition-colors interactive-card card-hover-lift">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center mb-4">
-              <BarChart2 size={18} />
-            </div>
-            <div>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                {t('thisWeek', 'This Week')}
-              </span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                {maskAmount(week_spent)}
-              </span>
-            </div>
-          </div>
-
-          {/* This Month */}
-          <div className="bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm flex flex-col justify-between transition-colors interactive-card card-hover-lift">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center mb-4">
-              <Calendar size={18} />
-            </div>
-            <div>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                {t('thisMonth', 'This Month')}
-              </span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                {maskAmount(total_spent)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================
-          ROW 2: Top Categories + Spending by Category + Monthly Trend
-         ======================================================== */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {/* CARD 1: Top Categories */}
-        <div className="bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-4 transition-colors interactive-card card-hover-lift">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              {t('topCategories', 'Top Categories')}
-            </h3>
-            <button
-              onClick={onViewAllCategories}
-              className="text-xs font-semibold text-[#6C47FF] dark:text-[#A78BFA] hover:underline flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <span>{t('viewAll', 'View All')}</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-
-          <div className="space-y-3.5 pt-1">
-            {top_categories.slice(0, 3).map((cat) => (
-              <div key={cat.name} className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
+            {/* Segmented Proportion Bar */}
+            {top_categories && top_categories.length > 0 ? (
+              <>
+                <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden flex gap-0.5">
+                  {top_categories.slice(0, 5).map((cat, idx) => (
                     <div
-                      className="w-8 h-8 rounded-xl flex items-center justify-center shadow-xs"
-                      style={{ backgroundColor: `${cat.color || '#6C47FF'}18` }}
-                    >
-                      <CategoryIcon name={cat.name} icon={cat.icon} color={cat.color} size={16} />
-                    </div>
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                      {cat.name}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      {maskAmount(cat.amount)}
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 w-11 text-right">
-                      {cat.percentage}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="w-full bg-slate-100 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#6C47FF] dark:bg-[#8B5CF6] transition-all duration-500"
-                    style={{ width: `${Math.min(cat.percentage, 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* CARD 2: Spending by Category (Donut + Legend) */}
-        <div className="bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-3 transition-colors interactive-card card-hover-lift">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Spending by Category
-          </h3>
-
-          <div className="flex items-center justify-between gap-3 pt-1">
-            {/* Donut Chart */}
-            <div className="relative flex-shrink-0 flex items-center justify-center">
-              <svg width={donutSize} height={donutSize} className="transform -rotate-90">
-                {donutSlices.map((slice, i) => (
-                  <circle
-                    key={slice.name || i}
-                    cx={center}
-                    cy={center}
-                    r={donutRadius}
-                    fill="transparent"
-                    stroke={slice.color || '#6C47FF'}
-                    strokeWidth={strokeWidth}
-                    strokeDasharray={slice.strokeDasharray}
-                    strokeDashoffset={slice.strokeDashoffset}
-                    className="transition-all duration-500"
-                  />
-                ))}
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-xs font-black text-slate-900 dark:text-white leading-tight">
-                  {maskAmount(total_spent)}
-                </span>
-                <span className="text-[9px] text-slate-400 font-medium">
-                  Total
-                </span>
-              </div>
-            </div>
-
-            {/* Legend */}
-            <div className="flex-1 space-y-1.5 max-h-36 overflow-y-auto pr-1">
-              {chart_data.map((item) => (
-                <div key={item.name} className="flex items-center justify-between text-[11px]">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span
-                      className="w-2 h-2 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: item.color || '#6C47FF' }}
+                      key={cat.name}
+                      style={{
+                        width: `${Math.max(cat.percentage || 0, 2)}%`,
+                        backgroundColor: cat.color || palette[idx % palette.length]
+                      }}
+                      title={`${cat.name}: ${cat.percentage}%`}
+                      className="h-full first:rounded-l-full last:rounded-r-full transition-all duration-500"
                     />
-                    <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
-                      {item.name}
-                    </span>
-                  </div>
-                  <span className="font-bold text-slate-900 dark:text-white ml-1.5">
-                    {item.percentage}%
-                  </span>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        {/* CARD 3: Monthly Trend */}
-        <div className="bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-2 transition-colors interactive-card card-hover-lift">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Monthly Trend
-          </h3>
-
-          <div className="flex gap-2 pt-3 pb-1">
-            {/* Y Axis ticks */}
-            <div className="flex flex-col justify-between text-[9px] font-semibold text-slate-400 pr-1 h-36">
-              <span>20K</span>
-              <span>16K</span>
-              <span>12K</span>
-              <span>8K</span>
-              <span>4K</span>
-              <span>0</span>
-            </div>
-
-            {/* Bars */}
-            <div className="flex-1 flex items-end justify-between gap-1.5 h-36 border-b border-slate-200 dark:border-white/10 pb-0.5">
-              {monthly_trend.map((m) => {
-                const heightPercent = Math.min(100, Math.max(8, (m.total / 20000) * 100));
-                const isCurrent = m.month_key === selectedMonth;
-
-                return (
-                  <div
-                    key={m.month_key}
-                    onClick={() => onSelectMonth(m.month_key)}
-                    className="flex-1 flex flex-col items-center gap-1 cursor-pointer group"
-                  >
-                    <div className="h-5 flex items-center justify-center">
-                      {isCurrent && (
-                        <span className="text-[9px] font-black bg-[#6C47FF] dark:bg-[#8B5CF6] text-white px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap">
-                          {maskAmount(m.total)}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Bar */}
-                    <div className="w-full max-w-[24px] h-24 flex items-end">
-                      <div
-                        className={`w-full rounded-t-md transition-all duration-500 ${isCurrent
-                          ? 'bg-gradient-to-t from-[#5B27DC] to-[#7B42F6] dark:from-[#7C3AED] dark:to-[#A78BFA] shadow-xs'
-                          : 'bg-purple-100 dark:bg-white/10 hover:bg-purple-200 dark:hover:bg-white/20'
-                          }`}
-                        style={{ height: `${heightPercent}%` }}
-                      />
-                    </div>
-
-                    <span className={`text-[10px] ${isCurrent ? 'font-bold text-[#6C47FF] dark:text-[#A78BFA]' : 'text-slate-400'
-                      }`}>
-                      {m.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================
-          ROW 3: Recent Transactions Table + Quick Add Expense
-         ======================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Recent Transactions Table (takes 7 cols on desktop) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-3 transition-colors interactive-card card-hover-lift">
-          <div className="flex items-center justify-between pb-1">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Recent Transactions
-            </h3>
-            <button
-              onClick={onViewAllTransactions}
-              className="text-xs font-semibold text-[#6C47FF] dark:text-[#A78BFA] hover:underline flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <span>View All</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 dark:border-white/10 text-slate-400 dark:text-slate-500 text-[11px] font-semibold">
-                  <th className="pb-2.5 font-semibold">Date</th>
-                  <th className="pb-2.5 font-semibold">Description</th>
-                  <th className="pb-2.5 font-semibold">Category</th>
-                  <th className="pb-2.5 font-semibold">Payment Mode</th>
-                  <th className="pb-2.5 font-semibold text-right">Amount</th>
-                  <th className="pb-2.5 w-6"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50 dark:divide-white/5">
-                {recent_transactions && recent_transactions.length > 0 ? (
-                  recent_transactions.slice(0, 5).map((tx) => (
-                    <tr key={tx.id} className="group hover:bg-slate-50/80 dark:hover:bg-white/5 transition-colors tx-row">
-                      <td className="py-3 flex items-center gap-2">
-                        <div
-                          className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                          style={{ backgroundColor: `${tx.color || '#6C47FF'}18` }}
-                        >
-                          <CategoryIcon name={tx.category} icon={tx.icon} color={tx.color} size={14} />
+                {/* 2-Column Scannable Category Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {top_categories.slice(0, 4).map((cat, idx) => (
+                    <div
+                      key={cat.name}
+                      className="rounded-xl p-3 bg-slate-50/80 dark:bg-white/[0.03] border border-slate-100 dark:border-white/[0.05] space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: `${cat.color || palette[idx % palette.length]}15` }}
+                          >
+                            <CategoryIcon name={cat.name} icon={cat.icon} color={cat.color || palette[idx % palette.length]} size={15} />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-[#0B1220] dark:text-white block truncate">
+                              {cat.name}
+                            </span>
+                            <span className="text-[10px] text-slate-400 block">
+                              {cat.percentage}% share
+                            </span>
+                          </div>
                         </div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                          {tx.date ? new Date(tx.date).toLocaleDateString('default', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Today'}
+                        <span className="text-xs font-extrabold text-[#0B1220] dark:text-white tabular-nums flex-shrink-0">
+                          {maskAmount(cat.amount)}
                         </span>
-                      </td>
-                      <td className="py-3 font-bold text-slate-900 dark:text-white">
-                        {tx.description || tx.category}
-                      </td>
-                      <td className="py-3 text-slate-600 dark:text-slate-300">
-                        {tx.category}
-                      </td>
-                      <td className="py-3 text-slate-600 dark:text-slate-300">
-                        <span className="bg-slate-100 dark:bg-white/10 px-2 py-0.5 rounded text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                          {tx.payment_mode}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right font-black text-slate-900 dark:text-white whitespace-nowrap">
-                        {tx.is_refund || tx.amount < 0 ? (
-                          <span className="text-emerald-600 dark:text-emerald-400">+{maskAmount(Math.abs(tx.amount))}</span>
-                        ) : (
-                          maskAmount(tx.amount)
-                        )}
-                      </td>
-                      <td className="py-3 text-center text-slate-400 hover:text-slate-600">
-                        <MoreVertical size={14} className="cursor-pointer" />
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-xs text-slate-400">
-                      No transactions recorded for this month yet. Use the Quick Add form on the right to log your first expense.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Right: Quick Add Expense Widget (takes 5 cols on desktop) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#16132A] rounded-3xl p-5 border border-slate-100 dark:border-white/10 shadow-sm space-y-3.5 transition-colors interactive-card card-hover-lift">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Quick Add Expense
-            </h3>
-
-            {/* Expense vs Refund Toggle */}
-            <div className="flex bg-slate-100 dark:bg-white/10 p-0.5 rounded-xl text-[11px] font-semibold">
-              <button
-                type="button"
-                onClick={() => setQuickIsRefund(false)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${!quickIsRefund
-                  ? 'bg-[#6C47FF] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                  }`}
-              >
-                <Receipt size={13} />
-                <span>Expense</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuickIsRefund(true)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${quickIsRefund
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                  }`}
-              >
-                <RotateCcw size={13} />
-                <span>Refund / Return</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleQuickSubmit} className="space-y-3">
-            {/* Amount Input */}
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400">
-                ₹
-              </span>
-              <input
-                type="number"
-                step="any"
-                min="0.01"
-                required
-                placeholder="0"
-                value={quickAmount}
-                onChange={(e) => setQuickAmount(e.target.value)}
-                className="w-full pl-8 pr-4 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF] transition-all"
-              />
-            </div>
-
-            {/* Category & Date Pickers in one row */}
-            <div className="grid grid-cols-2 gap-2.5">
-              {/* Custom Category Dropdown */}
-              <CustomDropdown
-                value={quickCategory}
-                onChange={(val) => setQuickCategory(val)}
-                options={categories.map((c) => ({
-                  value: c.name,
-                  label: c.name,
-                  color: c.color
-                }))}
-                searchable={true}
-                placeholder="Category"
-                className="w-full"
-              />
-
-              {/* Date Input */}
-              <div className="relative">
-                <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <input
-                  type="date"
-                  required
-                  value={quickDate}
-                  onChange={(e) => setQuickDate(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#6C47FF]"
-                />
+                      </div>
+                      <div className="w-full h-1 rounded-full bg-slate-200/70 dark:bg-white/10 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${Math.min(cat.percentage, 100)}%`,
+                            backgroundColor: cat.color || palette[idx % palette.length]
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="rounded-xl p-8 bg-slate-50/60 dark:bg-white/[0.02] border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-400">
+                No spending recorded for this month yet. Use Quick Log below or + Add Expense above.
               </div>
-            </div>
+            )}
+          </div>
 
-            {/* Description Input */}
-            <div className="relative">
-              <FileText size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Add description (optional)"
-                value={quickDesc}
-                onChange={(e) => setQuickDesc(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl text-xs font-medium text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6C47FF] transition-all"
-              />
+          {/* Bottom Analytical Strip */}
+          <div className="grid grid-cols-4 pt-3 border-t border-slate-100 dark:border-white/[0.06] divide-x divide-slate-100 dark:divide-white/[0.06]">
+            <div className="pr-3">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Entries</span>
+              <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums">{txCount}</span>
             </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={quickSaving}
-              className="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-[#5B27DC] to-[#7B42F6] hover:from-[#4E1FC5] hover:to-[#6E32E9] text-white font-bold text-xs shadow-md shadow-purple-600/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
-            >
-              <Plus size={16} strokeWidth={2.5} />
-              <span>{quickSaving ? 'Saving...' : quickSuccess ? '✓ Expense Added!' : 'Add Expense'}</span>
-            </button>
-          </form>
+            <div className="px-3">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Top Mode</span>
+              <span className="text-xs font-bold text-[#0B1220] dark:text-white truncate block">{topPayment}</span>
+            </div>
+            <div className="px-3">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Income</span>
+              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {totalIncome > 0 ? maskAmount(totalIncome) : '—'}
+              </span>
+            </div>
+            <div className="pl-3">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">Budget Used</span>
+              <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums">
+                {budget > 0 ? `${percentSpentVal}%` : '—'}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* ROW 2: Pro Quick-Log Command Ribbon */}
+      <div
+        className="bg-white dark:bg-[#0F172A] rounded-2xl px-4 py-2.5 border border-slate-200/80 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3"
+        data-testid="speed-chips-strip"
+      >
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none min-w-0">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 flex-shrink-0 pr-1">
+            <Zap size={13} className="text-[#1D72B8] dark:text-[#60A5FA]" />
+            <span>Quick Log</span>
+          </div>
+          {speedChips.slice(0, 6).map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              disabled={Boolean(loggingChipId)}
+              onClick={() => handleQuickChip(chip)}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-50 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 hover:border-[#1D72B8] hover:bg-blue-50/40 dark:hover:bg-blue-900/20 text-xs font-semibold text-[#0B1220] dark:text-white flex-shrink-0 cursor-pointer active:scale-95 transition-all"
+            >
+              <span className="text-xs">{chip.icon}</span>
+              <span>{chip.label}</span>
+              <span className="text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA] tabular-nums">
+                {loggingChipId === chip.id ? '...' : formatCurrency(chip.amount)}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {onManageSpeedChips && (
+          <button
+            type="button"
+            onClick={onManageSpeedChips}
+            title="Customize Speed Chips"
+            aria-label="Customize Speed Chips"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100/90 dark:bg-white/[0.06] hover:bg-slate-200/70 dark:hover:bg-white/10 text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex-shrink-0 cursor-pointer transition-colors"
+          >
+            <SlidersHorizontal size={12} />
+            <span>Customize</span>
+          </button>
+        )}
+      </div>
+
+      {/* ROW 3: Full-Width Transactions Ledger */}
+      {transactionsSlot && (
+        <section>
+          {transactionsSlot}
+        </section>
+      )}
     </div>
   );
 }

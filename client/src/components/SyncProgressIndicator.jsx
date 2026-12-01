@@ -42,7 +42,7 @@ export default function SyncProgressIndicator({ syncState, isDesktop = false }) 
     <div 
       className={`relative overflow-hidden transition-all duration-300 border-b select-none ${
         isSyncing
-          ? 'bg-purple-950/40 border-[#6C47FF]/30 text-purple-200'
+          ? 'bg-blue-950/40 border-[#1D72B8]/30 text-blue-200'
           : isError
           ? 'bg-rose-950/40 border-rose-500/30 text-rose-200'
           : isOffline
@@ -53,7 +53,7 @@ export default function SyncProgressIndicator({ syncState, isDesktop = false }) 
       <div className="flex items-center justify-center gap-2.5 text-xs font-semibold">
         {isSyncing ? (
           <>
-            <RefreshCw size={13} className="animate-spin text-[#8B5CF6] flex-shrink-0" />
+            <RefreshCw size={13} className="animate-spin text-[#3B82F6] flex-shrink-0" />
             <span className="truncate">
               Syncing {syncState.pendingCount > 0 ? `${syncState.pendingCount} offline change${syncState.pendingCount > 1 ? 's' : ''}` : 'offline changes'} with cloud...
             </span>
@@ -86,8 +86,8 @@ export default function SyncProgressIndicator({ syncState, isDesktop = false }) 
 
       {/* Elegant Indeterminate Scanning Beam for Syncing State */}
       {isSyncing && (
-        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-purple-950/80 overflow-hidden">
-          <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#8B5CF6] to-transparent animate-shimmer" />
+        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-blue-950/80 overflow-hidden">
+          <div className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#3B82F6] to-transparent animate-shimmer" />
         </div>
       )}
     </div>

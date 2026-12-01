@@ -21,12 +21,12 @@ export default function OnboardingTourModal({
   const presets = [5000, 10000, 15000, 20000];
 
   const starterCategories = [
-    { name: 'Food & Dining', icon: 'Utensils', color: '#6C47FF' },
+    { name: 'Food & Dining', icon: 'Utensils', color: '#1D72B8' },
     { name: 'Groceries', icon: 'ShoppingBag', color: '#10B981' },
     { name: 'Transportation', icon: 'Car', color: '#F59E0B' },
     { name: 'Shopping', icon: 'Shirt', color: '#EC4899' },
     { name: 'Bills & Utilities', icon: 'Zap', color: '#3B82F6' },
-    { name: 'Entertainment', icon: 'Film', color: '#8B5CF6' },
+    { name: 'Entertainment', icon: 'Film', color: '#3B82F6' },
     { name: 'Health', icon: 'HeartPulse', color: '#EF4444' },
     { name: 'Other', icon: 'Tag', color: '#64748B' }
   ];
@@ -49,12 +49,12 @@ export default function OnboardingTourModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-md bg-white dark:bg-[#16132A] rounded-3xl shadow-2xl p-6 border border-slate-100 dark:border-white/10 space-y-5 animate-scale-in transition-colors">
+      <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl border border-slate-200/80 p-6 border border-slate-100 dark:border-white/10 space-y-5 animate-scale-in transition-colors">
         
         {/* Header / Stepper indicators */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center shadow-xs">
               <Sparkles size={16} />
             </div>
             <div>
@@ -71,6 +71,8 @@ export default function OnboardingTourModal({
 
           <button
             onClick={onClose}
+            aria-label="Close Tour"
+            data-testid="onboarding-tour-close-btn"
             className="w-7 h-7 rounded-full bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
           >
             <X size={15} />
@@ -100,7 +102,7 @@ export default function OnboardingTourModal({
                   placeholder="0 (e.g. 15000)"
                   value={budgetVal}
                   onChange={(e) => setBudgetVal(e.target.value)}
-                  className="w-full pl-9 pr-4 py-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl text-xl font-extrabold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C47FF] transition-all"
+                  className="w-full pl-9 pr-4 py-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl text-xl font-extrabold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8] transition-all"
                 />
               </div>
             </div>
@@ -118,7 +120,7 @@ export default function OnboardingTourModal({
                     onClick={() => setBudgetVal(String(amt))}
                     className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
                       budgetVal === String(amt)
-                        ? 'border-[#6C47FF] bg-purple-50 dark:bg-purple-900/40 text-[#6C47FF] dark:text-[#A78BFA] shadow-xs'
+                        ? 'border-[#1D72B8] bg-blue-50 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA] shadow-xs'
                         : 'border-slate-200 dark:border-white/10 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-white dark:bg-white/5'
                     }`}
                   >
@@ -170,8 +172,8 @@ export default function OnboardingTourModal({
             </p>
 
             <div className="space-y-2.5">
-              <div className="p-3 rounded-2xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-100 dark:border-purple-900/30 flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-[#6C47FF] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+              <div className="p-3 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/30 flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-[#1D72B8] text-white flex items-center justify-center flex-shrink-0 shadow-xs">
                   <Zap size={16} />
                 </div>
                 <div>
@@ -226,7 +228,7 @@ export default function OnboardingTourModal({
             <button
               type="button"
               onClick={() => setStep((s) => s + 1)}
-              className="py-2.5 px-5 bg-[#6C47FF] hover:bg-[#5B36EE] text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/20 flex items-center gap-1.5 transition-all"
+              className="py-2.5 px-5 bg-[#1D72B8] hover:bg-[#1D4ED8] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/20 flex items-center gap-1.5 transition-all"
             >
               <span>Next</span>
               <ArrowRight size={14} />
@@ -236,7 +238,7 @@ export default function OnboardingTourModal({
               type="button"
               disabled={isSaving}
               onClick={handleFinish}
-              className="py-2.5 px-5 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] hover:from-[#5B36EE] hover:to-[#7A4BE5] text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/25 flex items-center gap-1.5 transition-all"
+              className="py-2.5 px-5 bg-gradient-to-r from-[#1D72B8] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#7A4BE5] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/25 flex items-center gap-1.5 transition-all"
             >
               <Check size={15} strokeWidth={2.5} />
               <span>{isSaving ? 'Saving...' : 'Start Tracking'}</span>

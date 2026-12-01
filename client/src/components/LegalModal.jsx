@@ -23,12 +23,12 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'privacy' }) 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in" style={{ touchAction: 'none' }}>
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#16132A] rounded-3xl shadow-2xl z-10 max-h-[85vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in" style={{ overscrollBehavior: 'contain' }}>
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[85vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in" style={{ overscrollBehavior: 'contain' }}>
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center">
               {activeTab === 'privacy' ? <ShieldCheck size={20} /> : <FileText size={20} />}
             </div>
             <div>
@@ -52,26 +52,26 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'privacy' }) 
             onClick={() => setActiveTab('privacy')}
             className={`pb-3 px-4 text-xs font-bold transition-all relative ${
               activeTab === 'privacy'
-                ? 'text-[#6C47FF] dark:text-[#A78BFA]'
+                ? 'text-[#1D72B8] dark:text-[#60A5FA]'
                 : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
             }`}
           >
             Privacy Policy
             {activeTab === 'privacy' && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#6C47FF] dark:bg-[#A78BFA] rounded-full" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1D72B8] dark:bg-[#60A5FA] rounded-full" />
             )}
           </button>
           <button
             onClick={() => setActiveTab('terms')}
             className={`pb-3 px-4 text-xs font-bold transition-all relative ${
               activeTab === 'terms'
-                ? 'text-[#6C47FF] dark:text-[#A78BFA]'
+                ? 'text-[#1D72B8] dark:text-[#60A5FA]'
                 : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
             }`}
           >
             Terms of Service
             {activeTab === 'terms' && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#6C47FF] dark:bg-[#A78BFA] rounded-full" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1D72B8] dark:bg-[#60A5FA] rounded-full" />
             )}
           </button>
         </div>
@@ -82,7 +82,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'privacy' }) 
             <>
               <section className="space-y-1.5">
                 <h3 className="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-1.5">
-                  <Lock size={15} className="text-[#6C47FF]" />
+                  <Lock size={15} className="text-[#1D72B8]" />
                   1. Our Core Privacy Commitment
                 </h3>
                 <p>
@@ -92,7 +92,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'privacy' }) 
 
               <section className="space-y-1.5">
                 <h3 className="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-1.5">
-                  <Globe size={15} className="text-[#6C47FF]" />
+                  <Globe size={15} className="text-[#1D72B8]" />
                   2. What Information We Collect
                 </h3>
                 <p>We collect and process only the minimal data points necessary to deliver personal expense accounting:</p>
@@ -123,7 +123,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'privacy' }) 
             <>
               <section className="space-y-1.5">
                 <h3 className="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-1.5">
-                  <FileText size={15} className="text-[#6C47FF]" />
+                  <FileText size={15} className="text-[#1D72B8]" />
                   1. Acceptance of Terms
                 </h3>
                 <p>
@@ -158,11 +158,11 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'privacy' }) 
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02]">
           <span className="text-[11px] text-slate-400">
-            Questions? Contact support at <a href="mailto:raaajshinde@gmail.com" className="text-[#6C47FF] hover:underline">raaajshinde@gmail.com</a>
+            Questions? Contact support at <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] hover:underline">raaajshinde@gmail.com</a>
           </span>
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold shadow-md shadow-purple-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Check size={14} />
             <span>I Understand</span>

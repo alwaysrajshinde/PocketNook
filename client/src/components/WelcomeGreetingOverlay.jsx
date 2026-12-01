@@ -2,30 +2,58 @@ import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { markWelcomeGreetingShown } from '../services/welcomeSessionService';
 
-const POSITIVE_QUOTES = [
-  'Consistency builds financial freedom. Keep going!',
-  'Small daily discipline creates massive future freedom.',
-  'Every rupee saved is a step closer to your dreams.',
-  'Mindful spending turns your hard work into lasting wealth.',
-  'Take control of your money today. Make it work for you!'
+// Time-slot quote pools (morning / afternoon / evening / general)
+const MORNING_QUOTES = [
+  'Start the day with intention — every tracked rupee counts.',
+  'Morning clarity is your edge. Know where your money goes.',
+  'Fresh day, fresh budget. You\'ve got this.',
+  'Early birds catch the savings. Let\'s track today\'s spending.',
+  'A mindful morning sets the tone for mindful money.',
+  'Good decisions before noon shape the rest of the day.',
+  'Begin well, spend well. Your future self will thank you.',
 ];
+
+const AFTERNOON_QUOTES = [
+  'Halfway through the day — still in control of your spending?',
+  'Mindful spending turns your hard work into lasting wealth.',
+  'Every small decision adds up. Keep making great ones.',
+  'Pause, reflect, and track. Financial clarity is a habit.',
+  'You\'re building something real — one tracked expense at a time.',
+  'The best time to review your spending is right now.',
+  'Control your afternoon, control your month.',
+];
+
+const EVENING_QUOTES = [
+  'End the day knowing exactly where your money went.',
+  'Evening review is the secret of financially fit people.',
+  'Small daily discipline creates massive future freedom.',
+  'Consistency builds financial freedom. Keep going!',
+  'What got tracked today, got managed today.',
+  'Rest easy — your finances are accounted for.',
+  'Every rupee saved is a step closer to your dreams.',
+  'Tonight\'s review sets up tomorrow\'s clarity.',
+];
+
+// Combined fallback pool
+const POSITIVE_QUOTES = [...MORNING_QUOTES, ...AFTERNOON_QUOTES, ...EVENING_QUOTES];
 
 export default function WelcomeGreetingOverlay({ userName = 'Raj', onDismiss }) {
   const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
 
-  // Time-based greeting in active language
+  // Time-based greeting — corrected boundaries for local time
   const hour = new Date().getHours();
   let greetingKey = 'goodEvening';
   let defaultGreeting = 'Good Evening';
-  if (hour < 12) {
+  if (hour >= 5 && hour < 12) {
     greetingKey = 'goodMorning';
     defaultGreeting = 'Good Morning';
-  } else if (hour < 17) {
+  } else if (hour >= 12 && hour < 17) {
     greetingKey = 'goodAfternoon';
     defaultGreeting = 'Good Afternoon';
   }
+  // hour < 5 (midnight to 4 AM) → Good Evening (night owl)
 
   const timeGreeting = t(greetingKey, defaultGreeting);
 
@@ -33,20 +61,19 @@ export default function WelcomeGreetingOverlay({ userName = 'Raj', onDismiss }) 
   const cleanName = (userName || 'Friend').trim().split(' ')[0].split('@')[0];
   const capitalizedName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
 
-  // Pick a fresh rotating positive quote on every appearance
-  const [quoteIndex] = useState(() => {
+  // Pick a fresh rotating quote from the correct time-slot pool
+  const [quote] = useState(() => {
     try {
-      const prev = parseInt(localStorage.getItem('et_welcome_quote_idx') || '0', 10);
-      const next = (prev + 1) % 6;
+      const h = new Date().getHours();
+      const pool = h < 12 ? MORNING_QUOTES : h < 17 ? AFTERNOON_QUOTES : EVENING_QUOTES;
+      const prev = parseInt(localStorage.getItem('et_welcome_quote_idx') || '-1', 10);
+      const next = (prev + 1) % pool.length;
       localStorage.setItem('et_welcome_quote_idx', String(next));
-      return next;
+      return pool[next];
     } catch (e) {
-      return Math.floor(Math.random() * 6);
+      return POSITIVE_QUOTES[Math.floor(Math.random() * POSITIVE_QUOTES.length)];
     }
   });
-
-  const quoteKey = `positiveQuote_${quoteIndex}`;
-  const quote = t(quoteKey, t('positiveQuote', POSITIVE_QUOTES[quoteIndex] || POSITIVE_QUOTES[0]));
 
   useEffect(() => {
     // Immediately record session flag so duplicate reloads during display never re-trigger

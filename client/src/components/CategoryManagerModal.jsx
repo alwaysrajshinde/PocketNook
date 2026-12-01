@@ -33,14 +33,14 @@ export default function CategoryManagerModal({
   const [editingCategory, setEditingCategory] = useState(null);
   const [editName, setEditName] = useState('');
   const [editIcon, setEditIcon] = useState('Tag');
-  const [editColor, setEditColor] = useState('#6C47FF');
+  const [editColor, setEditColor] = useState('#1D72B8');
   const [editIsQuick, setEditIsQuick] = useState(false);
   const [editError, setEditError] = useState('');
 
   // New Category state
   const [newName, setNewName] = useState('');
   const [newIcon, setNewIcon] = useState('Tag');
-  const [newColor, setNewColor] = useState('#6C47FF');
+  const [newColor, setNewColor] = useState('#1D72B8');
   const [newIsQuick, setNewIsQuick] = useState(false);
   const [newError, setNewError] = useState('');
   const [isAdding, setIsAdding] = useState(Boolean(initialAdd));
@@ -88,8 +88,8 @@ export default function CategoryManagerModal({
   ];
 
   const colorOptions = [
-    '#6C47FF', '#10B981', '#F59E0B', '#EC4899', '#3B82F6', '#6366F1',
-    '#EF4444', '#8B5CF6', '#0EA5E9', '#F97316', '#F43F5E', '#64748B'
+    '#1D72B8', '#10B981', '#F59E0B', '#EC4899', '#3B82F6', '#6366F1',
+    '#EF4444', '#3B82F6', '#0EA5E9', '#F97316', '#F43F5E', '#64748B'
   ];
 
   // Active vs Archived Categories
@@ -130,7 +130,7 @@ export default function CategoryManagerModal({
     setEditingCategory(cat);
     setEditName(cat.name || '');
     setEditIcon(cat.icon || 'Tag');
-    setEditColor(cat.color || '#6C47FF');
+    setEditColor(cat.color || '#1D72B8');
     setEditIsQuick(Boolean(cat.is_quick));
     setEditError('');
   };
@@ -318,12 +318,12 @@ export default function CategoryManagerModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in select-none" style={{ touchAction: 'none' }}>
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#18132F] rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in" style={{ overscrollBehavior: 'contain' }}>
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in" style={{ overscrollBehavior: 'contain' }}>
 
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-[#281D4C] text-[#6C47FF] dark:text-[#C084FC] flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-[#281D4C] text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shadow-xs">
               <Tag size={20} />
             </div>
             <div>
@@ -331,7 +331,7 @@ export default function CategoryManagerModal({
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
                   Expense Categories
                 </h2>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-[#6C47FF] dark:text-[#C084FC]">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-[#1D72B8] dark:text-[#93C5FD]">
                   {activeCategories.length} Active Categories
                 </span>
               </div>
@@ -356,7 +356,7 @@ export default function CategoryManagerModal({
               type="button"
               onClick={() => setActiveTab('active')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'active'
-                ? 'bg-white dark:bg-[#281D4C] text-[#6C47FF] dark:text-[#C084FC] shadow-xs'
+                ? 'bg-white dark:bg-[#281D4C] text-[#1D72B8] dark:text-[#93C5FD] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
@@ -367,7 +367,7 @@ export default function CategoryManagerModal({
               type="button"
               onClick={() => setActiveTab('archived')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === 'archived'
-                ? 'bg-white dark:bg-[#281D4C] text-[#6C47FF] dark:text-[#C084FC] shadow-xs'
+                ? 'bg-white dark:bg-[#281D4C] text-[#1D72B8] dark:text-[#93C5FD] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
@@ -382,14 +382,14 @@ export default function CategoryManagerModal({
               placeholder="Search categories..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
             />
 
             {!isAdding && activeTab === 'active' && (
               <button
                 type="button"
                 onClick={() => setIsAdding(true)}
-                className="px-3.5 py-1.5 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold transition-all flex items-center gap-1 shadow-md shadow-purple-600/30 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all flex items-center gap-1 shadow-md shadow-blue-600/30 cursor-pointer"
               >
                 <Plus size={14} />
                 <span>Add Custom</span>
@@ -403,10 +403,10 @@ export default function CategoryManagerModal({
 
           {/* Inline Add Custom Category Form */}
           {isAdding && (
-            <form onSubmit={handleCreateNew} className="p-4 rounded-2xl border border-dashed border-[#6C47FF] bg-purple-50/40 dark:bg-purple-950/20 space-y-3 animate-fade-in">
+            <form onSubmit={handleCreateNew} className="p-4 rounded-2xl border border-dashed border-[#1D72B8] bg-blue-50/40 dark:bg-blue-950/20 space-y-3 animate-fade-in">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Plus size={14} className="text-[#6C47FF] dark:text-[#C084FC]" />
+                  <Plus size={14} className="text-[#1D72B8] dark:text-[#93C5FD]" />
                   <span>Create Custom Category</span>
                 </span>
                 <button
@@ -431,12 +431,12 @@ export default function CategoryManagerModal({
                   placeholder="Category Name (e.g. Gym, Pet Care, Subscriptions)"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18132F] text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                  className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111B2E] text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                 />
                 <button
                   type="submit"
                   disabled={actionLoading || !newName.trim()}
-                  className="px-5 py-2 bg-[#6C47FF] hover:bg-[#5835E5] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/30 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  className="px-5 py-2 bg-[#1D72B8] hover:bg-[#19629E] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/30 transition-all flex items-center justify-center gap-1 cursor-pointer"
                 >
                   {actionLoading && <RefreshCw size={12} className="animate-spin" />}
                   <span>Save Category</span>
@@ -456,7 +456,7 @@ export default function CategoryManagerModal({
                       onClick={() => setNewIcon(item.name)}
                       title={item.label}
                       className={`p-2 rounded-lg transition-all cursor-pointer ${newIcon === item.name
-                        ? 'bg-[#6C47FF] text-white shadow-xs'
+                        ? 'bg-[#1D72B8] text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
                         }`}
                     >
@@ -474,7 +474,7 @@ export default function CategoryManagerModal({
                     key={hex}
                     type="button"
                     onClick={() => setNewColor(hex)}
-                    className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${newColor === hex ? 'scale-125 ring-2 ring-white dark:ring-purple-400 shadow-md' : 'opacity-70 hover:opacity-100'}`}
+                    className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${newColor === hex ? 'scale-125 ring-2 ring-white dark:ring-blue-400 shadow-md' : 'opacity-70 hover:opacity-100'}`}
                     style={{ backgroundColor: hex }}
                   />
                 ))}
@@ -488,10 +488,10 @@ export default function CategoryManagerModal({
 
               {/* Suggested Optional Categories Pills */}
               {unaddedSuggestions.length > 0 && !searchQuery && (
-                <div className="p-3.5 rounded-2xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-200/60 dark:border-purple-900/30 space-y-2">
+                <div className="p-3.5 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/30 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <Sparkles size={13} className="text-[#6C47FF] dark:text-[#C084FC]" />
+                      <Sparkles size={13} className="text-[#1D72B8] dark:text-[#93C5FD]" />
                       <span>Suggested Categories (1-Click to Add)</span>
                     </span>
                     <span className="text-[10px] text-slate-400">Optional</span>
@@ -504,11 +504,11 @@ export default function CategoryManagerModal({
                         type="button"
                         onClick={() => handleAddSuggestion(sug)}
                         disabled={actionLoading}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-[#18132F] border border-purple-200/80 dark:border-purple-500/20 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#6C47FF] hover:text-[#6C47FF] dark:hover:text-[#C084FC] transition-all shadow-2xs cursor-pointer group"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-[#111B2E] border border-blue-200/80 dark:border-blue-500/20 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1D72B8] hover:text-[#1D72B8] dark:hover:text-[#93C5FD] transition-all shadow-2xs cursor-pointer group"
                       >
                         <CategoryIcon icon={sug.icon} size={12} color={sug.color} />
                         <span>{sug.name}</span>
-                        <span className="text-[10px] text-purple-500 font-bold group-hover:scale-125 transition-transform">+</span>
+                        <span className="text-[10px] text-blue-500 font-bold group-hover:scale-125 transition-transform">+</span>
                       </button>
                     ))}
                   </div>
@@ -526,12 +526,12 @@ export default function CategoryManagerModal({
                   {filterList(standardCategories).map((cat) => (
                     <div
                       key={cat.id || cat.name}
-                      className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between hover:border-purple-500/30 transition-all group"
+                      className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between hover:border-blue-500/30 transition-all group"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
                           className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-2xs"
-                          style={{ backgroundColor: cat.color || '#6C47FF' }}
+                          style={{ backgroundColor: cat.color || '#1D72B8' }}
                         >
                           <CategoryIcon icon={cat.icon || 'Tag'} size={15} />
                         </div>
@@ -549,7 +549,7 @@ export default function CategoryManagerModal({
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(cat)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#6C47FF] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
                           title="Edit Category"
                         >
                           <Edit2 size={13} />
@@ -584,12 +584,12 @@ export default function CategoryManagerModal({
                     {filterList(customCategories).map((cat) => (
                       <div
                         key={cat.id || cat.name}
-                        className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between hover:border-purple-500/30 transition-all group"
+                        className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between hover:border-blue-500/30 transition-all group"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div
                             className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-2xs"
-                            style={{ backgroundColor: cat.color || '#6C47FF' }}
+                            style={{ backgroundColor: cat.color || '#1D72B8' }}
                           >
                             <CategoryIcon icon={cat.icon || 'Tag'} size={15} />
                           </div>
@@ -597,7 +597,7 @@ export default function CategoryManagerModal({
                             <span className="text-xs font-bold text-slate-900 dark:text-white block truncate">
                               {cat.name}
                             </span>
-                            <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold">
+                            <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
                               Custom
                             </span>
                           </div>
@@ -607,7 +607,7 @@ export default function CategoryManagerModal({
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(cat)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#6C47FF] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
                             title="Edit Category"
                           >
                             <Edit2 size={13} />
@@ -668,7 +668,7 @@ export default function CategoryManagerModal({
                         type="button"
                         onClick={() => handleRestore(cat)}
                         disabled={actionLoading}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 hover:border-[#6C47FF] text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-[#6C47FF] dark:hover:text-[#C084FC] transition-all flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-[#1D72B8] dark:hover:text-[#93C5FD] transition-all flex items-center gap-1 cursor-pointer"
                       >
                         <RotateCcw size={12} />
                         <span>Restore</span>
@@ -699,7 +699,7 @@ export default function CategoryManagerModal({
       {editingCategory && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="fixed inset-0" onClick={() => setEditingCategory(null)} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#18132F] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
+          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
               <div className="flex items-center gap-2.5">
                 <div
@@ -733,7 +733,7 @@ export default function CategoryManagerModal({
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                 />
               </div>
 
@@ -749,7 +749,7 @@ export default function CategoryManagerModal({
                       type="button"
                       onClick={() => setEditIcon(item.name)}
                       className={`p-2 rounded-lg transition-all cursor-pointer ${editIcon === item.name
-                        ? 'bg-[#6C47FF] text-white shadow-xs'
+                        ? 'bg-[#1D72B8] text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
                         }`}
                     >
@@ -770,7 +770,7 @@ export default function CategoryManagerModal({
                       key={hex}
                       type="button"
                       onClick={() => setEditColor(hex)}
-                      className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${editColor === hex ? 'scale-125 ring-2 ring-white dark:ring-purple-400 shadow-md' : 'opacity-70 hover:opacity-100'}`}
+                      className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${editColor === hex ? 'scale-125 ring-2 ring-white dark:ring-blue-400 shadow-md' : 'opacity-70 hover:opacity-100'}`}
                       style={{ backgroundColor: hex }}
                     />
                   ))}
@@ -788,7 +788,7 @@ export default function CategoryManagerModal({
                 <button
                   type="submit"
                   disabled={actionLoading || !editName.trim()}
-                  className="px-5 py-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold transition-all shadow-md shadow-purple-600/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {actionLoading && <RefreshCw size={13} className="animate-spin" />}
                   <span>Save Changes</span>
@@ -805,7 +805,7 @@ export default function CategoryManagerModal({
       {removingCategory && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="fixed inset-0" onClick={() => setRemovingCategory(null)} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#18132F] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
+          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-white/10">
               <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0">
                 <AlertTriangle size={20} />
@@ -822,7 +822,7 @@ export default function CategoryManagerModal({
 
             {checkingTxCount ? (
               <div className="py-6 text-center space-y-2">
-                <RefreshCw size={20} className="animate-spin text-[#6C47FF] mx-auto" />
+                <RefreshCw size={20} className="animate-spin text-[#1D72B8] mx-auto" />
                 <p className="text-xs text-slate-500">Checking historical transactions...</p>
               </div>
             ) : txCount === 0 ? (
@@ -866,7 +866,7 @@ export default function CategoryManagerModal({
                 {/* Choice A: Reassign Transactions */}
                 <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] space-y-2.5">
                   <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <ArrowRight size={14} className="text-[#6C47FF]" />
+                    <ArrowRight size={14} className="text-[#1D72B8]" />
                     <span>Option 1: Reassign {txCount} Transactions</span>
                   </div>
 
@@ -892,7 +892,7 @@ export default function CategoryManagerModal({
                       type="button"
                       onClick={handleConfirmReassign}
                       disabled={actionLoading || !reassignTarget}
-                      className="px-3.5 py-2.5 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50 flex-shrink-0"
+                      className="px-3.5 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50 flex-shrink-0"
                     >
                       {actionLoading && <RefreshCw size={12} className="animate-spin" />}
                       <span>Reassign &amp; Delete</span>
@@ -903,7 +903,7 @@ export default function CategoryManagerModal({
                 {/* Choice B: Archive Category */}
                 <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] space-y-2">
                   <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Archive size={14} className="text-purple-500" />
+                    <Archive size={14} className="text-blue-500" />
                     <span>Option 2: Archive Category (Recommended)</span>
                   </div>
 
@@ -915,7 +915,7 @@ export default function CategoryManagerModal({
                     type="button"
                     onClick={handleConfirmArchive}
                     disabled={actionLoading}
-                    className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition-all shadow-md shadow-purple-600/30 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {actionLoading && <RefreshCw size={12} className="animate-spin" />}
                     <span>Archive Category</span>
