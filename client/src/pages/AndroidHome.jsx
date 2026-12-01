@@ -335,7 +335,7 @@ export default function AndroidHome({
                     </div>
                   </div>
                   <span className="text-sm font-bold text-[#0B1220] dark:text-white tabular-nums flex-shrink-0">
-                    {maskAmount(cat.amount)}
+                    {maskAmount(cat.total ?? cat.amount ?? 0)}
                   </span>
                 </div>
 

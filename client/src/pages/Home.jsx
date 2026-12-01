@@ -295,7 +295,7 @@ export default function Home({
                           </div>
                         </div>
                         <span className="text-xs font-extrabold text-[#0B1220] dark:text-white tabular-nums flex-shrink-0">
-                          {maskAmount(cat.amount)}
+                          {maskAmount(cat.total ?? cat.amount ?? 0)}
                         </span>
                       </div>
                       <div className="w-full h-1 rounded-full bg-slate-200/70 dark:bg-white/10 overflow-hidden">
