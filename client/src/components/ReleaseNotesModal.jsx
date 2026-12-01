@@ -63,13 +63,13 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-safe-overlay bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#16132A] rounded-3xl shadow-2xl p-6 z-10 border border-slate-100 dark:border-white/10 space-y-5 animate-scale-in max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl p-6 z-10 border border-slate-100 dark:border-white/10 space-y-5 animate-scale-in max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-purple-50 dark:bg-purple-900/40 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-2xl bg-blue-50 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center shadow-xs">
               <Sparkles size={18} />
             </div>
             <div>
@@ -77,12 +77,12 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                   What's New in PocketNook
                 </h3>
-                <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-[#6C47FF] dark:text-[#A78BFA] text-[10px] font-black tracking-wide">
+                <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-[#1D72B8] dark:text-[#60A5FA] text-[10px] font-black tracking-wide">
                   {APP_VERSION}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                <Calendar size={12} className="text-[#6C47FF] dark:text-[#A78BFA]" />
+                <Calendar size={12} className="text-[#1D72B8] dark:text-[#60A5FA]" />
                 <span>Last Updated: <strong className="text-slate-700 dark:text-slate-200">{APP_SHORT_DATE} at {APP_RELEASE_TIME}</strong></span>
               </div>
             </div>
@@ -102,9 +102,9 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
             return (
               <div
                 key={i}
-                className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 flex items-start gap-3.5 transition-all hover:border-purple-200 dark:hover:border-purple-900/40"
+                className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 flex items-start gap-3.5 transition-all hover:border-blue-200 dark:hover:border-blue-900/40"
               >
-                <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">
+                <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">
                   <Icon size={16} />
                 </div>
                 <div className="flex-1 space-y-1">
@@ -132,7 +132,7 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
           </span>
           <button
             onClick={onClose}
-            className="py-2 px-5 bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/25 hover:opacity-95 transition-all cursor-pointer"
+            className="py-2 px-5 bg-gradient-to-r from-[#1D72B8] to-[#3B82F6] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/25 hover:opacity-95 transition-all cursor-pointer"
           >
             Got it, thanks!
           </button>

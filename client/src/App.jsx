@@ -10,6 +10,7 @@ import Settings from './pages/Settings';
 import AddExpenseModal from './components/AddExpenseModal';
 import BudgetModal from './components/BudgetModal';
 import SpeedChipsModal from './components/SpeedChipsModal';
+import SmsParserModal from './components/SmsParserModal';
 import NotificationsModal from './components/NotificationsModal';
 import OnboardingTourModal from './components/OnboardingTourModal';
 import ReleaseNotesModal from './components/ReleaseNotesModal';
@@ -268,6 +269,7 @@ function MainApp() {
   const [budgetCardRect, setBudgetCardRect] = useState(null);
   const [isSpeedChipsOpen, setIsSpeedChipsOpen] = useState(false);
   const [isDesktopSettingsOpen, setIsDesktopSettingsOpen] = useState(false);
+  const [isSmsParserOpen, setIsSmsParserOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -737,6 +739,7 @@ function MainApp() {
                     }}
                     onOpenTour={() => setIsOnboardingTourOpen(true)}
                     onOpenReleaseNotes={openReleaseNotesModal}
+                    onOpenSmsParser={() => setIsSmsParserOpen(true)}
                     onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
                     onSectionChange={(sec) => setSettingsSection(sec)}
                     settingsSearch={settingsSearch}
@@ -975,6 +978,7 @@ function MainApp() {
                   onLogout={handleLogout}
                   onOpenTour={() => setIsOnboardingTourOpen(true)}
                   onOpenReleaseNotes={openReleaseNotesModal}
+                  onOpenSmsParser={() => setIsSmsParserOpen(true)}
                   onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
                   onSectionChange={(sec) => handleNavigate({ tab: 'settings', section: sec }, true)}
                   settingsSearch={settingsSearch}
@@ -1098,6 +1102,14 @@ function MainApp() {
       <SpeedChipsModal
         isOpen={isSpeedChipsOpen}
         onClose={() => setIsSpeedChipsOpen(false)}
+        categories={categories}
+        formatCurrency={formatCurrency}
+      />
+
+      <SmsParserModal
+        isOpen={isSmsParserOpen}
+        onClose={() => setIsSmsParserOpen(false)}
+        onSaveTransaction={handleSaveTransaction}
         categories={categories}
         formatCurrency={formatCurrency}
       />

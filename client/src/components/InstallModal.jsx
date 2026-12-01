@@ -1,33 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Capacitor } from '@capacitor/core';
 import {
   X, Smartphone, Share, PlusSquare, ArrowUpRight, CheckCircle2,
-  ExternalLink, Sparkles, Download, Laptop, Compass, AlertCircle, RefreshCw, ShieldCheck
+  ExternalLink, Sparkles, Download, Laptop, Compass, AlertCircle
 } from 'lucide-react';
 import { APP_VERSION } from '../constants/version';
-import { getInstalledVersionInfo } from '../services/appUpdateService';
 
-import AppUpdateCard from './AppUpdateCard';
-
-export default function InstallModal({
-  isOpen,
-  onClose,
-  nativeUpdateState = null,
-  onDownloadNativeApk = null
-}) {
+export default function InstallModal({ isOpen, onClose }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isInAppBrowser, setIsInAppBrowser] = useState(false);
-  const [nativeInfo, setNativeInfo] = useState(null);
-  const isNativeAndroid = Capacitor.isNativePlatform();
-
-  useEffect(() => {
-    if (isNativeAndroid && isOpen) {
-      getInstalledVersionInfo().then(setNativeInfo).catch(() => {});
-    }
-  }, [isNativeAndroid, isOpen]);
 
   useEffect(() => {
     // Check if running in standalone mode (already installed)
@@ -76,7 +59,7 @@ export default function InstallModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-safe-overlay bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
       style={{ touchAction: 'none' }}
     >
       <div className="fixed inset-0" onClick={onClose} />
@@ -85,13 +68,13 @@ export default function InstallModal({
         aria-modal="true"
         aria-label="Install PocketNook"
         data-testid="install-app-modal"
-        className="relative w-full max-w-md bg-white dark:bg-[#18132F] rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[calc(92dvh-var(--pn-safe-top)-var(--pn-safe-bottom))] overflow-y-auto"
+        className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto"
         style={{ overscrollBehavior: 'contain' }}
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-[#281D4C] text-[#6C47FF] dark:text-[#C084FC] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-[#281D4C] text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
               <Smartphone size={18} />
             </div>
             <div>
@@ -108,14 +91,8 @@ export default function InstallModal({
           </button>
         </div>
 
-        {/* Already Installed State or Native Android Live Update Panel */}
-        {isNativeAndroid ? (
-          <AppUpdateCard
-            nativeUpdateState={nativeUpdateState}
-            onDownloadNativeApk={onDownloadNativeApk}
-            compact={true}
-          />
-        ) : isInstalled ? (
+        {/* Already Installed State */}
+        {isInstalled ? (
           <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-xs space-y-2 text-center">
             <CheckCircle2 size={32} className="mx-auto text-emerald-500" />
             <div className="font-bold text-sm">PocketNook is Installed!</div>
@@ -144,7 +121,7 @@ export default function InstallModal({
 
             {/* Step 1 */}
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-[#6C47FF] text-white flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-6 h-6 rounded-full bg-[#1D72B8] text-white flex items-center justify-center font-bold text-xs shrink-0">
                 1
               </div>
               <div className="text-xs space-y-0.5">
@@ -157,13 +134,13 @@ export default function InstallModal({
 
             {/* Step 2 */}
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-[#6C47FF] text-white flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-6 h-6 rounded-full bg-[#1D72B8] text-white flex items-center justify-center font-bold text-xs shrink-0">
                 2
               </div>
               <div className="text-xs space-y-0.5">
                 <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <span>Tap the Share Button</span>
-                  <Share size={13} className="text-[#6C47FF] dark:text-[#C084FC]" />
+                  <Share size={13} className="text-[#1D72B8] dark:text-[#93C5FD]" />
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   Tap the square icon with an upward arrow at the bottom of your Safari screen.
@@ -173,13 +150,13 @@ export default function InstallModal({
 
             {/* Step 3 */}
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-[#6C47FF] text-white flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-6 h-6 rounded-full bg-[#1D72B8] text-white flex items-center justify-center font-bold text-xs shrink-0">
                 3
               </div>
               <div className="text-xs space-y-0.5">
                 <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <span>Tap "Add to Home Screen"</span>
-                  <PlusSquare size={13} className="text-[#6C47FF] dark:text-[#C084FC]" />
+                  <PlusSquare size={13} className="text-[#1D72B8] dark:text-[#93C5FD]" />
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   Scroll down the share sheet options and tap <strong>Add to Home Screen</strong>.
@@ -189,7 +166,7 @@ export default function InstallModal({
 
             {/* Step 4 */}
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-[#6C47FF] text-white flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-6 h-6 rounded-full bg-[#1D72B8] text-white flex items-center justify-center font-bold text-xs shrink-0">
                 4
               </div>
               <div className="text-xs space-y-0.5">
@@ -201,9 +178,9 @@ export default function InstallModal({
             </div>
 
             {/* iOS Chrome Note */}
-            <div className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-xs text-purple-900 dark:text-purple-200 space-y-1">
+            <div className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-900 dark:text-blue-200 space-y-1">
               <div className="font-bold flex items-center gap-1.5">
-                <Sparkles size={13} className="text-[#6C47FF] dark:text-[#C084FC]" />
+                <Sparkles size={13} className="text-[#1D72B8] dark:text-[#93C5FD]" />
                 <span>Using Chrome on iPhone?</span>
               </div>
               <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
@@ -218,7 +195,7 @@ export default function InstallModal({
               <button
                 type="button"
                 onClick={handleNativeInstall}
-                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#6C47FF] to-[#8B5CF6] text-white font-bold text-xs shadow-lg shadow-purple-600/30 flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 transition-all"
+                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#1D72B8] to-[#3B82F6] text-white font-bold text-xs shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 transition-all"
               >
                 <Download size={16} />
                 <span>Install PocketNook to Device</span>
@@ -226,7 +203,7 @@ export default function InstallModal({
             ) : (
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 text-xs space-y-2">
                 <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Laptop size={15} className="text-[#6C47FF] dark:text-[#C084FC]" />
+                  <Laptop size={15} className="text-[#1D72B8] dark:text-[#93C5FD]" />
                   <span>Manual Installation:</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -235,9 +212,9 @@ export default function InstallModal({
               </div>
             )}
 
-            <div className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-xs text-purple-900 dark:text-purple-200 space-y-1">
+            <div className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-900 dark:text-blue-200 space-y-1">
               <div className="font-bold flex items-center gap-1.5">
-                <Sparkles size={13} className="text-[#6C47FF] dark:text-[#C084FC]" />
+                <Sparkles size={13} className="text-[#1D72B8] dark:text-[#93C5FD]" />
                 <span>PWA Benefits:</span>
               </div>
               <ul className="text-[11px] list-disc list-inside space-y-0.5 text-slate-600 dark:text-slate-300">

@@ -1,7 +1,7 @@
 {
   "name": "client",
   "private": true,
-  "version": "2.4.9",
+  "version": "2.4.10",
   "androidVersionCode": 10,
   "type": "module",
   "scripts": {
