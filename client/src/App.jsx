@@ -821,7 +821,7 @@ function MainApp() {
            2. ANDROID MOBILE EDITION (< 1024px)
            Strictly following Modern Purple Expense Tracker UI.png
            ======================================================== */
-        <div className="w-full max-w-lg mx-auto min-h-dvh bg-[var(--bg-app)] flex flex-col relative transition-colors">
+        <div className="w-full max-w-lg mx-auto min-h-dvh soft-blue-atmosphere flex flex-col relative transition-colors">
           {/* Global Android Edge-to-Edge Status Bar Safe-Area Cap (WhatsApp-style top clearance + scroll shield) */}
           <div
             aria-hidden="true"
@@ -893,8 +893,17 @@ function MainApp() {
             onSelectMonth={setSelectedMonth}
             onOpenNotifications={openNotificationsModal}
             onOpenProfile={() => {
-              handleNavigate({ tab: 'settings', section: 'profile' });
+              handleNavigate({ tab: 'settings', section: 'account' });
             }}
+            onOpenAppSettings={() => {
+              setSettingsSearch('');
+              handleNavigate({ tab: 'settings', section: 'app-settings' });
+            }}
+            onBackHome={() => {
+              setSettingsSearch('');
+              handleNavigate({ tab: 'home', section: null });
+            }}
+            settingsSection={settingsSection}
             onLogout={handleLogout}
             hasUnreadNotifications={hasUnreadNotifs}
             activeTab={activeTab}
@@ -1068,7 +1077,8 @@ function MainApp() {
           <Navbar
             activeTab={activeTab === 'not_found' ? 'home' : activeTab}
             onTabChange={(tab) => {
-              handleNavigate({ tab, section: null });
+              setSettingsSearch('');
+              handleNavigate({ tab, section: tab === 'settings' ? 'account' : null });
             }}
             onOpenAddExpense={() => openAddModal(null)}
           />
