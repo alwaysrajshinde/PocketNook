@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketnook-cache-v64';
+const CACHE_NAME = 'pocketnook-cache-v65';
 const STATIC_ASSETS = [
   './',
   './index.html',

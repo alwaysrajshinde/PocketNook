@@ -78,6 +78,7 @@ export function computeDashboardFromTransactions(transactions = [], selectedMont
     return {
       name: catName,
       total: Math.round(catData.total),
+      amount: Math.round(catData.total),
       tx_count: catData.tx_count,
       percentage: Math.max(0, pct),
       icon: meta?.icon || 'Tag',
