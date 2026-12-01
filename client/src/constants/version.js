@@ -3,15 +3,15 @@
  * Automatically updated on every build, commit, and push
  */
 
-export const APP_VERSION = 'v2.4.13';
+export const APP_VERSION = 'v2.4.14';
 export const APP_RELEASE_DATE = 'December 1, 2026';
-export const APP_RELEASE_TIME = '06:35 PM';
+export const APP_RELEASE_TIME = '06:40 PM IST';
 export const APP_SHORT_DATE = '1 Dec 2026';
-export const APP_INKED_DATETIME = '1 Dec 2026, 06:35 PM';
-export const APP_BUILD_TIMESTAMP = '2026-12-01T13:05:17.755Z';
+export const APP_INKED_DATETIME = '1 Dec 2026, 06:40 PM IST';
+export const APP_BUILD_TIMESTAMP = '2026-12-01T13:10:06.627Z';
 
-// Inked version string combining version number and exact release date & time
-export const APP_INKED_VERSION = `${APP_VERSION} · Updated ${APP_SHORT_DATE} at ${APP_RELEASE_TIME}`;
+// Inked version string combining version number and exact last updated date & time
+export const APP_INKED_VERSION = `${APP_VERSION} · Last updated ${APP_SHORT_DATE}, ${APP_RELEASE_TIME}`;
 export const APP_INKED_SHORT = `${APP_VERSION} (${APP_SHORT_DATE}, ${APP_RELEASE_TIME})`;
 
 export const APP_CHANGELOG_SUMMARY = 'Mobile-first optimization, single-page expense modal, custom fintech dropdowns, unified reports analytics, and luxury welcome greeting.';

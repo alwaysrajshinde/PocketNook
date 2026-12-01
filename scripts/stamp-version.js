@@ -36,19 +36,20 @@ function stamp() {
     version = `v${currentVer}`;
   } catch (e) {}
 
-  // Format current local timestamp (IST / System Local)
+  // Format current timestamp in IST (Asia/Kolkata) so CI (UTC) and local builds match
   const now = new Date();
-  
+  const istNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  
-  const day = now.getDate();
-  const monthName = months[now.getMonth()];
-  const shortMonth = shortMonths[now.getMonth()];
-  const year = now.getFullYear();
 
-  let hours = now.getHours();
-  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const day = istNow.getDate();
+  const monthName = months[istNow.getMonth()];
+  const shortMonth = shortMonths[istNow.getMonth()];
+  const year = istNow.getFullYear();
+
+  let hours = istNow.getHours();
+  const minutes = String(istNow.getMinutes()).padStart(2, '0');
   const ampm = hours >= 12 ? 'PM' : 'AM';
   hours = hours % 12;
   hours = hours ? hours : 12; // '0' becomes '12'
@@ -56,7 +57,7 @@ function stamp() {
 
   const releaseDate = `${monthName} ${day}, ${year}`;
   const shortDate = `${day} ${shortMonth} ${year}`;
-  const releaseTime = `${formattedHours}:${minutes} ${ampm}`;
+  const releaseTime = `${formattedHours}:${minutes} ${ampm} IST`;
   const inkedDateTime = `${shortDate}, ${releaseTime}`;
   const isoTimestamp = now.toISOString();
 
@@ -74,8 +75,8 @@ export const APP_SHORT_DATE = '${shortDate}';
 export const APP_INKED_DATETIME = '${inkedDateTime}';
 export const APP_BUILD_TIMESTAMP = '${isoTimestamp}';
 
-// Inked version string combining version number and exact release date & time
-export const APP_INKED_VERSION = \`\${APP_VERSION} · Updated \${APP_SHORT_DATE} at \${APP_RELEASE_TIME}\`;
+// Inked version string combining version number and exact last updated date & time
+export const APP_INKED_VERSION = \`\${APP_VERSION} · Last updated \${APP_SHORT_DATE}, \${APP_RELEASE_TIME}\`;
 export const APP_INKED_SHORT = \`\${APP_VERSION} (\${APP_SHORT_DATE}, \${APP_RELEASE_TIME})\`;
 
 export const APP_CHANGELOG_SUMMARY = '${changelogSummary}';
