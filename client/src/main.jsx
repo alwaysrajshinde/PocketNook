@@ -1,8 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Capacitor } from '@capacitor/core'
 import './index.css'
 import App from './App.jsx'
 import { applyDocumentQaBranding } from './utils/appBrand'
+import { activatePendingUpdateOnColdLaunch, markAppBundleReady } from './services/appUpdateService'
 
 applyDocumentQaBranding();
 
@@ -46,8 +48,24 @@ if ('serviceWorker' in navigator) {
   }
 }
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+function renderPocketNookApp() {
+  if (Capacitor.isNativePlatform()) {
+    markAppBundleReady().catch(() => {});
+  }
+
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+if (Capacitor.isNativePlatform()) {
+  activatePendingUpdateOnColdLaunch()
+    .catch(() => {})
+    .finally(() => {
+      renderPocketNookApp();
+    });
+} else {
+  renderPocketNookApp();
+}
