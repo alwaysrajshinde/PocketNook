@@ -1,7 +1,7 @@
 import React from 'react';
 import { IS_QA, APP_DISPLAY_NAME } from '../utils/appBrand';
+import PocketNookLogo from './PocketNookLogo';
 import { 
-  Wallet, 
   ShieldCheck, 
   PieChart, 
   TrendingUp, 
@@ -34,8 +34,8 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
       {/* 1. TOP NAVBAR */}
       <header className="sticky top-0 z-50 bg-white/80 dark:bg-[#0B1220]/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className={`relative w-9 h-9 rounded-2xl text-white flex items-center justify-center font-black text-base shadow-sm ${IS_QA ? 'bg-[#1D72B8]' : 'bg-[#0B1220]'}`}>
-            ₹
+          <div className={`relative w-9 h-9 rounded-2xl text-white flex items-center justify-center font-black text-base shadow-sm ${IS_QA ? 'bg-[#1D72B8]' : 'bg-gradient-to-br from-[#0B1220] via-[#1D72B8] to-[#38BDF8]'}`}>
+            <PocketNookLogo size={20} className="drop-shadow-[0_0_6px_rgba(96,165,250,0.75)]" />
             {IS_QA && (
               <span className="absolute -bottom-1 -right-1 px-1 bg-slate-900 text-amber-300 border border-amber-300 text-[8px] font-black rounded">
                 QA

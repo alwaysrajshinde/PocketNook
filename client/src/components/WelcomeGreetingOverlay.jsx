@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { markWelcomeGreetingShown } from '../services/welcomeSessionService';
+import PocketNookLogo from './PocketNookLogo';
 
 const POSITIVE_QUOTES = [
   'Consistency builds financial freedom. Keep going!',
@@ -103,14 +104,7 @@ export default function WelcomeGreetingOverlay({ userName = 'Raj', onDismiss }) 
           {/* Lotus / Flower Emblem */}
           <div className="mx-3 relative flex items-center justify-center">
             <div className="absolute inset-0 bg-[#1D72B8] blur-md opacity-80 rounded-full" />
-            <svg
-              viewBox="0 0 32 32"
-              className="w-7 h-7 text-white fill-current relative z-10 drop-shadow-[0_0_12px_rgba(96,165,250,0.9)]"
-            >
-              {/* Stylized Lotus Emblem */}
-              <path d="M16 4 C17 10 22 13 22 17 C22 21 19 24 16 26 C13 24 10 21 10 17 C10 13 15 10 16 4 Z" opacity="0.95" />
-              <path d="M16 26 C20 24 26 21 27 15 C28 10 24 8 20 10 C18 12 17 15 16 19 C15 15 14 12 12 10 C8 8 4 10 5 15 C6 21 12 24 16 26 Z" opacity="0.75" />
-            </svg>
+            <PocketNookLogo className="w-7 h-7 text-white relative z-10 drop-shadow-[0_0_12px_rgba(96,165,250,0.9)]" />
           </div>
 
           {/* Right light beam */}
