@@ -4,13 +4,13 @@
   "packageId": "com.pocketnook.app",
   "channel": "stable",
   "version": "2.4.15",
-  "versionCode": 27,
+  "versionCode": 29,
   "downloadUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.15/PocketNook-v2.4.15-release.apk",
-  "releaseNotes": "v2.4.15: Share-to-Expense, AI Chat, Savings Goals, Notifications & About redesign",
-  "releaseDate": "2026-12-06T14:10:35.424Z",
+  "releaseNotes": "v2.4.15: Restore native Google Sign-In, Lotus branding & hide verify banner for existing users",
+  "releaseDate": "2026-12-06T14:37:52.157Z",
   "minimumAndroidVersion": "Android 7.0 (API 24)",
-  "fileSize": 51388694,
-  "sha256": "8134d75ef623f482459844982fb31511823430fc49215c4aab7af6bf07dfbad3",
+  "fileSize": 51405883,
+  "sha256": "8fc71052c826e3d3689a52dcd9fc925fb67b3d24cd57886c2b1d58ca99474aa2",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "oBbtsUR/jr8qIt28irHrbREbs9r3cGUP6yEmTkxWeNhQmsOVzPMnaTMl2g8m3XUhfJpNPDDLsJHhdTIPXDOpgQ=="
+  "signature": "vXLbDZATNwSzqO2ApJQuFzn62BTs7I1KyUcgjZ2It68wDZsX9UlnL37dcy1YlBIA8rIy0ccdoGEMOU06tL9RgQ=="
 }

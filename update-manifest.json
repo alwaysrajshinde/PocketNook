@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "webVersion": "2.4.15",
   "minNativeVersionCode": 1,
-  "nativeVersionCode": 28,
+  "nativeVersionCode": 29,
   "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.15/pocketnook-web-v2.4.15.zip",
-  "sha256": "fde8b632a295d2391566980e3d3353822f8fda049e9e5a762aa2dfecc2cea619",
-  "sizeBytes": 1099361,
+  "sha256": "bd3c7be646c177715b753eb826f5e4e22522dcfc6fe23bff3fe5b79fe8c5a400",
+  "sizeBytes": 1099348,
   "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.15/PocketNook-v2.4.15-release.apk",
-  "releaseNotes": "Stability, offline sync, and performance improvements.",
-  "publishedAt": "2026-12-06T14:26:31.562Z",
+  "releaseNotes": "v2.4.15: Restore native Google Sign-In, Lotus branding & hide verify banner for existing users",
+  "publishedAt": "2026-12-06T14:35:04.702Z",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "GhMRGV57ODAkrxPWBLM6+A6jyi3FyGHDletlZlucIGDdN9tyIKb54HG0xBijvr04FOgP2wYujeNVas5VRYcgRg=="
+  "signature": "S6YB+QPkSbM+t5p3hctWf2qG2CbYEIyg883feub04+BuhYrV/ueQE98Z1IU9yKrWzja0vlArCNkcSE/xb5qiFw=="
 }
