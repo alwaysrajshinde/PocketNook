@@ -1,8 +1,9 @@
 import React from 'react';
 import {
   Home, ReceiptText, Plus, BarChart2,
-  Settings, Wallet, LogOut, User
+  Settings, LogOut, User
 } from 'lucide-react';
+import PocketNookLogo from './PocketNookLogo';
 import { APP_VERSION, APP_SHORT_DATE } from '../constants/version';
 import { useLanguage } from '../context/LanguageContext';
 import { IS_QA, APP_DISPLAY_NAME } from '../utils/appBrand';
@@ -39,8 +40,8 @@ export default function WindowsSidebar({
       <div className="p-4 space-y-5">
         {/* Brand Header */}
         <div className="px-2 pt-1 flex items-center gap-3">
-          <div className={`relative w-9 h-9 rounded-2xl text-white flex items-center justify-center shadow-sm ${IS_QA ? 'bg-amber-600' : 'bg-[#0B1220] dark:bg-[#1D72B8]'}`}>
-            <Wallet size={17} />
+          <div className={`relative w-9 h-9 rounded-2xl text-white flex items-center justify-center shadow-sm ${IS_QA ? 'bg-amber-600' : 'bg-gradient-to-br from-[#0B1220] via-[#1D72B8] to-[#38BDF8]'}`}>
+            <PocketNookLogo size={20} className="drop-shadow-[0_0_6px_rgba(96,165,250,0.75)]" />
             {IS_QA && (
               <span className="absolute -bottom-1 -right-1 px-1 bg-slate-900 text-amber-300 border border-amber-300 text-[8px] font-black rounded leading-tight">
                 QA

@@ -1,4 +1,5 @@
 import React from 'react';
+import PocketNookLogo from './PocketNookLogo';
 import { Sparkles, X, Check, Smartphone, Palette, ShieldCheck, Zap, Layers, History, ArrowRight, FileSpreadsheet, WifiOff, Tag, LayoutDashboard, Calendar, Clock } from 'lucide-react';
 import { APP_VERSION, APP_RELEASE_DATE, APP_RELEASE_TIME, APP_SHORT_DATE, APP_INKED_VERSION } from '../constants/version';
 
@@ -69,8 +70,8 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-blue-50 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center shadow-xs">
-              <Sparkles size={18} />
+            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0B1220] via-[#1D72B8] to-[#38BDF8] text-white flex items-center justify-center shadow-xs">
+              <PocketNookLogo size={20} className="drop-shadow-[0_0_6px_rgba(96,165,250,0.75)]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
