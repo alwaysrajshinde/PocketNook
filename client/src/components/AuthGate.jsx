@@ -191,11 +191,18 @@ export default function AuthGate({ children }) {
     }
   };
 
+  const normalizeEmailInput = (rawVal) => {
+    const trimmed = String(rawVal || '').trim();
+    if (!trimmed) return '';
+    return trimmed.includes('@') ? trimmed : `${trimmed}@gmail.com`;
+  };
+
   // Submit Sign In (Email + Password)
   const handleEmailSignIn = async (e) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) {
-      setErrorMsg('Please enter a valid email address');
+    const resolvedEmail = normalizeEmailInput(email);
+    if (!resolvedEmail || !resolvedEmail.includes('@')) {
+      setErrorMsg('Please enter a valid username or email address');
       return;
     }
     if (!password) {
@@ -203,14 +210,15 @@ export default function AuthGate({ children }) {
       return;
     }
 
-    await handleFlowTransition(() => loginWithEmail(email, password), email);
+    await handleFlowTransition(() => loginWithEmail(resolvedEmail, password), resolvedEmail);
   };
 
   // Submit Registration (Email + Password)
   const handleEmailSignUp = async (e) => {
     e.preventDefault();
-    if (!regEmail || !regEmail.includes('@')) {
-      setErrorMsg('Please enter a valid email address');
+    const resolvedRegEmail = normalizeEmailInput(regEmail);
+    if (!resolvedRegEmail || !resolvedRegEmail.includes('@')) {
+      setErrorMsg('Please enter a valid username or email address');
       return;
     }
     if (regPassword.length < 8) {
@@ -226,7 +234,7 @@ export default function AuthGate({ children }) {
       return;
     }
 
-    await handleFlowTransition(() => registerWithEmail(regEmail, regPassword, regName), regEmail);
+    await handleFlowTransition(() => registerWithEmail(resolvedRegEmail, regPassword, regName), resolvedRegEmail);
   };
 
   // Submit Google Sign In
@@ -237,15 +245,16 @@ export default function AuthGate({ children }) {
   // Submit Password Reset
   const handleForgotSubmit = async (e) => {
     e.preventDefault();
-    if (!forgotEmail || !forgotEmail.includes('@')) {
-      setErrorMsg('Please enter a valid email address');
+    const resolvedForgot = normalizeEmailInput(forgotEmail);
+    if (!resolvedForgot || !resolvedForgot.includes('@')) {
+      setErrorMsg('Please enter a valid username or email address');
       return;
     }
     setErrorMsg('');
     try {
       setSubmitting(true);
-      await resetPassword(forgotEmail);
-      setResetSuccessMsg(`Password reset instructions sent to ${forgotEmail}.`);
+      await resetPassword(resolvedForgot);
+      setResetSuccessMsg(`Password reset instructions sent to ${resolvedForgot}.`);
       setSubmitting(false);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to send password reset email.');
@@ -503,15 +512,21 @@ export default function AuthGate({ children }) {
                   <div className="relative">
                     <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="email"
+                      type="text"
+                      inputMode="email"
                       required
                       name="email"
                       autoComplete="email"
-                      placeholder="name@example.com"
+                      placeholder="username (auto @gmail.com)"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
+                      className="w-full pl-10 pr-24 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
+                    {!email.includes('@') && (
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                        @gmail.com
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -587,15 +602,21 @@ export default function AuthGate({ children }) {
                   <div className="relative">
                     <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="email"
+                      type="text"
+                      inputMode="email"
                       required
                       name="email"
                       autoComplete="email"
-                      placeholder="name@example.com"
+                      placeholder="username (auto @gmail.com)"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
+                      className="w-full pl-10 pr-24 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
                     />
+                    {!regEmail.includes('@') && (
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                        @gmail.com
+                      </span>
+                    )}
                   </div>
                 </div>
 

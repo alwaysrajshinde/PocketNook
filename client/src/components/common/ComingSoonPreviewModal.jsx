@@ -28,7 +28,7 @@ export default function ComingSoonPreviewModal({
     category: 'Innovation',
     iconName: 'Sparkles',
     badgeText: 'Coming Soon',
-    badgeColor: '#6C47FF',
+    badgeColor: '#1D72B8',
     tagline: 'Something exciting is on the way!',
     description: "We're working on something useful to help you manage your personal finances with greater ease.",
     subtext: "This feature is currently in active development. We're preparing it to deliver a better experience for you.",
@@ -61,7 +61,7 @@ export default function ComingSoonPreviewModal({
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
       <div
-        className="relative w-full max-w-lg bg-white dark:bg-[#18132F] rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-purple-500/20 shadow-2xl z-10 space-y-4 sm:space-y-5 animate-scale-in max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-blue-500/20 shadow-2xl z-10 space-y-4 sm:space-y-5 animate-scale-in max-h-[92vh] overflow-y-auto"
         style={{ overscrollBehavior: 'contain' }}
         data-testid={`coming-soon-modal-${feature.id}`}
       >
@@ -70,7 +70,7 @@ export default function ComingSoonPreviewModal({
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-sm"
-              style={{ backgroundColor: feature.badgeColor || '#6C47FF' }}
+              style={{ backgroundColor: feature.badgeColor || '#1D72B8' }}
             >
               <IconComponent size={20} />
             </div>
@@ -84,7 +84,7 @@ export default function ComingSoonPreviewModal({
                 </h3>
                 <span
                   data-testid="coming-soon-badge"
-                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-[#6C47FF] dark:text-[#C084FC] border border-purple-500/30 uppercase tracking-wider shrink-0"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30 uppercase tracking-wider shrink-0"
                 >
                   <Lock size={9} />
                   <span>{feature.badgeText || 'Coming Soon'}</span>
@@ -110,9 +110,9 @@ export default function ComingSoonPreviewModal({
         {/* Positive & Professional Message Banner */}
         <div
           data-testid="coming-soon-message-banner"
-          className="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25 text-purple-900 dark:text-purple-200 text-xs"
+          className="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-blue-900 dark:text-blue-200 text-xs"
         >
-          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-purple-300/90 leading-relaxed">
+          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-blue-300/90 leading-relaxed">
             {feature.subtext || "This feature is currently in development. We're preparing it to deliver a better experience for you."}
           </p>
         </div>
@@ -240,7 +240,7 @@ export default function ComingSoonPreviewModal({
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 space-y-2">
               {feature.highlights.map((h, idx) => (
                 <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300">
-                  <CheckCircle2 size={14} className="text-[#6C47FF] dark:text-[#C084FC] shrink-0 mt-0.5" />
+                  <CheckCircle2 size={14} className="text-[#1D72B8] dark:text-[#93C5FD] shrink-0 mt-0.5" />
                   <span className="leading-snug">{h}</span>
                 </div>
               ))}
@@ -267,7 +267,7 @@ export default function ComingSoonPreviewModal({
             aria-disabled="true"
             data-testid="coming-soon-disabled-action-btn"
             title="This feature is in development and currently disabled"
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-purple-500/20 text-[#6C47FF] dark:text-[#C084FC] text-xs font-bold border border-purple-500/30 cursor-not-allowed flex items-center justify-center gap-1.5 shadow-none select-none opacity-80"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-500/20 text-[#1D72B8] dark:text-[#93C5FD] text-xs font-bold border border-blue-500/30 cursor-not-allowed flex items-center justify-center gap-1.5 shadow-none select-none opacity-80"
           >
             <Lock size={13} />
             <span>{feature.shortName || 'Feature'} (Coming Soon)</span>

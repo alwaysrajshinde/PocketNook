@@ -42,6 +42,10 @@
     "Keyboard": {
       "resize": "body"
     },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_pocketnook",
+      "iconColor": "#1D72B8"
+    },
     "SocialLogin": {
       "providers": {
         "google": true,

@@ -55,12 +55,12 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
       
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#16132A] rounded-3xl shadow-2xl z-10 max-h-[85vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[85vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in">
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0 bg-slate-50/50 dark:bg-white/[0.02]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center">
               <History size={20} />
             </div>
             <div>
@@ -90,7 +90,7 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
         <div className="p-6 overflow-y-auto flex-1 space-y-4">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
-              <RefreshCw size={20} className="animate-spin text-[#6C47FF]" />
+              <RefreshCw size={20} className="animate-spin text-[#1D72B8]" />
               <span>Loading import history...</span>
             </div>
           ) : history.length === 0 ? (
@@ -109,7 +109,7 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
                   className={`p-4 rounded-2xl border transition-all space-y-3 ${
                     batch.undone
                       ? 'border-slate-100 dark:border-white/5 bg-slate-50/40 dark:bg-white/[0.01] opacity-60'
-                      : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#16132A] shadow-xs'
+                      : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#111B2E] shadow-xs'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -118,7 +118,7 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
                         <span className="font-bold text-xs text-slate-900 dark:text-white">
                           {batch.filename || 'Pasted Transactions'}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 dark:bg-purple-900/40 text-[#6C47FF] dark:text-[#A78BFA] capitalize">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA] capitalize">
                           {batch.bank_name || batch.source}
                         </span>
                         {batch.undone ? (

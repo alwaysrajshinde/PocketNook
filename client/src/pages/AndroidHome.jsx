@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, Eye, EyeOff, Wallet, Zap } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, Wallet, Zap, CheckCircle2, Calendar, Target, CalendarClock } from 'lucide-react';
 import CategoryIcon from '../components/CategoryIcon';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
 import useCountUp from '../hooks/useCountUp';
 import { loadSpeedChips, SPEED_CHIPS_EVENT } from '../services/speedChipsService';
+import { getReviewedDates } from '../services/habitAnalyticsService';
 
 export default function AndroidHome({
   dashboardData,
@@ -15,6 +16,12 @@ export default function AndroidHome({
   onViewAllCategories,
   onSetBudget,
   onManageSpeedChips,
+  onOpenWhatsAppAssistant,
+  onOpenDailyCheckin,
+  onOpenWeeklyRecap,
+  onOpenCalendar,
+  onOpenSavingsGoals,
+  onOpenRecurring,
   formatCurrency
 }) {
   const { t } = useLanguage();
@@ -48,9 +55,9 @@ export default function AndroidHome({
         category: chip.category || 'Food & Dining',
         payment_mode: chip.paymentMode || 'UPI',
         date: new Date().toISOString().slice(0, 10),
-        is_refund: false
+        is_refund: false,
+        isSpeedChip: true
       });
-      showToast(`Logged ${chip.icon} ${chip.label} ${formatCurrency(chip.amount)}`, 'success');
     } catch (err) {
       showToast(err.message || 'Failed to log expense', 'error');
     } finally {
@@ -247,17 +254,25 @@ export default function AndroidHome({
 
       {/* 3. TODAY & THIS WEEK COMPACT PILL STRIP */}
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="bg-white dark:bg-[#111B2E] rounded-2xl px-4 py-2.5 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('today', 'Today')}</span>
-          <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums">{maskAmount(today_spent)}</span>
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl px-3.5 py-2.5 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center justify-between gap-1.5 min-w-0">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">{t('today', 'Today')}</span>
+          <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums truncate">{maskAmount(today_spent)}</span>
         </div>
-        <div className="bg-white dark:bg-[#111B2E] rounded-2xl px-4 py-2.5 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t('thisWeek', 'This Week')}</span>
-          <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums">{maskAmount(week_spent)}</span>
-        </div>
+        <button
+          type="button"
+          onClick={onOpenWeeklyRecap}
+          data-testid="home-weekly-recap-card"
+          className="bg-white dark:bg-[#111B2E] rounded-2xl px-3.5 py-2.5 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center justify-between gap-1.5 min-w-0 text-left hover:border-[#1D72B8]/50 transition-colors cursor-pointer"
+        >
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">{t('thisWeek', 'This Week')}</span>
+          <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums flex items-center gap-0.5 min-w-0">
+            <span className="truncate">{maskAmount(week_spent)}</span>
+            <ChevronRight size={13} className="text-[#1D72B8] shrink-0" />
+          </span>
+        </button>
       </div>
 
-      {/* 4. SLIM 1-TAP SPEED CHIPS STRIP (PocketNook Signature Touch) */}
+      {/* 4. SLIM 1-TAP SPEED CHIPS STRIP */}
       <div className="flex items-center gap-2 overflow-x-auto py-0.5 scrollbar-none" data-testid="speed-chips-strip">
         <button
           type="button"
@@ -294,6 +309,87 @@ export default function AndroidHome({
           </button>
         )}
       </div>
+
+      {/* 4B. DAILY CHECK-IN, CALENDAR, GOALS & RECURRING QUICK TILES */}
+      {(() => {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const isTodayReviewed = Boolean(getReviewedDates()[todayStr]);
+        return (
+          <div className="grid grid-cols-2 gap-2" data-testid="home-habit-tools-grid">
+            {onOpenDailyCheckin && (
+              <button
+                type="button"
+                onClick={onOpenDailyCheckin}
+                data-testid="home-daily-checkin-tile"
+                className="h-full p-3 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-2.5 text-left hover:border-[#1D72B8]/50 transition-colors cursor-pointer"
+              >
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  isTodayReviewed ? 'bg-emerald-500/15 text-emerald-600' : 'bg-[#1D72B8]/10 text-[#1D72B8] dark:text-[#93C5FD]'
+                }`}>
+                  <CheckCircle2 size={16} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#0B1220] dark:text-white truncate">Daily Check-in</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {isTodayReviewed ? 'Today reviewed ✓' : 'Review today'}
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {onOpenCalendar && (
+              <button
+                type="button"
+                onClick={onOpenCalendar}
+                data-testid="home-calendar-tile"
+                className="h-full p-3 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-2.5 text-left hover:border-[#1D72B8]/50 transition-colors cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-xl bg-[#1D72B8]/10 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+                  <Calendar size={16} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#0B1220] dark:text-white truncate">Activity Calendar</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Track daily streak</div>
+                </div>
+              </button>
+            )}
+
+            {onOpenSavingsGoals && (
+              <button
+                type="button"
+                onClick={onOpenSavingsGoals}
+                data-testid="home-savings-goals-tile"
+                className="h-full p-3 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-2.5 text-left hover:border-[#1D72B8]/50 transition-colors cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <Target size={16} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#0B1220] dark:text-white truncate">Savings Goals</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Targets &amp; progress</div>
+                </div>
+              </button>
+            )}
+
+            {onOpenRecurring && (
+              <button
+                type="button"
+                onClick={onOpenRecurring}
+                data-testid="home-recurring-tile"
+                className="h-full p-3 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-2.5 text-left hover:border-[#1D72B8]/50 transition-colors cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <CalendarClock size={16} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#0B1220] dark:text-white truncate">Recurring &amp; Bills</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Auto-detected repeats</div>
+                </div>
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {/* 5. WHERE YOUR MONEY WENT (Top Spending Categories Insight) */}
       <section className="space-y-2.5 pt-0.5">

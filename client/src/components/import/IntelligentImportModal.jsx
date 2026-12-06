@@ -354,20 +354,20 @@ export default function IntelligentImportModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
       
-      <div className="relative w-full max-w-5xl bg-white dark:bg-[#16132A] rounded-3xl shadow-2xl z-10 max-h-[92vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in">
+      <div className="relative w-full max-w-5xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[92vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in">
         
         {/* ========================================================
             TOP MODAL HEADER & STEP PROGRESS
             ======================================================== */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0 bg-slate-50/50 dark:bg-white/[0.02]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#371485] to-[#763cf8] text-white flex items-center justify-center shadow-md shadow-purple-600/30">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#371485] to-[#763cf8] text-white flex items-center justify-center shadow-md shadow-blue-600/30">
               <Upload size={20} />
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Intelligent Expense Import</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-[#6C47FF] dark:text-[#A78BFA]">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA]">
                   Step {currentStep} of 7
                 </span>
               </h2>
@@ -413,11 +413,11 @@ export default function IntelligentImportModal({
                   onClick={() => setImportSource('excel')}
                   className={`p-5 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
                     importSource === 'excel'
-                      ? 'border-[#6C47FF] bg-purple-50/50 dark:bg-purple-900/20 shadow-md ring-2 ring-[#6C47FF]/20'
+                      ? 'border-[#1D72B8] bg-blue-50/50 dark:bg-blue-900/20 shadow-md ring-2 ring-[#1D72B8]/20'
                       : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-[#6C47FF] flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-[#1D72B8] flex items-center justify-center font-bold">
                     <FileSpreadsheet size={20} />
                   </div>
                   <h4 className="font-bold text-sm text-slate-900 dark:text-white">Excel / CSV Spreadsheet</h4>
@@ -431,7 +431,7 @@ export default function IntelligentImportModal({
                   onClick={() => setImportSource('bank')}
                   className={`p-5 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
                     importSource === 'bank'
-                      ? 'border-[#6C47FF] bg-purple-50/50 dark:bg-purple-900/20 shadow-md ring-2 ring-[#6C47FF]/20'
+                      ? 'border-[#1D72B8] bg-blue-50/50 dark:bg-blue-900/20 shadow-md ring-2 ring-[#1D72B8]/20'
                       : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
@@ -449,7 +449,7 @@ export default function IntelligentImportModal({
                   onClick={() => setImportSource('paste')}
                   className={`p-5 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
                     importSource === 'paste'
-                      ? 'border-[#6C47FF] bg-purple-50/50 dark:bg-purple-900/20 shadow-md ring-2 ring-[#6C47FF]/20'
+                      ? 'border-[#1D72B8] bg-blue-50/50 dark:bg-blue-900/20 shadow-md ring-2 ring-[#1D72B8]/20'
                       : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
@@ -466,7 +466,7 @@ export default function IntelligentImportModal({
               {/* Optional Bank Account Nickname */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 space-y-3">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-[#6C47FF]" />
+                  <ShieldCheck size={16} className="text-[#1D72B8]" />
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     Associate with Bank Account (Optional)
                   </span>
@@ -477,7 +477,7 @@ export default function IntelligentImportModal({
                     <select
                       value={selectedBankId}
                       onChange={(e) => setSelectedBankId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#16132A] border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#111B2E] border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                     >
                       {SUPPORTED_BANKS.map(b => (
                         <option key={b.id} value={b.id}>{b.name}</option>
@@ -491,7 +491,7 @@ export default function IntelligentImportModal({
                       placeholder="e.g. Salary Account"
                       value={accountNickname}
                       onChange={(e) => setAccountNickname(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#16132A] border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#111B2E] border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                     />
                   </div>
                 </div>
@@ -501,7 +501,7 @@ export default function IntelligentImportModal({
                 <button
                   type="button"
                   onClick={() => setCurrentStep(2)}
-                  className="px-6 py-2.5 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold transition-all shadow-md shadow-purple-600/20 flex items-center gap-1.5 cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Continue</span>
                   <ArrowRight size={14} />
@@ -540,7 +540,7 @@ export default function IntelligentImportModal({
                     value={rawText}
                     onChange={(e) => setRawText(e.target.value)}
                     placeholder="Paste your copied rows here...&#10;Example:&#10;Date&#9;Description&#9;Amount&#9;Category&#10;2026-11-20&#9;Swiggy Delivery&#9;450&#9;Food & Dining"
-                    className="w-full p-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] text-xs font-mono focus:outline-none focus:border-[#6C47FF] resize-none"
+                    className="w-full p-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] text-xs font-mono focus:outline-none focus:border-[#1D72B8] resize-none"
                   />
                   <div className="flex justify-between items-center text-xs text-slate-400">
                     <span>Supports Tab-separated or Comma-separated rows</span>
@@ -548,7 +548,7 @@ export default function IntelligentImportModal({
                       type="button"
                       disabled={isParsing || !rawText.trim()}
                       onClick={handlePasteSubmit}
-                      className="px-5 py-2 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] disabled:opacity-50 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-5 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] disabled:opacity-50 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Analyze Pasted Data</span>
                       <ArrowRight size={14} />
@@ -558,14 +558,14 @@ export default function IntelligentImportModal({
               ) : (
                 <div className="space-y-4">
                   {/* Drag & Drop Zone */}
-                  <label className="border-2 border-dashed border-slate-200 dark:border-white/10 hover:border-[#6C47FF] dark:hover:border-[#A78BFA] rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-white/[0.01]">
+                  <label className="border-2 border-dashed border-slate-200 dark:border-white/10 hover:border-[#1D72B8] dark:hover:border-[#60A5FA] rounded-3xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-white/[0.01]">
                     <input
                       type="file"
                       accept=".xlsx,.xls,.csv,.txt"
                       onChange={(e) => handleFileUpload(e.target.files[0])}
                       className="hidden"
                     />
-                    <div className="w-14 h-14 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] flex items-center justify-center mb-3 shadow-xs">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] flex items-center justify-center mb-3 shadow-xs">
                       <Upload size={28} />
                     </div>
                     <span className="font-bold text-sm text-slate-800 dark:text-white">
@@ -577,7 +577,7 @@ export default function IntelligentImportModal({
                   </label>
 
                   {isParsing && (
-                    <div className="flex items-center justify-center gap-2 text-xs text-[#6C47FF] font-semibold py-2">
+                    <div className="flex items-center justify-center gap-2 text-xs text-[#1D72B8] font-semibold py-2">
                       <RefreshCw size={15} className="animate-spin" />
                       <span>Inspecting file and auto-detecting bank headers...</span>
                     </div>
@@ -591,9 +591,9 @@ export default function IntelligentImportModal({
           {currentStep === 3 && parsedData && (
             <div className="space-y-6">
               {/* Detected Bank Badge */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/30">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#6C47FF] text-white flex items-center justify-center font-bold text-sm">
+                  <div className="w-9 h-9 rounded-xl bg-[#1D72B8] text-white flex items-center justify-center font-bold text-sm">
                     {detectedBank?.id !== 'generic' ? <Building2 size={18} /> : <FileSpreadsheet size={18} />}
                   </div>
                   <div>
@@ -613,7 +613,7 @@ export default function IntelligentImportModal({
                     <select
                       value={selectedSheet}
                       onChange={(e) => handleSheetChange(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-[#16132A] border border-slate-200 dark:border-white/10 font-bold text-[#6C47FF]"
+                      className="px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-[#111B2E] border border-slate-200 dark:border-white/10 font-bold text-[#1D72B8]"
                     >
                       {parsedData.sheets.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
@@ -633,7 +633,7 @@ export default function IntelligentImportModal({
                     onClick={() => setAmountMode('single_amount')}
                     className={`px-3 py-1.5 rounded-lg transition-all ${
                       amountMode === 'single_amount'
-                        ? 'bg-[#6C47FF] text-white shadow-xs'
+                        ? 'bg-[#1D72B8] text-white shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -644,7 +644,7 @@ export default function IntelligentImportModal({
                     onClick={() => setAmountMode('debit_credit')}
                     className={`px-3 py-1.5 rounded-lg transition-all ${
                       amountMode === 'debit_credit'
-                        ? 'bg-[#6C47FF] text-white shadow-xs'
+                        ? 'bg-[#1D72B8] text-white shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -659,12 +659,12 @@ export default function IntelligentImportModal({
                 <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 space-y-1">
                   <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
                     <span>Transaction Date *</span>
-                    <span className="text-[10px] text-[#6C47FF] font-semibold">Required</span>
+                    <span className="text-[10px] text-[#1D72B8] font-semibold">Required</span>
                   </label>
                   <select
                     value={columnMapping.date || ''}
                     onChange={(e) => setColumnMapping(prev => ({ ...prev, date: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                   >
                     <option value="">-- Select Column --</option>
                     {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -680,7 +680,7 @@ export default function IntelligentImportModal({
                   <select
                     value={columnMapping.description || ''}
                     onChange={(e) => setColumnMapping(prev => ({ ...prev, description: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                   >
                     <option value="">-- Select Column --</option>
                     {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -692,12 +692,12 @@ export default function IntelligentImportModal({
                   <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 space-y-1">
                     <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
                       <span>Transaction Amount *</span>
-                      <span className="text-[10px] text-[#6C47FF] font-semibold">Required</span>
+                      <span className="text-[10px] text-[#1D72B8] font-semibold">Required</span>
                     </label>
                     <select
                       value={columnMapping.amount || ''}
                       onChange={(e) => setColumnMapping(prev => ({ ...prev, amount: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                     >
                       <option value="">-- Select Column --</option>
                       {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -713,7 +713,7 @@ export default function IntelligentImportModal({
                       <select
                         value={columnMapping.debit || ''}
                         onChange={(e) => setColumnMapping(prev => ({ ...prev, debit: e.target.value }))}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                       >
                         <option value="">-- Select Column --</option>
                         {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -728,7 +728,7 @@ export default function IntelligentImportModal({
                       <select
                         value={columnMapping.credit || ''}
                         onChange={(e) => setColumnMapping(prev => ({ ...prev, credit: e.target.value }))}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                       >
                         <option value="">-- Select Column --</option>
                         {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -746,7 +746,7 @@ export default function IntelligentImportModal({
                   <select
                     value={columnMapping.reference_id || ''}
                     onChange={(e) => setColumnMapping(prev => ({ ...prev, reference_id: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                   >
                     <option value="">-- Select Column (Optional) --</option>
                     {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -762,7 +762,7 @@ export default function IntelligentImportModal({
                   <select
                     value={columnMapping.category || ''}
                     onChange={(e) => setColumnMapping(prev => ({ ...prev, category: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                   >
                     <option value="">-- Auto-Categorize from Narration --</option>
                     {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -778,7 +778,7 @@ export default function IntelligentImportModal({
                   <select
                     value={columnMapping.payment_mode || ''}
                     onChange={(e) => setColumnMapping(prev => ({ ...prev, payment_mode: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                   >
                     <option value="">-- Auto-Detect (UPI / Card / Cash) --</option>
                     {parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}
@@ -798,7 +798,7 @@ export default function IntelligentImportModal({
                 <button
                   type="button"
                   onClick={handleProceedToPreview}
-                  className="px-6 py-2.5 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold transition-all shadow-md shadow-purple-600/20 flex items-center gap-1.5 cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Preview &amp; Classify Transactions</span>
                   <ArrowRight size={14} />
@@ -816,9 +816,9 @@ export default function IntelligentImportModal({
                   <span className="text-[10px] text-slate-400 block">Total Detected</span>
                   <span className="font-extrabold text-slate-900 dark:text-white text-sm">{stats.totalDetected}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/30">
-                  <span className="text-[10px] text-[#6C47FF] dark:text-[#A78BFA] block">Ready to Import</span>
-                  <span className="font-extrabold text-[#6C47FF] dark:text-[#A78BFA] text-sm">{stats.selectedCount}</span>
+                <div className="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30">
+                  <span className="text-[10px] text-[#1D72B8] dark:text-[#60A5FA] block">Ready to Import</span>
+                  <span className="font-extrabold text-[#1D72B8] dark:text-[#60A5FA] text-sm">{stats.selectedCount}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30">
                   <span className="text-[10px] text-rose-500 block">Total Expense</span>
@@ -845,7 +845,7 @@ export default function IntelligentImportModal({
                     type="button"
                     onClick={() => setPreviewFilter('all')}
                     className={`px-3 py-1.5 rounded-lg transition-all ${
-                      previewFilter === 'all' ? 'bg-white dark:bg-[#16132A] text-[#6C47FF] shadow-xs' : 'text-slate-400'
+                      previewFilter === 'all' ? 'bg-white dark:bg-[#111B2E] text-[#1D72B8] shadow-xs' : 'text-slate-400'
                     }`}
                   >
                     All ({candidates.length})
@@ -854,7 +854,7 @@ export default function IntelligentImportModal({
                     type="button"
                     onClick={() => setPreviewFilter('ready')}
                     className={`px-3 py-1.5 rounded-lg transition-all ${
-                      previewFilter === 'ready' ? 'bg-white dark:bg-[#16132A] text-emerald-600 shadow-xs' : 'text-slate-400'
+                      previewFilter === 'ready' ? 'bg-white dark:bg-[#111B2E] text-emerald-600 shadow-xs' : 'text-slate-400'
                     }`}
                   >
                     Unique ({stats.selectedCount})
@@ -864,7 +864,7 @@ export default function IntelligentImportModal({
                       type="button"
                       onClick={() => setPreviewFilter('duplicates')}
                       className={`px-3 py-1.5 rounded-lg transition-all ${
-                        previewFilter === 'duplicates' ? 'bg-white dark:bg-[#16132A] text-amber-600 shadow-xs' : 'text-slate-400'
+                        previewFilter === 'duplicates' ? 'bg-white dark:bg-[#111B2E] text-amber-600 shadow-xs' : 'text-slate-400'
                       }`}
                     >
                       Duplicates ({stats.duplicateCount})
@@ -875,7 +875,7 @@ export default function IntelligentImportModal({
                       type="button"
                       onClick={() => setPreviewFilter('transfers')}
                       className={`px-3 py-1.5 rounded-lg transition-all ${
-                        previewFilter === 'transfers' ? 'bg-white dark:bg-[#16132A] text-blue-600 shadow-xs' : 'text-slate-400'
+                        previewFilter === 'transfers' ? 'bg-white dark:bg-[#111B2E] text-blue-600 shadow-xs' : 'text-slate-400'
                       }`}
                     >
                       Transfers ({stats.transferCount})
@@ -891,7 +891,7 @@ export default function IntelligentImportModal({
                       placeholder="Search description, category..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#6C47FF]"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                     />
                   </div>
                   <button
@@ -921,7 +921,7 @@ export default function IntelligentImportModal({
                           type="checkbox"
                           checked={candidates.length > 0 && candidates.every(c => c.selected)}
                           onChange={(e) => handleSelectAll(e.target.checked)}
-                          className="rounded text-[#6C47FF] focus:ring-0 cursor-pointer"
+                          className="rounded text-[#1D72B8] focus:ring-0 cursor-pointer"
                         />
                       </th>
                       <th className="py-2.5 px-3">Date</th>
@@ -948,7 +948,7 @@ export default function IntelligentImportModal({
                             type="checkbox"
                             checked={c.selected}
                             onChange={() => handleToggleSelect(c.tempId)}
-                            className="rounded text-[#6C47FF] focus:ring-0 cursor-pointer"
+                            className="rounded text-[#1D72B8] focus:ring-0 cursor-pointer"
                           />
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] text-slate-500">
@@ -959,7 +959,7 @@ export default function IntelligentImportModal({
                             type="text"
                             value={c.description}
                             onChange={(e) => handleCandidateChange(c.tempId, 'description', e.target.value)}
-                            className="w-full px-2 py-1 rounded-lg text-xs bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-white/10 focus:border-[#6C47FF] focus:bg-white dark:focus:bg-[#16132A] truncate"
+                            className="w-full px-2 py-1 rounded-lg text-xs bg-transparent border border-transparent hover:border-slate-200 dark:hover:border-white/10 focus:border-[#1D72B8] focus:bg-white dark:focus:bg-[#111B2E] truncate"
                           />
                           {c.raw_narration && c.raw_narration !== c.description && (
                             <span className="block text-[10px] text-slate-400 truncate font-mono">
@@ -1066,7 +1066,7 @@ export default function IntelligentImportModal({
                     type="button"
                     onClick={() => setCurrentStep(6)}
                     disabled={stats.selectedCount === 0}
-                    className="px-6 py-2.5 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] disabled:opacity-50 text-white text-xs font-bold transition-all shadow-md shadow-purple-600/20 flex items-center gap-1.5 cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] disabled:opacity-50 text-white text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>Proceed to Reconciliation &amp; Confirm</span>
                     <ArrowRight size={14} />
@@ -1124,7 +1124,7 @@ export default function IntelligentImportModal({
                 </div>
                 <div className="flex justify-between items-center text-xs pb-3 border-b border-slate-100 dark:border-white/5">
                   <span className="text-slate-400">Total Transactions Selected:</span>
-                  <span className="font-extrabold text-[#6C47FF] text-sm">{stats.selectedCount} of {stats.totalDetected}</span>
+                  <span className="font-extrabold text-[#1D72B8] text-sm">{stats.selectedCount} of {stats.totalDetected}</span>
                 </div>
                 <div className="flex justify-between items-center text-xs pb-3 border-b border-slate-100 dark:border-white/5">
                   <span className="text-slate-400">Total Expenses:</span>
@@ -1153,7 +1153,7 @@ export default function IntelligentImportModal({
                   type="button"
                   disabled={isImporting || stats.selectedCount === 0}
                   onClick={handleExecuteImport}
-                  className="px-8 py-3 rounded-2xl bg-[#6C47FF] hover:bg-[#5835E5] disabled:opacity-50 text-white text-xs font-bold transition-all shadow-xl shadow-purple-600/30 flex items-center gap-2 cursor-pointer"
+                  className="px-8 py-3 rounded-2xl bg-[#1D72B8] hover:bg-[#19629E] disabled:opacity-50 text-white text-xs font-bold transition-all shadow-xl shadow-blue-600/30 flex items-center gap-2 cursor-pointer"
                 >
                   {isImporting ? (
                     <>
@@ -1212,7 +1212,7 @@ export default function IntelligentImportModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-3 rounded-xl bg-[#6C47FF] hover:bg-[#5835E5] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
                 >
                   View Transactions in Dashboard
                 </button>

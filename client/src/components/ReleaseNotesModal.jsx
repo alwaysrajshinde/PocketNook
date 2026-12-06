@@ -75,7 +75,7 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                  What's New in PocketNook
+                  About PocketNook
                 </h3>
                 <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-[#1D72B8] dark:text-[#60A5FA] text-[10px] font-black tracking-wide">
                   {APP_VERSION}
@@ -88,11 +88,42 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            aria-label="Close"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 cursor-pointer"
           >
             <X size={16} />
           </button>
+        </div>
+
+        {/* Mission & 3-Pillar Architecture Summary */}
+        <div className="dark-matte-card rounded-2xl p-4 text-white space-y-3 flex-shrink-0">
+          <div>
+            <div className="text-xs font-extrabold text-[#93C5FD] uppercase tracking-wider">
+              Your Private Daily Money Companion
+            </div>
+            <p className="text-xs text-slate-200 leading-relaxed mt-1">
+              PocketNook helps you build an effortless daily expense habit — log via 1-tap Speed Chips, Share to Expense from GPay/PhonePe/Paytm/Kotak, or ask the on-device AI Copilot.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/10">
+            <div className="rounded-xl bg-white/[0.06] p-2 text-center">
+              <ShieldCheck size={14} className="mx-auto text-emerald-400 mb-1" />
+              <div className="text-[10px] font-bold text-white">On-Device OCR</div>
+              <div className="text-[9.5px] text-slate-400">Zero image upload</div>
+            </div>
+            <div className="rounded-xl bg-white/[0.06] p-2 text-center">
+              <WifiOff size={14} className="mx-auto text-sky-400 mb-1" />
+              <div className="text-[10px] font-bold text-white">Offline-First</div>
+              <div className="text-[9.5px] text-slate-400">Auto background sync</div>
+            </div>
+            <div className="rounded-xl bg-white/[0.06] p-2 text-center">
+              <Zap size={14} className="mx-auto text-amber-400 mb-1" />
+              <div className="text-[10px] font-bold text-white">1-Tap Logging</div>
+              <div className="text-[9.5px] text-slate-400">Chips &amp; Share</div>
+            </div>
+          </div>
         </div>
 
         {/* Scrollable list */}

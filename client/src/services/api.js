@@ -9,6 +9,8 @@ import {
 import { 
   enqueuePendingMutation, 
   getPendingMutations,
+  getOfflineLedger,
+  saveOfflineLedger,
   addOfflineTransaction,
   updateOfflineTransaction,
   deleteOfflineTransaction 
@@ -203,21 +205,25 @@ export async function getTransactions(filters = {}) {
     try {
       const fsData = await firestoreService.getTransactions(getCurrentUserId(), filters);
       if (fsData) {
-        // Cache transactions into local storage & offline ledger for full offline continuity
-        if (Array.isArray(fsData.transactions) && fsData.transactions.length > 0) {
-          const current = getLocalTransactions();
-          const merged = [...current];
-          fsData.transactions.forEach(t => {
-            const idx = merged.findIndex(m => String(m.id) === String(t.id));
-            if (idx !== -1) merged[idx] = t;
-            else merged.push(t);
-          });
-          saveLocalTransactions(merged);
-          const uid = getCurrentUserId();
-          if (uid) {
-            const ledger = getOfflineLedger(uid);
-            saveOfflineLedger(uid, { ...ledger, transactions: merged });
+        // Cache transactions into local storage & offline ledger without failing the main read path
+        try {
+          if (Array.isArray(fsData.transactions) && fsData.transactions.length > 0) {
+            const current = getLocalTransactions();
+            const merged = [...current];
+            fsData.transactions.forEach(t => {
+              const idx = merged.findIndex(m => String(m.id) === String(t.id));
+              if (idx !== -1) merged[idx] = t;
+              else merged.push(t);
+            });
+            saveLocalTransactions(merged);
+            const uid = getCurrentUserId();
+            if (uid) {
+              const ledger = getOfflineLedger(uid);
+              saveOfflineLedger(uid, { ...ledger, transactions: merged });
+            }
           }
+        } catch (cacheErr) {
+          console.warn('Firestore local cache sync skipped:', cacheErr);
         }
         return fsData;
       }
@@ -522,6 +528,15 @@ export async function getCategories() {
 }
 
 export async function createCategory(data) {
+  const existingCats = await getCategories();
+  const normalizedTarget = (data?.name || '').trim().toLowerCase();
+  const duplicate = existingCats.find(
+    (c) => (c.name || '').trim().toLowerCase() === normalizedTarget
+  );
+  if (duplicate) {
+    return duplicate;
+  }
+
   if (isFirebaseConfigured) {
     try {
       return await firestoreService.addCategory(getCurrentUserId(), data);
@@ -545,6 +560,57 @@ export async function createCategory(data) {
   cats.push(newCat);
   localStorage.setItem(LOCAL_CATEGORIES_KEY, JSON.stringify(cats));
   return newCat;
+}
+
+/**
+ * Finds groups of categories sharing the same normalized (trimmed, case-insensitive) name.
+ */
+export function findDuplicateCategoryGroups(categories = []) {
+  const groups = new Map();
+  for (const cat of categories || []) {
+    const key = (cat?.name || '').trim().toLowerCase();
+    if (!key) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(cat);
+  }
+  return Array.from(groups.values()).filter((list) => list.length > 1);
+}
+
+/**
+ * Merges duplicate categories (reassigning any differently-cased entries to the keeper)
+ * and deletes redundant duplicate category records.
+ */
+export async function deduplicateCategories() {
+  const cats = await getCategories();
+  const dupGroups = findDuplicateCategoryGroups(cats);
+  if (dupGroups.length === 0) {
+    return { removedCount: 0, cleanedCategories: cats };
+  }
+
+  let removedCount = 0;
+  for (const list of dupGroups) {
+    // Prefer active (non-archived), then system, then earliest entry
+    const sorted = [...list].sort((a, b) => {
+      if (Boolean(a.archived) !== Boolean(b.archived)) return a.archived ? 1 : -1;
+      if (Boolean(a.is_system) !== Boolean(b.is_system)) return a.is_system ? -1 : 1;
+      return 0;
+    });
+    const keeper = sorted[0];
+    const duplicates = sorted.slice(1);
+
+    for (const dup of duplicates) {
+      if ((dup.name || '').trim() !== (keeper.name || '').trim()) {
+        await reassignCategoryTransactions(dup.name, keeper.name);
+      }
+      if (dup.id !== undefined && dup.id !== null) {
+        await deleteCategory(dup.id);
+        removedCount += 1;
+      }
+    }
+  }
+
+  const cleanedCategories = await getCategories();
+  return { removedCount, cleanedCategories };
 }
 
 export async function updateCategory(id, data) {
@@ -862,75 +928,6 @@ export async function importExcelOrCsv(file) {
 }
 
 export async function restoreBackup(file) {
-  if (!file) throw new Error('No backup file selected');
-
-  // Parse and validate client-side JSON backup cleanly so Android APK and offline users can restore directly
-  if (typeof file.text === 'function') {
-    const rawText = await file.text();
-    let parsed;
-    try {
-      parsed = JSON.parse(rawText);
-    } catch {
-      throw new Error('Invalid JSON backup file.');
-    }
-
-    const payload = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
-    const rawTxs = Array.isArray(payload) ? payload : (Array.isArray(payload?.transactions) ? payload.transactions : null);
-    const rawCats = Array.isArray(payload?.categories) ? payload.categories : [];
-
-    if (!rawTxs && rawCats.length === 0) {
-      throw new Error('Backup file must contain a valid "transactions" or "categories" array.');
-    }
-
-    const uid = getCurrentUserId();
-    const existingCats = await getCategories();
-    const existingCatNames = new Set((existingCats || []).map((c) => String(c.name || '').toLowerCase()));
-    let catsRestored = 0;
-    for (const c of rawCats.slice(0, 200)) {
-      const catName = String(c?.name || '').trim().slice(0, 60);
-      if (!catName || existingCatNames.has(catName.toLowerCase())) continue;
-      existingCatNames.add(catName.toLowerCase());
-      await createCategory({
-        name: catName,
-        icon: String(c?.icon || 'Tag').slice(0, 32),
-        color: /^#[0-9a-fA-F]{3,8}$/.test(c?.color || '') ? c.color : '#6C47FF',
-        is_quick: Boolean(c?.is_quick)
-      });
-      catsRestored++;
-    }
-
-    const existingTxs = getLocalTransactions();
-    const existingIds = new Set((existingTxs || []).map((t) => String(t.id)));
-    let txsRestored = 0;
-    for (const tx of (rawTxs || []).slice(0, 10000)) {
-      const amount = parseFloat(tx?.amount);
-      if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1e9) continue;
-      const dateStr = /^\d{4}-\d{2}-\d{2}/.test(String(tx?.date || ''))
-        ? String(tx.date).slice(0, 10)
-        : new Date().toISOString().slice(0, 10);
-      const id = tx?.id ? String(tx.id) : `RST-${uid}-${Date.now()}-${txRestored}`;
-      if (existingIds.has(id)) continue;
-      existingIds.add(id);
-      await createTransaction({
-        id,
-        amount,
-        date: dateStr,
-        month_key: dateStr.slice(0, 7),
-        category: String(tx?.category || 'Other').trim().slice(0, 60) || 'Other',
-        payment_mode: String(tx?.payment_mode || 'UPI').trim().slice(0, 32) || 'UPI',
-        description: String(tx?.description || '').trim().slice(0, 240),
-        is_refund: Boolean(tx?.is_refund || amount < 0)
-      });
-      txsRestored++;
-    }
-
-    return {
-      success: true,
-      transactions_restored: txsRestored,
-      categories_restored: catsRestored
-    };
-  }
-
   const formData = new FormData();
   formData.append('file', file);
   const res = await fetch(`${API_BASE}/backup/restore`, {
@@ -942,3 +939,23 @@ export async function restoreBackup(file) {
   if (!json.success) throw new Error(json.error || 'Failed to restore backup');
   return json;
 }
+
+export async function askCopilotAI(prompt, snapshot) {
+  try {
+    const res = await fetch(`${API_BASE}/ai/copilot-chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
+      body: JSON.stringify({ prompt, snapshot })
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+    return { success: false, useLocalBrain: true };
+  } catch (e) {
+    return { success: false, useLocalBrain: true, error: e.message };
+  }
+}
+

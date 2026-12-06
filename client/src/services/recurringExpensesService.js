@@ -10,7 +10,7 @@
  * - 1-Click reconciliation and instant ledger logging
  */
 
-import { createTransaction } from './api';
+import { createTransaction } from './api.js';
 
 const STORAGE_KEY = 'expense_tracker_recurring_subs';
 
@@ -328,4 +328,95 @@ export async function recordBillPaymentAsExpense(subscription, customDate = null
   });
 
   return createdTx;
+}
+
+const DISMISSED_PATTERNS_KEY = 'expense_tracker_dismissed_recurring_patterns';
+
+export function getDismissedRecurringPatterns() {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(DISMISSED_PATTERNS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function dismissRecurringPattern(patternKey) {
+  if (!patternKey || typeof localStorage === 'undefined') return;
+  const current = getDismissedRecurringPatterns();
+  if (!current.includes(patternKey)) {
+    localStorage.setItem(DISMISSED_PATTERNS_KEY, JSON.stringify([...current, patternKey]));
+  }
+}
+
+/**
+ * Scans transaction history locally for repeated expenses (weekly/monthly cadence)
+ * without ever auto-creating transactions.
+ */
+export function detectRecurringPatterns(transactions = [], existingSubscriptions = []) {
+  if (!Array.isArray(transactions) || transactions.length < 2) return [];
+
+  const existingNames = new Set(
+    (existingSubscriptions || []).map((s) => String(s.name || '').toLowerCase().trim())
+  );
+  const dismissed = new Set(getDismissedRecurringPatterns());
+
+  const groups = new Map();
+  transactions.forEach((tx) => {
+    if (!tx || tx.is_refund || tx.type === 'refund' || tx.type === 'income') return;
+    const amt = Math.abs(parseFloat(tx.amount) || 0);
+    const name = String(tx.description || '').trim();
+    const dateStr = String(tx.date || '').slice(0, 10);
+    if (!name || amt <= 0 || !dateStr) return;
+
+    const key = name.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+    if (key.length < 2 || existingNames.has(key) || dismissed.has(key)) return;
+
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ tx, amt, name, dateStr, ts: new Date(`${dateStr}T00:00:00`).getTime() });
+  });
+
+  const suggestions = [];
+  for (const [key, items] of groups.entries()) {
+    const sorted = items.filter((i) => !Number.isNaN(i.ts)).sort((a, b) => a.ts - b.ts);
+    if (sorted.length < 2) continue;
+
+    // Check amount consistency (±15% of median)
+    const amounts = sorted.map((i) => i.amt).sort((a, b) => a - b);
+    const medianAmt = amounts[Math.floor(amounts.length / 2)];
+    const consistentAmt = sorted.every((i) => Math.abs(i.amt - medianAmt) / medianAmt <= 0.15);
+    if (!consistentAmt) continue;
+
+    // Check interval cadence
+    const intervals = [];
+    for (let i = 1; i < sorted.length; i += 1) {
+      const diffDays = Math.round((sorted[i].ts - sorted[i - 1].ts) / (1000 * 60 * 60 * 24));
+      if (diffDays > 0) intervals.push(diffDays);
+    }
+    if (intervals.length === 0) continue;
+
+    const avgInterval = intervals.reduce((s, d) => s + d, 0) / intervals.length;
+    let frequency = null;
+    if (avgInterval >= 5 && avgInterval <= 9) frequency = 'weekly';
+    else if (avgInterval >= 25 && avgInterval <= 35) frequency = 'monthly';
+    if (!frequency) continue;
+
+    const latest = sorted[sorted.length - 1];
+    const billingDay = new Date(latest.ts).getDate();
+    suggestions.push({
+      patternKey: key,
+      name: latest.name,
+      amount: Math.round(medianAmt),
+      category: latest.tx.category || 'Utilities',
+      paymentMethod: latest.tx.payment_mode || 'UPI',
+      frequency,
+      billingDay,
+      occurrences: sorted.length,
+      lastDate: latest.dateStr
+    });
+  }
+
+  return suggestions.slice(0, 5);
 }

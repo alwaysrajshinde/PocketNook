@@ -1,21 +1,30 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import WindowsHeader from './components/WindowsHeader';
 import Header from './components/Header';
 import Navbar from './components/Navbar';
 import AndroidHome from './pages/AndroidHome';
 import Home from './pages/Home';
 import Transactions from './pages/Transactions';
-import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import AddExpenseModal from './components/AddExpenseModal';
 import BudgetModal from './components/BudgetModal';
-import SpeedChipsModal from './components/SpeedChipsModal';
-import SmsParserModal from './components/SmsParserModal';
-import NotificationsModal from './components/NotificationsModal';
-import OnboardingTourModal from './components/OnboardingTourModal';
-import ReleaseNotesModal from './components/ReleaseNotesModal';
-import IntelligentImportModal from './components/import/IntelligentImportModal';
-import ImportHistoryModal from './components/import/ImportHistoryModal';
+import ExpenseAddedCelebration from './components/ExpenseAddedCelebration';
+import ShareToExpenseModal from './components/ShareToExpenseModal';
+const Reports = lazy(() => import('./pages/Reports'));
+const SpeedChipsModal = lazy(() => import('./components/SpeedChipsModal'));
+const NotificationsModal = lazy(() => import('./components/NotificationsModal'));
+const OnboardingTourModal = lazy(() => import('./components/OnboardingTourModal'));
+const ReleaseNotesModal = lazy(() => import('./components/ReleaseNotesModal'));
+const IntelligentImportModal = lazy(() => import('./components/import/IntelligentImportModal'));
+const ImportHistoryModal = lazy(() => import('./components/import/ImportHistoryModal'));
+const SmsParserModal = lazy(() => import('./components/SmsParserModal'));
+const WhatsAppChatboxModal = lazy(() => import('./components/WhatsAppChatboxModal'));
+const ReceiptScannerModal = lazy(() => import('./components/ReceiptScannerModal'));
+const RecurringSubscriptionsModal = lazy(() => import('./components/RecurringSubscriptionsModal'));
+const DailyCheckinModal = lazy(() => import('./components/DailyCheckinModal'));
+const WeeklyRecapModal = lazy(() => import('./components/WeeklyRecapModal'));
+const ExpenseCalendarModal = lazy(() => import('./components/ExpenseCalendarModal'));
+const SavingsGoalsModal = lazy(() => import('./components/SavingsGoalsModal'));
 import WelcomeGreetingOverlay from './components/WelcomeGreetingOverlay';
 import SyncProgressIndicator from './components/SyncProgressIndicator';
 import AuthGate from './components/AuthGate';
@@ -24,20 +33,21 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { FontSizeProvider } from './context/FontSizeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { LanguageProvider } from './context/LanguageContext';
-import { ShieldCheck, X, WifiOff, RefreshCw, Download } from 'lucide-react';
-import { Capacitor } from '@capacitor/core';
-import { App as CapacitorApp } from '@capacitor/app';
-import { StatusBar, Style } from '@capacitor/status-bar';
-import { SplashScreen } from '@capacitor/splash-screen';
+import { ShieldCheck, X, WifiOff, RefreshCw, MessageCircle, Sparkles } from 'lucide-react';
 import * as api from './services/api';
 import syncService from './services/syncService';
-import {
-  checkForAppUpdates,
-  openNativeApkDownload
-} from './services/appUpdateService';
+import notificationService from './services/notificationService';
+import shareBridgeService from './services/shareBridgeService';
+import { hydrateReviewedDatesFromSettings } from './services/habitAnalyticsService';
+import { hydrateSavingsGoalsFromSettings } from './services/savingsGoalsService';
 import { APP_VERSION, APP_CHANGELOG_SUMMARY, APP_SHORT_DATE, APP_RELEASE_TIME } from './constants/version';
 import { exportTransactionsToExcel, exportDataToJson } from './services/exportService';
 import * as routeService from './services/routeService';
+import { checkForAppUpdates } from './services/appUpdateService';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import {
   shouldShowWelcomeGreeting,
   markWelcomeGreetingShown,
@@ -64,6 +74,22 @@ function MainApp() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Native Capacitor Android status bar, SystemBars style sync, and splash hide
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    SplashScreen.hide().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const style = isDark ? 'DARK' : 'LIGHT';
+    StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: isDark ? '#0B1220' : '#DCE8FC' }).catch(() => {});
+    try {
+      Capacitor.Plugins?.SystemBars?.setStyle?.({ style }).catch?.(() => {});
+    } catch {}
+  }, [isDark]);
+
   const [currentRoute, setCurrentRoute] = useState(() => routeService.parseRoute());
   const [activeTab, setActiveTab] = useState(() => {
     const r = routeService.parseRoute();
@@ -80,47 +106,125 @@ function MainApp() {
   const [categories, setCategories] = useState([]);
   const [showWelcomeOverlay, setShowWelcomeOverlay] = useState(() => shouldShowWelcomeGreeting(user?.uid));
   const [hasUnreadNotifs, setHasUnreadNotifs] = useState(() => {
-    try {
-      const uId = localStorage.getItem('expense_tracker_current_user_id') || 'guest';
-      const readNotifs = localStorage.getItem(`expense_tracker_read_notifs_${uId}`);
-      const lastSeen = localStorage.getItem('expense_tracker_last_seen_version');
-      if (lastSeen !== APP_VERSION) {
-        return true; // Brand new version update notification exists!
-      }
-      if (readNotifs) {
-        const parsed = JSON.parse(readNotifs);
-        if (Array.isArray(parsed) && parsed.includes(`app-update-${APP_VERSION}`)) {
-          return false;
-        }
-      }
-      return true;
-    } catch (e) {
-      return true;
-    }
+    return notificationService.getUnreadCount() > 0;
   });
   const [isOnboardingTourOpen, setIsOnboardingTourOpen] = useState(false);
   const [isReleaseNotesOpen, setIsReleaseNotesOpen] = useState(false);
 
-  // Notify user whenever a new version / push is deployed (ONCE per version release, never on every refresh)
+  // Smart Automations & Automation Modals
+  const [isWhatsAppChatOpen, setIsWhatsAppChatOpen] = useState(false);
+  const [isSmsParserOpen, setIsSmsParserOpen] = useState(false);
+  const [isReceiptScannerOpen, setIsReceiptScannerOpen] = useState(false);
+  const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
+  const [isDailyCheckinOpen, setIsDailyCheckinOpen] = useState(false);
+  const [checkinDate, setCheckinDate] = useState(null);
+  const [isWeeklyRecapOpen, setIsWeeklyRecapOpen] = useState(false);
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isSavingsGoalsOpen, setIsSavingsGoalsOpen] = useState(false);
+  const [addExpensePrefill, setAddExpensePrefill] = useState(null);
+  const [shareQueue, setShareQueue] = useState([]);
+  const [isProcessingShare, setIsProcessingShare] = useState(false);
+  const [expenseCelebration, setExpenseCelebration] = useState(null);
+  const [speedChipFlash, setSpeedChipFlash] = useState(null);
+  const celebrationTimerRef = useRef(null);
+  const speedChipTimerRef = useRef(null);
+
+  // Silent Production OTA update check on native Android startup
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    checkForAppUpdates({ autoDownload: true, applyImmediately: false }).catch(() => {});
+  }, []);
+
+  // Android Home Screen Widget deep-link handler (pocketnook://quick-add?...)
+  useEffect(() => {
+    const handleWidgetUrl = (urlStr) => {
+      if (!urlStr || !urlStr.startsWith('pocketnook://quick-add')) return;
+      try {
+        const parsed = new URL(urlStr);
+        const amt = parsed.searchParams.get('amount');
+        const desc = parsed.searchParams.get('description');
+        const cat = parsed.searchParams.get('category');
+        const mode = parsed.searchParams.get('mode');
+        setEditingTransaction(null);
+        setAddExpensePrefill(amt || desc || cat ? {
+          amount: amt || '',
+          description: desc || '',
+          category: cat || 'Food & Dining',
+          payment_mode: mode || 'UPI'
+        } : null);
+        setIsAddModalOpen(true);
+      } catch {}
+    };
+
+    if (Capacitor.isNativePlatform()) {
+      CapacitorApp.getLaunchUrl().then((res) => {
+        if (res?.url) handleWidgetUrl(res.url);
+      }).catch(() => {});
+      const subPromise = CapacitorApp.addListener('appUrlOpen', (ev) => {
+        if (ev?.url) handleWidgetUrl(ev.url);
+      });
+      return () => {
+        subPromise.then((h) => h?.remove?.()).catch(() => {});
+      };
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    const unsub = shareBridgeService.subscribeShareQueue(setShareQueue);
+    const unsubProc = shareBridgeService.subscribeShareProcessing((p) => setIsProcessingShare(Boolean(p)));
+    shareBridgeService.initializeShareBridge().catch(() => {});
+    return () => {
+      unsub();
+      unsubProc();
+    };
+  }, []);
+
+  // Initialize central notification service & subscribe to live unread count
+  useEffect(() => {
+    const unsub = notificationService.subscribe((snapshot) => {
+      setHasUnreadNotifs((snapshot.unreadCount || 0) > 0);
+    });
+    notificationService.initializeNotifications().catch(() => {});
+    const timer = setTimeout(() => {
+      notificationService.recordAppUpdateIfNeeded({
+        version: APP_VERSION,
+        shortDate: APP_SHORT_DATE,
+        releaseTime: APP_RELEASE_TIME,
+        changelog: APP_CHANGELOG_SUMMARY
+      }).catch(() => {});
+      notificationService.evaluateBackupReminder().catch(() => {});
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      unsub();
+    };
+  }, [user?.uid]);
+
+  // Track version silently without irritating startup toast popup
   useEffect(() => {
     try {
-      const lastNotified = localStorage.getItem('expense_tracker_update_toast_version');
       const lastSeen = localStorage.getItem('expense_tracker_last_seen_version');
-
-      // Keep unread notification dot visible if user hasn't visited notifications
       if (lastSeen !== APP_VERSION) {
         setHasUnreadNotifs(true);
       }
-
-        if (lastNotified !== APP_VERSION) {
-          localStorage.setItem('expense_tracker_update_toast_version', APP_VERSION);
-          const timer = setTimeout(() => {
-            showToast(`🚀 App updated to ${APP_VERSION} (${APP_SHORT_DATE}, ${APP_RELEASE_TIME})!`, 'info', 4000);
-          }, 3500);
-          return () => clearTimeout(timer);
-        }
-    } catch (e) {}
+    } catch (e) { }
   }, []);
+
+  // Ask system permissions once on first app open (after Welcome Back dismisses)
+  useEffect(() => {
+    if (showWelcomeOverlay) return;
+    try {
+      const key = 'pn_first_open_perms_asked';
+      if (localStorage.getItem(key) === 'true') return;
+      localStorage.setItem(key, 'true');
+      const permTimer = setTimeout(() => {
+        notificationService.requestSystemPermission().catch(() => {});
+      }, 900);
+      return () => clearTimeout(permTimer);
+    } catch {}
+    return undefined;
+  }, [showWelcomeOverlay]);
 
   // Track user interaction heartbeat to identify extended absence / session return
   useEffect(() => {
@@ -137,61 +241,6 @@ function MainApp() {
     resetSessionGreeting();
     if (logout) await logout();
   };
-
-  const [nativeUpdateState, setNativeUpdateState] = useState(null);
-
-  // Native Capacitor Android status bar, SystemBars style sync, splash hide, and silent automatic OTA checks
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    SplashScreen.hide().catch(() => {});
-
-    // Check and download/queue compatible OTA update silently on launch (no prompts or session interruption)
-    checkForAppUpdates({ autoDownload: true, applyImmediately: false, force: true })
-      .then(setNativeUpdateState)
-      .catch(() => {});
-
-    let stateSub = null;
-    CapacitorApp.addListener('appStateChange', ({ isActive }) => {
-      if (isActive && navigator.onLine) {
-        // Throttled by 15-minute cooldown in checkForAppUpdates
-        checkForAppUpdates({ autoDownload: true, applyImmediately: false })
-          .then(setNativeUpdateState)
-          .catch(() => {});
-      }
-    }).then((h) => { stateSub = h; }).catch(() => {});
-
-    return () => {
-      stateSub?.remove?.();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    const style = isDark ? 'DARK' : 'LIGHT';
-    StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: isDark ? '#0d0b18' : '#f4f5fa' }).catch(() => {});
-    try {
-      Capacitor.Plugins?.SystemBars?.setStyle?.({ style }).catch?.(() => {});
-    } catch {}
-  }, [isDark]);
-
-  // Wipe sensitive in-memory financial state immediately on logout / account switch
-  useEffect(() => {
-    const handleClearInMemoryState = () => {
-      setDashboardData(null);
-      setReportsData(null);
-      setCategories([]);
-      setAvailableMonths([new Date().toISOString().slice(0, 7)]);
-      setSettings({
-        monthly_budget: '12000',
-        currency: '₹',
-        user_name: 'User',
-        user_email: ''
-      });
-    };
-    window.addEventListener('expense_tracker_logout', handleClearInMemoryState);
-    return () => window.removeEventListener('expense_tracker_logout', handleClearInMemoryState);
-  }, []);
 
 
 
@@ -229,6 +278,7 @@ function MainApp() {
     user?.emailVerified ||
     user?.isGoogleUser ||
     cleanUserEmail === 'raaajshinde@gmail.com' ||
+    (import.meta.env.VITE_IS_QA === 'true' && cleanUserEmail === 'rajmailtemp@gmail.com') ||
     (cleanUserEmail && typeof window !== 'undefined' && localStorage.getItem(`et_email_verified_${cleanUserEmail}`) === 'true')
   );
 
@@ -245,6 +295,7 @@ function MainApp() {
       if (clean) localStorage.setItem(`et_dismiss_verify_banner_${clean}`, 'true');
       sessionStorage.setItem('et_dismiss_verify_banner', 'true');
     }
+    api.updateSettings({ email_verify_dismissed: 'true' }).catch(() => {});
   };
 
   const [settings, setSettings] = useState({
@@ -266,14 +317,15 @@ function MainApp() {
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
+  const [isSpeedChipsOpen, setIsSpeedChipsOpen] = useState(false);
+  const [isDesktopSettingsOpen, setIsDesktopSettingsOpen] = useState(false);
+  const [desktopTab, setDesktopTab] = useState('overview');
   const [budgetCardRect, setBudgetCardRect] = useState(null);
   const [tabSlideDir, setTabSlideDir] = useState(null);
   const [swipeDragX, setSwipeDragX] = useState(0);
   const swipeStateRef = useRef({ active: false, locked: null, startX: 0, startY: 0, startTime: 0, dx: 0 });
-  const [isSpeedChipsOpen, setIsSpeedChipsOpen] = useState(false);
-  const [isDesktopSettingsOpen, setIsDesktopSettingsOpen] = useState(false);
-  const [isSmsParserOpen, setIsSmsParserOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
+  const [prefillAddDate, setPrefillAddDate] = useState(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isImportHistoryOpen, setIsImportHistoryOpen] = useState(false);
@@ -297,6 +349,67 @@ function MainApp() {
     routeService.syncRouteToUrl({ tab, section, reportsTab: repTab }, replace);
   };
 
+  const handleNotificationRoute = (route) => {
+    if (!route) return;
+    if (route.action === 'release-notes') {
+      openReleaseNotesModal();
+      return;
+    }
+    if (route.action === 'add-expense') {
+      setEditingTransaction(null);
+      setIsAddModalOpen(true);
+      return;
+    }
+    if (route.action === 'budget') {
+      setIsBudgetModalOpen(true);
+      return;
+    }
+    if (route.action === 'daily-checkin') {
+      setCheckinDate(new Date().toISOString().slice(0, 10));
+      setIsDailyCheckinOpen(true);
+      return;
+    }
+    if (route.action === 'weekly-recap') {
+      setIsWeeklyRecapOpen(true);
+      return;
+    }
+    if (route.action === 'calendar') {
+      setIsCalendarOpen(true);
+      return;
+    }
+    if (route.action === 'savings-goals') {
+      setIsSavingsGoalsOpen(true);
+      return;
+    }
+    if (route.tab) {
+      handleNavigate(route);
+    }
+  };
+
+  useEffect(() => {
+    notificationService.registerTapHandler(handleNotificationRoute);
+  });
+
+  useEffect(() => {
+    if (!dashboardData) return;
+    notificationService.evaluateBudgetAlerts({
+      totalSpent: dashboardData.total_spent,
+      budget: dashboardData.budget,
+      percentSpent: dashboardData.percent_spent,
+      month: selectedMonth,
+      formatCurrency
+    }).catch(() => {});
+  }, [dashboardData?.total_spent, dashboardData?.budget, dashboardData?.percent_spent, selectedMonth]);
+
+  useEffect(() => {
+    if (syncState?.pendingCount > 0) {
+      notificationService.evaluateSyncAlert({
+        pendingCount: syncState.pendingCount,
+        isOnline: syncState.isOnline
+      }).catch(() => {});
+    }
+  }, [syncState?.pendingCount, syncState?.isOnline]);
+
   const handleReportsTabChange = (newRepTab) => {
     setReportsActiveTab(newRepTab);
     routeService.syncRouteToUrl({ tab: 'reports', section: null, reportsTab: newRepTab }, true);
@@ -312,7 +425,7 @@ function MainApp() {
       if (remote?.transactions?.length > 0) {
         txs = remote.transactions;
       }
-      await exportTransactionsToExcel(txs, `Expenses_${selectedMonth || 'all'}.xlsx`);
+      exportTransactionsToExcel(txs, `Expenses_${selectedMonth || 'all'}.xlsx`);
       showToast('Excel ledger exported successfully!', 'success');
     } catch (e) {
       console.error('Export Excel failed:', e);
@@ -326,10 +439,7 @@ function MainApp() {
         month: selectedMonth && selectedMonth !== 'all' ? selectedMonth : undefined,
         limit: 10000
       });
-      await exportDataToJson(
-        { exported_at: new Date().toISOString(), month: selectedMonth || 'all', categories, transactions: data?.transactions || api.getLocalTransactions() },
-        `Expenses_${selectedMonth || 'all'}.json`
-      );
+      exportDataToJson(data || {}, `Expenses_${selectedMonth || 'all'}.json`);
       showToast('JSON backup exported successfully!', 'success');
     } catch (e) {
       console.error('Export JSON failed:', e);
@@ -389,44 +499,75 @@ function MainApp() {
 
     window.addEventListener('popstate', handleLocationChange);
     window.addEventListener('hashchange', handleLocationChange);
-
-    let lastBackPress = 0;
-    let backSub = null;
-    if (Capacitor.isNativePlatform()) {
-      CapacitorApp.addListener('backButton', () => {
-        if (isAddModalOpen) { setIsAddModalOpen(false); setEditingTransaction(null); return; }
-        if (isImportModalOpen) { setIsImportModalOpen(false); return; }
-        if (isImportHistoryOpen) { setIsImportHistoryOpen(false); return; }
-        if (isNotificationsOpen) { setIsNotificationsOpen(false); return; }
-        if (isReleaseNotesOpen) { setIsReleaseNotesOpen(false); return; }
-        if (isOnboardingTourOpen) { setIsOnboardingTourOpen(false); return; }
-        if (activeTab === 'settings' && settingsSection) {
-          handleNavigate({ tab: 'settings', section: null });
-          return;
-        }
-        if (activeTab !== 'home') {
-          handleNavigate({ tab: 'home', section: null });
-          return;
-        }
-        const now = Date.now();
-        if (now - lastBackPress < 2000) {
-          CapacitorApp.exitApp().catch(() => {});
-        } else {
-          lastBackPress = now;
-          showToast('Press back again to exit PocketNook', 'info', 2000);
-        }
-      }).then((h) => { backSub = h; }).catch(() => {});
-    }
-
     return () => {
       window.removeEventListener('popstate', handleLocationChange);
       window.removeEventListener('hashchange', handleLocationChange);
-      backSub?.remove?.();
     };
-  }, [isAddModalOpen, isImportModalOpen, isImportHistoryOpen, isNotificationsOpen, isReleaseNotesOpen, isOnboardingTourOpen, activeTab, settingsSection]);
+  }, [isAddModalOpen, isImportModalOpen, isImportHistoryOpen, isNotificationsOpen, isReleaseNotesOpen, isOnboardingTourOpen]);
 
-  const openAddModal = (tx = null) => {
+  // Standard Android Hardware Back Button handler: close open modal -> return to Home -> double-press to exit
+  const backHandlerRef = useRef(null);
+  const lastBackExitAttemptRef = useRef(0);
+
+  backHandlerRef.current = () => {
+    if (shareQueue.length > 0) {
+      setShareQueue((q) => q.slice(1));
+      return;
+    }
+    if (isWhatsAppChatOpen) { setIsWhatsAppChatOpen(false); return; }
+    if (isAddModalOpen) { setIsAddModalOpen(false); return; }
+    if (isBudgetModalOpen) { setIsBudgetModalOpen(false); return; }
+    if (isSpeedChipsOpen) { setIsSpeedChipsOpen(false); return; }
+    if (isNotificationsOpen) { setIsNotificationsOpen(false); return; }
+    if (isSmsParserOpen) { setIsSmsParserOpen(false); return; }
+    if (isReceiptScannerOpen) { setIsReceiptScannerOpen(false); return; }
+    if (isRecurringModalOpen) { setIsRecurringModalOpen(false); return; }
+    if (isDailyCheckinOpen) { setIsDailyCheckinOpen(false); return; }
+    if (isWeeklyRecapOpen) { setIsWeeklyRecapOpen(false); return; }
+    if (isCalendarOpen) { setIsCalendarOpen(false); return; }
+    if (isSavingsGoalsOpen) { setIsSavingsGoalsOpen(false); return; }
+    if (isImportModalOpen) { setIsImportModalOpen(false); return; }
+    if (isImportHistoryOpen) { setIsImportHistoryOpen(false); return; }
+    if (isReleaseNotesOpen) { setIsReleaseNotesOpen(false); return; }
+    if (isOnboardingTourOpen) { setIsOnboardingTourOpen(false); return; }
+    if (isDesktopSettingsOpen) { setIsDesktopSettingsOpen(false); return; }
+
+    if (activeTab !== 'home') {
+      handleNavigate({ tab: 'home', section: null });
+      return;
+    }
+
+    const nowMs = Date.now();
+    if (nowMs - lastBackExitAttemptRef.current < 2000) {
+      import('@capacitor/app').then(({ App: CapApp }) => CapApp.exitApp()).catch(() => {});
+    } else {
+      lastBackExitAttemptRef.current = nowMs;
+      showToast('Press back again to exit', 'info', 1800);
+    }
+  };
+
+  useEffect(() => {
+    let listenerHandle = null;
+    let active = true;
+    if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) {
+      import('@capacitor/app')
+        .then(async ({ App: CapApp }) => {
+          if (!active) return;
+          listenerHandle = await CapApp.addListener('backButton', () => {
+            if (backHandlerRef.current) backHandlerRef.current();
+          });
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+      listenerHandle?.remove?.();
+    };
+  }, []);
+
+  const openAddModal = (tx = null, dateStr = null) => {
     setEditingTransaction(tx);
+    setPrefillAddDate(dateStr);
     setIsAddModalOpen(true);
     if (typeof window !== 'undefined' && window.history) {
       window.history.pushState({ modal: 'add' }, '');
@@ -438,7 +579,7 @@ function MainApp() {
     setHasUnreadNotifs(false);
     try {
       localStorage.setItem('expense_tracker_last_seen_version', APP_VERSION);
-    } catch (e) {}
+    } catch (e) { }
     if (typeof window !== 'undefined' && window.history) {
       window.history.pushState({ modal: 'notifications' }, '');
     }
@@ -462,7 +603,7 @@ function MainApp() {
     }
   };
 
-  // Load initial data
+  // Load initial data (parallel remote sync)
   const loadInitialData = async () => {
     try {
       const [cats, sett] = await Promise.all([
@@ -470,25 +611,56 @@ function MainApp() {
         api.getSettings()
       ]);
       setCategories(cats);
+
+      // Auto-merge any duplicate categories for existing users in the background
+      if (api.findDuplicateCategoryGroups(cats).length > 0) {
+        api.deduplicateCategories()
+          .then((res) => {
+            if (res.removedCount > 0) {
+              setCategories(res.cleanedCategories);
+            }
+          })
+          .catch(() => {});
+      }
       const isRaj = user?.email?.toLowerCase() === 'raaajshinde@gmail.com';
-      const rawBudget = sett.monthly_budget !== undefined && sett.monthly_budget !== null && sett.monthly_budget !== '' 
-        ? String(sett.monthly_budget) 
+      const rawBudget = sett.monthly_budget !== undefined && sett.monthly_budget !== null && sett.monthly_budget !== ''
+        ? String(sett.monthly_budget)
         : (isRaj ? '12000' : '12000');
       const updatedSettings = {
+        ...sett,
         monthly_budget: rawBudget,
         currency: sett.currency || '₹',
         user_name: user?.name || sett.user_name || (user?.email ? user.email.split('@')[0] : 'User'),
-        user_email: user?.email || sett.user_email || ''
+        user_email: user?.email || sett.user_email || '',
+        ai_data_consent: sett.ai_data_consent === 'true' ? 'true' : 'false'
       };
       setSettings(updatedSettings);
+      hydrateReviewedDatesFromSettings(sett);
+      hydrateSavingsGoalsFromSettings(sett);
+      if (sett.email_verify_dismissed === 'true') {
+        setDismissedEmailBanner(true);
+      }
 
-      // First-time onboarding tour check for new accounts
+      // First-time onboarding tour check for genuinely new accounts only
       const tourKey = 'et_tour_completed_' + (user?.uid || user?.email || 'guest');
-      const alreadySeen = localStorage.getItem(tourKey) === 'true';
+      const alreadySeen = localStorage.getItem(tourKey) === 'true' ||
+        (user?.email && localStorage.getItem('et_tour_completed_' + user.email) === 'true') ||
+        localStorage.getItem('et_tour_completed_all') === 'true' ||
+        sett.onboarding_completed === 'true';
       const budgetZero = (parseFloat(updatedSettings.monthly_budget) || 0) === 0;
 
-      if (!isRaj && !alreadySeen && (budgetZero || !sett.onboarding_completed)) {
-        setIsOnboardingTourOpen(true);
+      if (!isRaj && !alreadySeen) {
+        let hasExistingHistory = api.getLocalTransactions().length > 0;
+        if (!hasExistingHistory) {
+          const remoteCheck = await api.getTransactions({ limit: 1 }).catch(() => []);
+          hasExistingHistory = Array.isArray(remoteCheck) && remoteCheck.length > 0;
+        }
+        if (hasExistingHistory) {
+          localStorage.setItem(tourKey, 'true');
+          api.updateSettings({ onboarding_completed: 'true' }).catch(() => {});
+        } else if (budgetZero || !sett.onboarding_completed) {
+          setIsOnboardingTourOpen(true);
+        }
       }
     } catch (err) {
       console.error('Error loading initial data:', err);
@@ -532,16 +704,11 @@ function MainApp() {
   };
 
   const handleSidebarTabChange = (tabId) => {
-    if (tabId === 'categories') {
-      handleNavigate({ tab: 'settings', section: 'categories' });
-    } else if (tabId === 'budget') {
-      handleNavigate({ tab: 'settings', section: 'budget' });
-    } else if (tabId === 'import_export') {
-      setIsImportModalOpen(true);
-    } else if (tabId === 'backup_restore') {
-      handleNavigate({ tab: 'settings', section: 'data' });
-    } else if (tabId === 'settings') {
-      handleNavigate({ tab: 'settings', section: null });
+    setSettingsSearch('');
+    if (tabId === 'account') {
+      handleNavigate({ tab: 'settings', section: 'account' });
+    } else if (tabId === 'app-settings' || tabId === 'settings') {
+      handleNavigate({ tab: 'settings', section: 'app-settings' });
     } else {
       handleNavigate({ tab: tabId, section: null });
     }
@@ -558,19 +725,46 @@ function MainApp() {
   };
 
   const handleSaveTransaction = async (data) => {
+    const { skipCelebration, isSpeedChip, ...txPayload } = data || {};
+    let savedTx = null;
     try {
-      if (data.id) {
-        await api.updateTransaction(data.id, data);
+      if (txPayload.id) {
+        savedTx = await api.updateTransaction(txPayload.id, txPayload);
         showToast('Expense updated successfully!', 'success');
       } else {
-        await api.createTransaction(data);
-        showToast('Expense added successfully!', 'success');
+        savedTx = await api.createTransaction(txPayload);
+        if (isSpeedChip) {
+          if (speedChipTimerRef.current) clearTimeout(speedChipTimerRef.current);
+          setSpeedChipFlash({
+            id: Date.now(),
+            amount: txPayload.amount,
+            label: txPayload.description || txPayload.category || 'Quick Expense'
+          });
+          speedChipTimerRef.current = setTimeout(() => setSpeedChipFlash(null), 1700);
+        } else if (!skipCelebration) {
+          if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
+          setExpenseCelebration({
+            id: Date.now(),
+            amount: txPayload.amount,
+            description: txPayload.description || txPayload.category || 'Expense',
+            category: txPayload.category || '',
+            paymentMode: txPayload.payment_mode || txPayload.payment_method || '',
+            budget: parseFloat(dashboardData?.budget || settings?.monthly_budget || 0),
+            previousSpent: parseFloat(dashboardData?.total_spent || 0)
+          });
+          celebrationTimerRef.current = setTimeout(() => {
+            setExpenseCelebration(null);
+          }, 2500);
+        } else {
+          showToast('Expense added successfully!', 'success');
+        }
       }
     } catch (err) {
       console.warn('Direct API save error, retained in sync queue:', err);
       showToast('Saved offline. Will synchronize when online.', 'info');
     }
     handleRefreshAll();
+    return savedTx || txPayload;
   };
 
   const handleDeleteTransaction = async (id) => {
@@ -587,9 +781,10 @@ function MainApp() {
   const MOBILE_TAB_ORDER = ['home', 'transactions', 'reports', 'settings'];
 
   const isAnyOverlayOpen = Boolean(
-    isAddModalOpen || isBudgetModalOpen || isSpeedChipsOpen || isDesktopSettingsOpen ||
-    isNotificationsOpen || isImportModalOpen || isImportHistoryOpen || isSmsParserOpen ||
-    showWelcomeOverlay || isOnboardingTourOpen || isReleaseNotesOpen
+    isAddModalOpen || isBudgetModalOpen || isSpeedChipsOpen || isDesktopSettingsOpen || isNotificationsOpen ||
+    isImportModalOpen || isImportHistoryOpen || isSmsParserOpen || isWhatsAppChatOpen ||
+    isReceiptScannerOpen || isRecurringModalOpen || shareQueue.length > 0 || showWelcomeOverlay ||
+    isOnboardingTourOpen || isReleaseNotesOpen
   );
 
   const isHorizontallyScrollable = (target) => {
@@ -680,7 +875,8 @@ function MainApp() {
   return (
     <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] transition-colors flex flex-col font-sans">
       {/* ========================================================
-          1. SINGLE-PAGE PRO WEB DASHBOARD (>= 1024px)
+          1. SINGLE-PAGE WEB DASHBOARD (>= 1024px)
+          Minimal, clean one-page design matching PocketNook mobile
          ======================================================== */}
       {isDesktopScreen ? (
         <div className="flex-1 flex flex-col min-h-screen bg-[#F4F7FB] dark:bg-[#070B14] transition-colors">
@@ -724,17 +920,41 @@ function MainApp() {
             availableMonths={availableMonths}
             onSelectMonth={setSelectedMonth}
             onOpenAddExpense={() => openAddModal(null)}
+            onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
             onOpenNotifications={openNotificationsModal}
             onOpenSettings={() => {
               setSettingsSection('account');
               setIsDesktopSettingsOpen(true);
             }}
             hasUnreadNotifications={hasUnreadNotifs}
+            activeTab={desktopTab}
+            onTabChange={setDesktopTab}
           />
 
           {/* Single-Page Pro Bento Workspace */}
           <main className="flex-1 px-6 py-6 pb-12 max-w-7xl mx-auto w-full">
             <div className="page-enter">
+              {desktopTab === 'analytics' ? (
+                <Suspense fallback={null}>
+                  <Reports
+                    reportsData={reportsData}
+                    selectedMonth={selectedMonth}
+                    availableMonths={availableMonths}
+                    onSelectMonth={setSelectedMonth}
+                    formatCurrency={formatCurrency}
+                    activeTab={reportsActiveTab}
+                    onTabChange={handleReportsTabChange}
+                    isMobileScreen={false}
+                    onOpenDailyCheckin={() => {
+                      setCheckinDate(new Date().toISOString().slice(0, 10));
+                      setIsDailyCheckinOpen(true);
+                    }}
+                    onOpenWeeklyRecap={() => setIsWeeklyRecapOpen(true)}
+                    onOpenCalendar={() => setIsCalendarOpen(true)}
+                    onOpenSavingsGoals={() => setIsSavingsGoalsOpen(true)}
+                  />
+                </Suspense>
+              ) : (
               <Home
                 dashboardData={dashboardData}
                 reportsData={reportsData}
@@ -743,6 +963,7 @@ function MainApp() {
                 animateNumbers={!showWelcomeOverlay}
                 availableMonths={availableMonths}
                 onOpenAddExpense={() => openAddModal(null)}
+                onOpenAddForDate={(dateStr) => openAddModal(null, dateStr)}
                 onQuickAddExpense={handleSaveTransaction}
                 onEditTransaction={(tx) => openAddModal(tx)}
                 onDeleteTransaction={handleDeleteTransaction}
@@ -755,10 +976,18 @@ function MainApp() {
                   setIsBudgetModalOpen(true);
                 }}
                 onManageSpeedChips={() => setIsSpeedChipsOpen(true)}
+                onOpenDailyCheckin={() => {
+                  setCheckinDate(new Date().toISOString().slice(0, 10));
+                  setIsDailyCheckinOpen(true);
+                }}
+                onOpenWeeklyRecap={() => setIsWeeklyRecapOpen(true)}
+                onOpenCalendar={() => setIsCalendarOpen(true)}
+                onOpenSavingsGoals={() => setIsSavingsGoalsOpen(true)}
+                onOpenRecurring={() => setIsRecurringModalOpen(true)}
                 formatCurrency={formatCurrency}
                 onSelectMonth={setSelectedMonth}
                 transactionsSlot={(
-                  <div className="bg-white dark:bg-[#0F172A] rounded-2xl p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+                  <div className="bg-white/95 dark:bg-[#0F172A]/95 rounded-3xl p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4">
                     <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
                       <div>
                         <h2 className="text-base font-bold text-[#0B1220] dark:text-white tracking-tight">
@@ -790,10 +1019,11 @@ function MainApp() {
                   </div>
                 )}
               />
+              )}
             </div>
           </main>
 
-          {/* Slide-Over Settings & Account Drawer */}
+          {/* Slide-Over Settings & Account Drawer (keeps single-page web experience) */}
           {isDesktopSettingsOpen && (
             <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/40 backdrop-blur-xs animate-fade-in">
               <div className="fixed inset-0" onClick={() => setIsDesktopSettingsOpen(false)} />
@@ -835,6 +1065,7 @@ function MainApp() {
                     }}
                     onOpenTour={() => setIsOnboardingTourOpen(true)}
                     onOpenReleaseNotes={openReleaseNotesModal}
+                    onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
                     onOpenSmsParser={() => setIsSmsParserOpen(true)}
                     onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
                     onSectionChange={(sec) => setSettingsSection(sec)}
@@ -895,10 +1126,6 @@ function MainApp() {
                     }}
                     onImportFile={api.importExcelOrCsv}
                     onRestoreBackup={api.restoreBackup}
-                    onExportExcel={handleExportExcel}
-                    onExportJson={handleExportJson}
-                    nativeUpdateState={nativeUpdateState}
-                    onDownloadNativeApk={() => openNativeApkDownload(nativeUpdateState?.apkUrl)}
                     onRefreshAll={handleRefreshAll}
                     onOpenImport={() => setIsImportModalOpen(true)}
                     onOpenImportHistory={() => setIsImportHistoryOpen(true)}
@@ -917,40 +1144,9 @@ function MainApp() {
            2. ANDROID MOBILE EDITION (< 1024px)
            Strictly following Modern Purple Expense Tracker UI.png
            ======================================================== */
-        <div className="w-full max-w-lg mx-auto min-h-dvh soft-blue-atmosphere flex flex-col relative transition-colors">
-          {/* Global Android Edge-to-Edge Status Bar Safe-Area Cap (WhatsApp-style top clearance + scroll shield) */}
-          <div
-            aria-hidden="true"
-            data-testid="android-status-bar-shield"
-            className="sticky top-0 z-40 w-full bg-[var(--bg-app)]/95 backdrop-blur-md shrink-0 transition-colors"
-            style={{ height: 'var(--pn-safe-top)' }}
-          />
-
+        <div className="w-full max-w-lg mx-auto min-h-dvh soft-blue-atmosphere flex flex-col relative transition-colors pt-safe pb-safe">
           {/* Real-time Offline / Syncing Progress Indicator (Mobile) */}
           <SyncProgressIndicator syncState={syncState} isDesktop={false} />
-
-          {/* Native Android APK Update Banner (Shown ONLY when a new signed APK binary is strictly required) */}
-          {Capacitor.isNativePlatform() && nativeUpdateState?.status === 'native_update_required' && (
-            <div
-              data-testid="native-apk-update-banner"
-              className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <Download size={14} className="text-amber-600 dark:text-amber-300 shrink-0" />
-                <span className="truncate font-semibold">
-                  {`New Android APK v${nativeUpdateState.latestVersion} required`}
-                </span>
-              </div>
-              <button
-                type="button"
-                data-testid="native-apk-banner-download-btn"
-                onClick={() => openNativeApkDownload(nativeUpdateState.apkUrl)}
-                className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] shrink-0 cursor-pointer"
-              >
-                Download APK
-              </button>
-            </div>
-          )}
 
           {/* Unverified Email Warning Banner (Mobile) */}
           {user && !isEmailVerified && !dismissedEmailBanner && (
@@ -963,7 +1159,7 @@ function MainApp() {
                 <button
                   type="button"
                   onClick={handleResendVerification}
-                  className="font-bold text-[#6C47FF] dark:text-[#A78BFA] hover:underline cursor-pointer text-[11px]"
+                  className="font-bold text-[#1D72B8] dark:text-[#60A5FA] hover:underline cursor-pointer text-[11px]"
                 >
                   Resend
                 </button>
@@ -1017,7 +1213,7 @@ function MainApp() {
 
           {/* Android Mobile Main Tabs (with Left/Right Swipe Navigation) */}
           <main
-            className="flex-1 pb-safe-main overflow-x-hidden"
+            className="flex-1 pb-24 overflow-x-hidden"
             onTouchStart={handleTabTouchStart}
             onTouchMove={handleTabTouchMove}
             onTouchEnd={handleTabTouchEnd}
@@ -1035,165 +1231,194 @@ function MainApp() {
               }
             >
               {activeTab === 'home' && (
-              <AndroidHome
-                dashboardData={dashboardData}
-                categories={categories}
-                selectedMonth={selectedMonth}
-                animateNumbers={!showWelcomeOverlay}
-                onOpenAddExpense={() => openAddModal(null)}
-                onQuickAddExpense={handleSaveTransaction}
-                onEditTransaction={(tx) => openAddModal(tx)}
-                onViewAllCategories={() => {
-                  handleNavigate({ tab: 'settings', section: 'categories' });
-                }}
-                onViewAllTransactions={() => handleNavigate({ tab: 'transactions' })}
-                onSetBudget={(rect) => {
-                  setBudgetCardRect(rect || null);
-                  setIsBudgetModalOpen(true);
-                }}
-                onManageSpeedChips={() => setIsSpeedChipsOpen(true)}
-                formatCurrency={formatCurrency}
-              />
-            )}
-
-            {activeTab === 'transactions' && (
-              <div className="px-3">
-                <Transactions
-                  selectedMonth={selectedMonth}
-                  categories={categories}
-                  availableMonths={availableMonths}
+                <AndroidHome
+                  dashboardData={dashboardData}
+                  onOpenAddExpense={() => openAddModal(null)}
+                  onOpenAddForDate={(dateStr) => openAddModal(null, dateStr)}
+                  onQuickAddExpense={handleSaveTransaction}
                   onEditTransaction={(tx) => openAddModal(tx)}
                   onDeleteTransaction={handleDeleteTransaction}
-                  formatCurrency={formatCurrency}
-                  onSelectMonth={setSelectedMonth}
-                  onOpenImport={() => setIsImportModalOpen(true)}
-                  isMobileScreen={true}
-                />
-              </div>
-            )}
-
-            {activeTab === 'reports' && (
-              <div className="px-3">
-                <Reports
-                  reportsData={reportsData}
                   selectedMonth={selectedMonth}
-                  availableMonths={availableMonths}
-                  onSelectMonth={setSelectedMonth}
+                  animateNumbers={!showWelcomeOverlay}
+                  onViewAllCategories={() => {
+                    handleNavigate({ tab: 'settings', section: 'categories' });
+                  }}
+                  onViewAllTransactions={() => handleNavigate({ tab: 'transactions' })}
+                  onSetBudget={(rect) => {
+                    setBudgetCardRect(rect || null);
+                    setIsBudgetModalOpen(true);
+                  }}
+                  onManageSpeedChips={() => setIsSpeedChipsOpen(true)}
                   formatCurrency={formatCurrency}
-                  activeTab={reportsActiveTab}
-                  onTabChange={handleReportsTabChange}
-                  isMobileScreen={true}
-                />
-              </div>
-            )}
-
-            {activeTab === 'settings' && (
-              <div className="px-3">
-                <Settings
-                  settings={settings}
                   categories={categories}
-                  initialSection={settingsSection}
-                  isDesktopScreen={false}
-                  selectedMonth={selectedMonth}
-                  availableMonths={availableMonths}
-                  onLogout={handleLogout}
-                  onOpenTour={() => setIsOnboardingTourOpen(true)}
-                  onOpenReleaseNotes={openReleaseNotesModal}
                   onOpenSmsParser={() => setIsSmsParserOpen(true)}
-                  onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
-                  onSectionChange={(sec) => handleNavigate({ tab: 'settings', section: sec }, true)}
-                  settingsSearch={settingsSearch}
-                  setSettingsSearch={setSettingsSearch}
-                  onUpdateSettings={async (data) => {
-                    const updated = await api.updateSettings(data);
-                    setSettings(prev => ({ ...prev, ...updated }));
-                    if (data.user_name) {
-                      setUser(prev => prev ? ({ ...prev, name: data.user_name, displayName: data.user_name }) : prev);
-                    }
-                    showToast('Settings saved successfully', 'success');
+                  onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
+                  onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
+                  onOpenRecurringModal={() => setIsRecurringModalOpen(true)}
+                  onOpenRecurring={() => setIsRecurringModalOpen(true)}
+                  onOpenDailyCheckin={() => {
+                    setCheckinDate(new Date().toISOString().slice(0, 10));
+                    setIsDailyCheckinOpen(true);
                   }}
-                  onUpdateBudget={async (month, budget) => {
-                    await api.updateBudget(month, budget);
-                    loadMonthData(selectedMonth);
-                    showToast(`Monthly budget set to ${formatCurrency(budget)}`, 'success');
-                  }}
-                  onAddCategory={async (cat) => {
-                    await api.createCategory(cat);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast(`Category "${cat.name}" added successfully`, 'success');
-                  }}
-                  onUpdateCategory={async (id, data) => {
-                    await api.updateCategory(id, data);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast(`Category updated successfully`, 'success');
-                  }}
-                  onArchiveCategory={async (id) => {
-                    await api.archiveCategory(id);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast('Category archived', 'info');
-                  }}
-                  onRestoreCategory={async (id) => {
-                    await api.restoreCategory(id);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast('Category restored', 'success');
-                  }}
-                  onReassignCategory={async (oldCatName, newCatName, categoryIdToDelete) => {
-                    const reassigned = await api.reassignCategoryTransactions(oldCatName, newCatName);
-                    if (categoryIdToDelete) {
-                      await api.deleteCategory(categoryIdToDelete);
-                    }
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    handleRefreshAll();
-                    showToast(`Reassigned ${reassigned} transactions to "${newCatName}" and removed category`, 'success');
-                  }}
-                  onDeleteCategory={async (id) => {
-                    await api.deleteCategory(id);
-                    const updatedCats = await api.getCategories();
-                    setCategories(updatedCats);
-                    showToast('Category deleted', 'info');
-                  }}
-                  onImportFile={api.importExcelOrCsv}
-                  onRestoreBackup={api.restoreBackup}
-                  onExportExcel={handleExportExcel}
-                  onExportJson={handleExportJson}
-                  nativeUpdateState={nativeUpdateState}
-                  onDownloadNativeApk={() => openNativeApkDownload(nativeUpdateState?.apkUrl)}
-                  onRefreshAll={handleRefreshAll}
-                  onOpenImport={() => setIsImportModalOpen(true)}
-                  onOpenImportHistory={() => setIsImportHistoryOpen(true)}
-                  onOpenNotifications={() => setIsNotificationsOpen(true)}
-                  hasUnreadNotifs={hasUnreadNotifs}
-                  formatCurrency={formatCurrency}
-                  selectedMonth={selectedMonth}
+                  onOpenWeeklyRecap={() => setIsWeeklyRecapOpen(true)}
+                  onOpenCalendar={() => setIsCalendarOpen(true)}
+                  onOpenSavingsGoals={() => setIsSavingsGoalsOpen(true)}
                 />
-              </div>
-            )}
+              )}
 
-            {activeTab === 'not_found' && (
-              <div className="px-3">
-                <NotFoundRoute
-                  rawPath={currentRoute?.rawPath}
-                  onGoHome={() => handleNavigate({ tab: 'home' })}
-                />
-              </div>
-            )}
+              {activeTab === 'transactions' && (
+                <div className="px-4">
+                  <Transactions
+                    selectedMonth={selectedMonth}
+                    categories={categories}
+                    availableMonths={availableMonths}
+                    onEditTransaction={(tx) => openAddModal(tx)}
+                    onDeleteTransaction={handleDeleteTransaction}
+                    formatCurrency={formatCurrency}
+                    onSelectMonth={setSelectedMonth}
+                    onOpenImport={() => setIsImportModalOpen(true)}
+                    isMobileScreen={true}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'reports' && (
+                <div className="px-4">
+                  <Suspense fallback={null}>
+                    <Reports
+                      reportsData={reportsData}
+                      selectedMonth={selectedMonth}
+                      availableMonths={availableMonths}
+                      onSelectMonth={setSelectedMonth}
+                      formatCurrency={formatCurrency}
+                      activeTab={reportsActiveTab}
+                      onTabChange={handleReportsTabChange}
+                      isMobileScreen={true}
+                      onOpenDailyCheckin={() => {
+                        setCheckinDate(new Date().toISOString().slice(0, 10));
+                        setIsDailyCheckinOpen(true);
+                      }}
+                      onOpenWeeklyRecap={() => setIsWeeklyRecapOpen(true)}
+                      onOpenCalendar={() => setIsCalendarOpen(true)}
+                      onOpenSavingsGoals={() => setIsSavingsGoalsOpen(true)}
+                    />
+                  </Suspense>
+                </div>
+              )}
+
+              {activeTab === 'settings' && (
+                <div className="px-4">
+                  <Settings
+                    settings={settings}
+                    categories={categories}
+                    initialSection={settingsSection}
+                    isDesktopScreen={false}
+                    selectedMonth={selectedMonth}
+                    availableMonths={availableMonths}
+                    onLogout={handleLogout}
+                    onOpenTour={() => setIsOnboardingTourOpen(true)}
+                    onOpenReleaseNotes={openReleaseNotesModal}
+                    onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
+                    onOpenSmsParser={() => setIsSmsParserOpen(true)}
+                    onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
+                    onSectionChange={(sec) => handleNavigate({ tab: 'settings', section: sec }, true)}
+                    settingsSearch={settingsSearch}
+                    setSettingsSearch={setSettingsSearch}
+                    onUpdateSettings={async (data) => {
+                      const updated = await api.updateSettings(data);
+                      setSettings(prev => ({ ...prev, ...updated }));
+                      if (data.user_name) {
+                        setUser(prev => prev ? ({ ...prev, name: data.user_name, displayName: data.user_name }) : prev);
+                      }
+                      showToast('Settings saved successfully', 'success');
+                    }}
+                    onUpdateBudget={async (month, budget) => {
+                      await api.updateBudget(month, budget);
+                      loadMonthData(selectedMonth);
+                      showToast(`Monthly budget set to ${formatCurrency(budget)}`, 'success');
+                    }}
+                    onAddCategory={async (cat) => {
+                      await api.createCategory(cat);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast(`Category "${cat.name}" added successfully`, 'success');
+                    }}
+                    onUpdateCategory={async (id, data) => {
+                      await api.updateCategory(id, data);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast(`Category updated successfully`, 'success');
+                    }}
+                    onArchiveCategory={async (id) => {
+                      await api.archiveCategory(id);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast('Category archived', 'info');
+                    }}
+                    onRestoreCategory={async (id) => {
+                      await api.restoreCategory(id);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast('Category restored', 'success');
+                    }}
+                    onReassignCategory={async (oldCatName, newCatName, categoryIdToDelete) => {
+                      const reassigned = await api.reassignCategoryTransactions(oldCatName, newCatName);
+                      if (categoryIdToDelete) {
+                        await api.deleteCategory(categoryIdToDelete);
+                      }
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      handleRefreshAll();
+                      showToast(`Reassigned ${reassigned} transactions to "${newCatName}" and removed category`, 'success');
+                    }}
+                    onDeleteCategory={async (id) => {
+                      await api.deleteCategory(id);
+                      const updatedCats = await api.getCategories();
+                      setCategories(updatedCats);
+                      showToast('Category deleted', 'info');
+                    }}
+                    onImportFile={api.importExcelOrCsv}
+                    onRestoreBackup={api.restoreBackup}
+                    onRefreshAll={handleRefreshAll}
+                    onOpenImport={() => setIsImportModalOpen(true)}
+                    onOpenImportHistory={() => setIsImportHistoryOpen(true)}
+                    onOpenNotifications={() => setIsNotificationsOpen(true)}
+                    hasUnreadNotifs={hasUnreadNotifs}
+                    formatCurrency={formatCurrency}
+                    selectedMonth={selectedMonth}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'not_found' && (
+                <div className="px-3">
+                  <NotFoundRoute
+                    rawPath={currentRoute?.rawPath}
+                    onGoHome={() => handleNavigate({ tab: 'home' })}
+                  />
+                </div>
+              )}
             </div>
           </main>
 
-          {/* Android Mobile Bottom Navigation Bar with Center FAB */}
+          {/* Android Mobile Bottom Navigation Bar with Center FAB & Ask AI */}
           <Navbar
-            activeTab={activeTab === 'not_found' ? 'home' : activeTab}
+            activeTab={activeTab === 'not_found' ? 'home' : (activeTab === 'settings' && settingsSection === 'app-settings' ? 'app-settings' : activeTab)}
             onTabChange={(tab) => {
-              setTabSlideDir(null);
+              const curIdx = MOBILE_TAB_ORDER.indexOf(activeTab);
+              const nextIdx = MOBILE_TAB_ORDER.indexOf(tab);
+              if (curIdx !== -1 && nextIdx !== -1 && curIdx !== nextIdx) {
+                setTabSlideDir(nextIdx > curIdx ? 'left' : 'right');
+              } else {
+                setTabSlideDir(null);
+              }
               setSettingsSearch('');
               handleNavigate({ tab, section: tab === 'settings' ? 'account' : null });
             }}
             onOpenAddExpense={() => openAddModal(null)}
+            onOpenAskAi={() => setIsWhatsAppChatOpen(true)}
+            isAiOpen={isWhatsAppChatOpen}
+            introReady={!showWelcomeOverlay}
           />
         </div>
       )}
@@ -1204,15 +1429,19 @@ function MainApp() {
         onClose={() => {
           setIsAddModalOpen(false);
           setEditingTransaction(null);
+          setPrefillAddDate(null);
+          setAddExpensePrefill(null);
         }}
         onSave={handleSaveTransaction}
         categories={categories}
         editingTransaction={editingTransaction}
-        initialDate={dashboardData?.today_date || new Date().toISOString().slice(0, 10)}
+        initialDate={prefillAddDate || dashboardData?.today_date || new Date().toISOString().slice(0, 10)}
+        initialPrefill={addExpensePrefill}
         onSaveAnotherSuccess={() => showToast('Expense saved! Ready for next.', 'success')}
         currency={settings?.currency || '₹'}
       />
 
+      {/* Expanded Money-Card Popup (opened over blurred backdrop from Remaining Budget card) */}
       <BudgetModal
         isOpen={isBudgetModalOpen}
         onClose={() => setIsBudgetModalOpen(false)}
@@ -1222,29 +1451,90 @@ function MainApp() {
         formatCurrency={formatCurrency}
       />
 
-      <SpeedChipsModal
-        isOpen={isSpeedChipsOpen}
-        onClose={() => setIsSpeedChipsOpen(false)}
-        categories={categories}
-        formatCurrency={formatCurrency}
-      />
-
-      <SmsParserModal
-        isOpen={isSmsParserOpen}
-        onClose={() => setIsSmsParserOpen(false)}
-        onSaveTransaction={handleSaveTransaction}
-        categories={categories}
-        formatCurrency={formatCurrency}
-      />
+      <Suspense fallback={null}>
+        <SpeedChipsModal
+          isOpen={isSpeedChipsOpen}
+          onClose={() => setIsSpeedChipsOpen(false)}
+          categories={categories}
+          formatCurrency={formatCurrency}
+        />
 
       {/* Global Notifications Modal */}
       <NotificationsModal
         isOpen={isNotificationsOpen}
         onClose={() => setIsNotificationsOpen(false)}
-        dashboardData={dashboardData}
-        formatCurrency={formatCurrency}
         onClearUnread={() => setHasUnreadNotifs(false)}
-        onOpenReleaseNotes={openReleaseNotesModal}
+        onNavigate={handleNotificationRoute}
+      />
+
+      {/* Instant feedback while native OCR processes shared screenshot */}
+      {isProcessingShare && shareQueue.length === 0 && (
+        <div className="fixed inset-0 z-[10050] flex items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+          <div className="px-5 py-3.5 rounded-2xl bg-white dark:bg-[#111B2E] shadow-xl flex items-center gap-3 border border-slate-200 dark:border-white/10">
+            <RefreshCw size={18} className="animate-spin text-[#1D72B8]" />
+            <span className="text-xs font-bold text-slate-800 dark:text-white">Reading shared payment...</span>
+          </div>
+        </div>
+      )}
+
+      {/* Share to Expense Review Modal */}
+      <ShareToExpenseModal
+        isOpen={shareQueue.length > 0}
+        sharePayload={shareQueue[0] || null}
+        queueLength={shareQueue.length}
+        categories={categories}
+        existingTransactions={shareQueue.length > 0 ? api.getLocalTransactions() : []}
+        currency={settings.currency || '₹'}
+        onCancel={() => {
+          if (shareQueue[0]) {
+            shareBridgeService.completeCurrentShare(shareQueue[0].shareId);
+          }
+        }}
+        onSave={async (txData) => {
+          await handleSaveTransaction(txData);
+          if (shareQueue[0]) {
+            await shareBridgeService.completeCurrentShare(shareQueue[0].shareId);
+          }
+        }}
+      />
+
+      {/* Daily Check-in, Weekly Recap, Activity Calendar & Savings Goals */}
+      <DailyCheckinModal
+        isOpen={isDailyCheckinOpen}
+        onClose={() => setIsDailyCheckinOpen(false)}
+        dateStr={checkinDate || new Date().toISOString().slice(0, 10)}
+        transactions={api.getLocalTransactions()}
+        formatCurrency={formatCurrency}
+        onAddExpenseForDate={(d) => {
+          setEditingTransaction(null);
+          setPrefillAddDate(d);
+          setIsAddModalOpen(true);
+        }}
+      />
+
+      <WeeklyRecapModal
+        isOpen={isWeeklyRecapOpen}
+        onClose={() => setIsWeeklyRecapOpen(false)}
+        transactions={api.getLocalTransactions()}
+        formatCurrency={formatCurrency}
+      />
+
+      <ExpenseCalendarModal
+        isOpen={isCalendarOpen}
+        onClose={() => setIsCalendarOpen(false)}
+        initialMonth={selectedMonth}
+        transactions={api.getLocalTransactions()}
+        formatCurrency={formatCurrency}
+        onSelectDate={(d) => {
+          setCheckinDate(d);
+          setIsDailyCheckinOpen(true);
+        }}
+      />
+
+      <SavingsGoalsModal
+        isOpen={isSavingsGoalsOpen}
+        onClose={() => setIsSavingsGoalsOpen(false)}
+        formatCurrency={formatCurrency}
       />
 
       {/* Release Notes Modal (v1.1.0) */}
@@ -1260,12 +1550,14 @@ function MainApp() {
           setIsOnboardingTourOpen(false);
           const tourKey = 'et_tour_completed_' + (user?.uid || user?.email || 'guest');
           localStorage.setItem(tourKey, 'true');
+          api.updateSettings({ onboarding_completed: 'true' }).catch(() => {});
         }}
         onSaveBudget={async (numericBudget) => {
           await api.updateBudget(selectedMonth, numericBudget);
           setSettings(prev => ({ ...prev, monthly_budget: String(numericBudget) }));
           const tourKey = 'et_tour_completed_' + (user?.uid || user?.email || 'guest');
           localStorage.setItem(tourKey, 'true');
+          api.updateSettings({ onboarding_completed: 'true' }).catch(() => {});
           loadMonthData(selectedMonth);
           showToast(`Monthly budget set to ${formatCurrency(numericBudget)}!`, 'success');
         }}
@@ -1313,6 +1605,82 @@ function MainApp() {
           }}
         />
       )}
+
+      {/* Feature 1: SMS & UPI Smart Parser Modal */}
+      <SmsParserModal
+        isOpen={isSmsParserOpen}
+        onClose={() => setIsSmsParserOpen(false)}
+        onSaveExpense={handleSaveTransaction}
+        formatCurrency={formatCurrency}
+        categories={categories}
+      />
+
+      {/* Feature 7: Smart Receipt Scanner & OCR Modal */}
+      <ReceiptScannerModal
+        isOpen={isReceiptScannerOpen}
+        onClose={() => setIsReceiptScannerOpen(false)}
+        formatCurrency={formatCurrency}
+        categories={categories}
+        onRefreshAll={handleRefreshAll}
+      />
+
+      {/* Feature 4: Recurring Subscriptions & Bills Modal */}
+      <RecurringSubscriptionsModal
+        isOpen={isRecurringModalOpen}
+        onClose={() => setIsRecurringModalOpen(false)}
+        formatCurrency={formatCurrency}
+        categories={categories}
+        onRefreshAll={handleRefreshAll}
+      />
+
+      {/* QA-Only: PocketNook AI Assistant Chatbox */}
+      <WhatsAppChatboxModal
+        isOpen={isWhatsAppChatOpen}
+        onClose={() => setIsWhatsAppChatOpen(false)}
+        onSaveExpense={handleSaveTransaction}
+        onDeleteExpense={handleDeleteTransaction}
+        onSetBudget={async (numericBudget) => {
+          await api.updateBudget(selectedMonth, numericBudget);
+          setSettings(prev => ({ ...prev, monthly_budget: String(numericBudget) }));
+          loadMonthData(selectedMonth);
+          showToast(`Monthly budget set to ${formatCurrency(numericBudget)}!`, 'success');
+        }}
+        dashboardData={dashboardData}
+        recentTransactions={dashboardData?.recent_transactions || []}
+        formatCurrency={formatCurrency}
+        categories={categories}
+        userId={user?.uid || user?.email || 'guest'}
+        userName={settings?.user_name || user?.name || ''}
+      />
+      </Suspense>
+
+      {/* Dedicated Speed Chip Zap Animation (distinct from full Add Expense celebration) */}
+      {speedChipFlash && (
+        <div
+          key={speedChipFlash.id}
+          data-testid="speed-chip-flash"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] pointer-events-none px-4"
+        >
+          <div className="animate-add-another-pill flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0B1220] via-[#13284A] to-[#1D72B8] text-white border border-sky-300/40 shadow-[0_14px_34px_-6px_rgba(29,114,184,0.55)]">
+            <span className="w-6 h-6 rounded-full bg-amber-400 text-[#0B1220] font-black text-xs flex items-center justify-center animate-spin-once">
+              ⚡
+            </span>
+            <span className="text-xs font-extrabold whitespace-nowrap">
+              {formatCurrency(speedChipFlash.amount)} · {speedChipFlash.label}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Senior-grade Celebration Overlay when adding a new expense */}
+      <ExpenseAddedCelebration
+        celebration={expenseCelebration}
+        formatCurrency={formatCurrency}
+        onDismiss={() => {
+          if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
+          setExpenseCelebration(null);
+        }}
+      />
     </div>
   );
 }

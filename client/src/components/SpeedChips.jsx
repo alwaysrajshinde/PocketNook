@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext';
 
 const DEFAULT_SPEED_CHIPS = [
   { id: 'sc_chai', label: 'Chai', icon: '☕', amount: 20, category: 'Food & Dining', paymentMode: 'UPI' },
-  { id: 'sc_lunch', label: 'Lunch', icon: '🍛', amount: 120, category: 'Food & Dining', paymentMode: 'UPI' },
+  { id: 'sc_lunch', label: 'Lunch', icon: '🍱', amount: 120, category: 'Food & Dining', paymentMode: 'UPI' },
   { id: 'sc_auto', label: 'Auto', icon: '🛺', amount: 50, category: 'Transportation', paymentMode: 'Cash' },
   { id: 'sc_milk', label: 'Milk', icon: '🥛', amount: 35, category: 'Groceries', paymentMode: 'UPI' },
   { id: 'sc_petrol', label: 'Petrol', icon: '⛽', amount: 200, category: 'Transportation', paymentMode: 'UPI' },
@@ -34,7 +34,6 @@ export default function SpeedChips({
   const [justLoggedId, setJustLoggedId] = useState(null);
   const [isAddingChip, setIsAddingChip] = useState(false);
 
-  // New Chip Form state
   const [newLabel, setNewLabel] = useState('');
   const [newAmount, setNewAmount] = useState('');
   const [newEmoji, setNewEmoji] = useState('⚡');
@@ -95,7 +94,7 @@ export default function SpeedChips({
     setNewLabel('');
     setNewAmount('');
     setIsAddingChip(false);
-    showToast(`Added speed chip for ${newChip.label}!`, 'success');
+    showToast(`Added speed chip for ${newChip.label}`, 'success');
   };
 
   const handleDeleteChip = (chipId, e) => {
@@ -104,18 +103,17 @@ export default function SpeedChips({
   };
 
   return (
-    <div className="w-full bg-white dark:bg-[#16132A] rounded-2xl p-3 sm:p-3.5 border border-slate-100 dark:border-white/10 shadow-xs space-y-2">
-      {/* Header bar */}
+    <div className="w-full bg-white dark:bg-[#111B2E] rounded-2xl p-3.5 border border-slate-200/80 dark:border-white/10 shadow-xs space-y-2.5">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <div className="w-5 h-5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-            <Zap size={12} strokeWidth={2.5} />
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <Zap size={13} strokeWidth={2.2} />
           </div>
-          <span className="text-xs font-bold text-slate-800 dark:text-white tracking-tight">
+          <span className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">
             Speed Chips
           </span>
-          <span className="text-[10px] font-semibold text-slate-400">
-            • 1-Tap Daily Expenses
+          <span className="text-[11px] font-medium text-slate-400">
+            · 1-Tap Log
           </span>
         </div>
 
@@ -123,51 +121,50 @@ export default function SpeedChips({
           type="button"
           onClick={() => setIsAddingChip(!isAddingChip)}
           data-testid="toggle-add-speed-chip"
-          className="text-[11px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 cursor-pointer"
+          className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
         >
           <Plus size={12} />
           <span>{isAddingChip ? 'Cancel' : 'New Chip'}</span>
         </button>
       </div>
 
-      {/* Add New Chip Inline Form */}
       {isAddingChip && (
-        <form onSubmit={handleSaveNewChip} className="p-2.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/30 grid grid-cols-2 sm:grid-cols-4 gap-2 animate-fade-in text-xs">
+        <form onSubmit={handleSaveNewChip} className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 animate-fade-in text-xs">
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Emoji</label>
+            <label className="text-[10px] font-semibold text-slate-500 uppercase block mb-1">Icon</label>
             <input
               type="text"
               value={newEmoji}
               maxLength={2}
               onChange={(e) => setNewEmoji(e.target.value)}
-              className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-black/30 text-center font-bold"
+              className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1220] text-center font-semibold"
             />
           </div>
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Title</label>
+            <label className="text-[10px] font-semibold text-slate-500 uppercase block mb-1">Title</label>
             <input
               type="text"
               placeholder="e.g. Metro"
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
-              className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-black/30"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1220]"
             />
           </div>
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Amount (₹)</label>
+            <label className="text-[10px] font-semibold text-slate-500 uppercase block mb-1">Amount (₹)</label>
             <input
               type="number"
               placeholder="40"
               value={newAmount}
               onChange={(e) => setNewAmount(e.target.value)}
-              className="w-full px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-black/30 font-bold"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1220] font-semibold"
             />
           </div>
           <div className="flex items-end">
             <button
               type="submit"
               data-testid="save-speed-chip-btn"
-              className="w-full py-1.5 rounded-lg bg-[#6C47FF] hover:bg-[#5835E5] text-white font-bold text-xs shadow-xs cursor-pointer"
+              className="w-full py-1.5 rounded-lg bg-[#132242] hover:bg-[#1E3A8A] dark:bg-blue-600 text-white font-semibold text-xs cursor-pointer"
             >
               Add Chip
             </button>
@@ -175,9 +172,8 @@ export default function SpeedChips({
         </form>
       )}
 
-      {/* Horizontal Scrollable Chips Row */}
       <div
-        className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none"
+        className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none"
         data-testid="speed-chips-strip"
       >
         {chips.map((chip) => {
@@ -185,39 +181,35 @@ export default function SpeedChips({
           const isSuccess = justLoggedId === chip.id;
 
           return (
-            <div
-              key={chip.id}
-              className="relative group flex-shrink-0 pt-1 pr-1"
-            >
+            <div key={chip.id} className="relative group flex-shrink-0 pt-1 pr-1">
               <button
                 type="button"
                 disabled={Boolean(loggingId)}
                 onClick={() => handleChipClick(chip)}
                 data-testid={`speed-chip-${chip.id}`}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer select-none active:scale-95 ${
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer select-none active:scale-95 ${
                   isSuccess
-                    ? 'bg-emerald-500 text-white border-emerald-600 shadow-md scale-102'
-                    : 'bg-slate-50 hover:bg-purple-50/80 dark:bg-white/5 dark:hover:bg-purple-950/30 border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-100 hover:border-purple-300 dark:hover:border-purple-500/40'
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-slate-50/90 hover:bg-blue-50/70 dark:bg-white/5 dark:hover:bg-blue-950/30 border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-100 hover:border-blue-300'
                 }`}
               >
-                <span className="text-sm">{chip.icon}</span>
+                <span className="text-sm leading-none">{chip.icon}</span>
                 <span>{chip.label}</span>
-                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
                   isSuccess
                     ? 'bg-white/20 text-white'
-                    : 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300'
+                    : 'bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300'
                 }`}>
                   {isLogging ? '...' : isSuccess ? '✓' : formatCurrency(chip.amount)}
                 </span>
               </button>
 
-              {/* Delete button on custom/secondary chips */}
               {chip.id.startsWith('sc_') && !['sc_chai', 'sc_lunch', 'sc_auto'].includes(chip.id) && (
                 <button
                   type="button"
                   onClick={(e) => handleDeleteChip(chip.id, e)}
                   title="Remove chip"
-                  className="absolute top-0 right-0 w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-700 hover:bg-rose-500 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute top-0 right-0 w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 hover:bg-rose-500 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                 >
                   <X size={10} />
                 </button>

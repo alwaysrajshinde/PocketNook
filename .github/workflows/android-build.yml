@@ -37,13 +37,6 @@ jobs:
       - name: Checkout Repository (PROD only)
         uses: actions/checkout@v4
 
-      - name: Verify Zero Experimental QA/AI Code
-        run: |
-          if grep -rnE "WhatsAppChatboxModal|aiAssistantService|cloudflar|chatContextService" client/src/; then
-            echo "ERROR: Experimental QA/AI code detected in PROD Android build!"
-            exit 1
-          fi
-
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:

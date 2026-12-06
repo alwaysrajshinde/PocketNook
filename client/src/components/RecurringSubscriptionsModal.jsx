@@ -12,8 +12,11 @@ import {
   calculateMonthlyBurnRate,
   getUpcomingRenewals,
   recordBillPaymentAsExpense,
-  calculateNextDueDate
+  calculateNextDueDate,
+  detectRecurringPatterns,
+  dismissRecurringPattern
 } from '../services/recurringExpensesService';
+import { getLocalTransactions } from '../services/api';
 import { useToast } from '../context/ToastContext';
 
 export default function RecurringSubscriptionsModal({
@@ -25,6 +28,7 @@ export default function RecurringSubscriptionsModal({
 }) {
   const { showToast } = useToast();
   const [subscriptions, setSubscriptions] = useState([]);
+  const [detectedPatterns, setDetectedPatterns] = useState([]);
   const [activeTab, setActiveTab] = useState('list'); // 'list' | 'upcoming' | 'add'
   const [editingSub, setEditingSub] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -150,74 +154,81 @@ export default function RecurringSubscriptionsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
       data-testid="recurring-subscriptions-modal"
     >
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl border border-slate-200/80 dark:border-blue-500/20 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
+      <div className="fixed inset-0" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-2xl soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl border border-white/40 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
         
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-slate-100 dark:border-blue-500/10 flex items-center justify-between bg-gradient-to-r from-blue-500/5 via-transparent to-pink-500/5">
+        <div className="px-5 py-4 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1D72B8] to-[#60A5FA] flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-              <CalendarClock size={20} />
+            <div className="w-9 h-9 rounded-full bg-[#1D72B8]/15 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
+              <CalendarClock size={18} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                   Recurring Subscriptions &amp; Bills
                 </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                  ₹0 Server Cost
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                  On-Device
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Client-side foreground tracking &amp; advance renewal alerts
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Track fixed monthly bills &amp; advance renewal alerts
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/80 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             aria-label="Close Modal"
           >
-            <X size={20} />
+            <X size={16} />
           </button>
         </div>
 
-        {/* Burn Rate Summary Banner */}
-        <div className="px-6 py-3.5 bg-slate-50/70 dark:bg-[#1A1633] border-b border-slate-100 dark:border-blue-500/10 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center sm:text-left">
-          <div className="p-2 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
-            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Monthly Burn Rate</div>
-            <div
-              className="text-base sm:text-lg font-black text-[#1D72B8] dark:text-[#93C5FD]"
-              data-testid="monthly-burn-rate-amount"
-            >
-              {formatCurrency(burnRate.monthlyTotal)}
+        {/* Burn Rate Hero Summary Card */}
+        <div className="px-5 pt-3 pb-2">
+          <div className="dark-matte-card rounded-2xl p-4 text-white shadow-lg">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div>
+                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Monthly Burn Rate</div>
+                <div
+                  className="text-2xl font-black text-white mt-0.5"
+                  data-testid="monthly-burn-rate-amount"
+                >
+                  {formatCurrency(burnRate.monthlyTotal)}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Annualized</div>
+                <div className="text-base font-bold text-[#93C5FD] mt-0.5">
+                  {formatCurrency(burnRate.yearlyTotal)}
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
-            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Annual Total</div>
-            <div className="text-base sm:text-lg font-bold text-slate-700 dark:text-slate-200">
-              {formatCurrency(burnRate.yearlyTotal)}
-            </div>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
-            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Active Subs</div>
-            <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              {burnRate.activeCount} <span className="text-xs text-slate-400 font-normal">({burnRate.pausedCount} paused)</span>
-            </div>
-          </div>
-          <div className="p-2 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-100 dark:border-white/5">
-            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Renewals Due &lt;7d</div>
-            <div className="text-base sm:text-lg font-bold text-amber-500 flex items-center gap-1 justify-center sm:justify-start">
-              <Bell size={14} />
-              <span>{upcomingRenewals.length}</span>
+            <div className="grid grid-cols-2 gap-2 pt-2.5 text-xs">
+              <div className="flex items-center justify-between bg-white/5 rounded-xl px-3 py-1.5">
+                <span className="text-slate-400 font-medium">Active Bills</span>
+                <span className="font-bold text-white">
+                  {burnRate.activeCount} <span className="text-[10px] text-slate-400 font-normal">({burnRate.pausedCount} paused)</span>
+                </span>
+              </div>
+              <div className="flex items-center justify-between bg-white/5 rounded-xl px-3 py-1.5">
+                <span className="text-slate-400 font-medium">Due &lt; 7d</span>
+                <span className="font-bold text-amber-400 flex items-center gap-1">
+                  <Bell size={12} />
+                  <span>{upcomingRenewals.length}</span>
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Tab Controls */}
-        <div className="px-6 pt-3 flex items-center justify-between border-b border-slate-100 dark:border-white/5">
+        <div className="px-5 pt-2 flex items-center justify-between border-b border-slate-200/60 dark:border-white/10 bg-white/40 dark:bg-white/[0.02]">
           <div className="flex gap-2">
             <button
               type="button"
@@ -259,6 +270,63 @@ export default function RecurringSubscriptionsModal({
 
         {/* Body Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-3">
+          {activeTab === 'list' && (() => {
+            const suggestions = detectRecurringPatterns(getLocalTransactions(), subscriptions)
+              .filter((p) => !detectedPatterns.includes(p.patternKey));
+            if (suggestions.length === 0) return null;
+            return (
+              <div className="p-3.5 rounded-2xl bg-[#1D72B8]/5 dark:bg-blue-900/20 border border-[#1D72B8]/25 space-y-2" data-testid="detected-recurring-banner">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#1D72B8] dark:text-[#93C5FD]">
+                  <Sparkles size={14} />
+                  <span>Detected Recurring Patterns ({suggestions.length})</span>
+                </div>
+                <div className="space-y-2">
+                  {suggestions.map((sug) => (
+                    <div key={sug.patternKey} className="p-2.5 rounded-xl bg-white dark:bg-[#111B2E] border border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{sug.name}</div>
+                        <div className="text-[10px] text-slate-500 capitalize">
+                          {formatCurrency(sug.amount)} · {sug.frequency} · {sug.occurrences} entries found
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = saveRecurringSubscription({
+                              name: sug.name,
+                              amount: sug.amount,
+                              category: sug.category,
+                              frequency: sug.frequency,
+                              billingDay: sug.billingDay,
+                              paymentMethod: sug.paymentMethod,
+                              status: 'active',
+                              reminderDays: 5
+                            });
+                            setSubscriptions(updated);
+                            showToast(`Added ${sug.name} as recurring template`, 'success');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#1D72B8] text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            dismissRecurringPattern(sug.patternKey);
+                            setDetectedPatterns((prev) => [...prev, sug.patternKey]);
+                          }}
+                          className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           {activeTab === 'add' ? (
             /* Add / Edit Subscription Form */
             <form onSubmit={handleSaveForm} className="space-y-4 max-w-lg mx-auto">

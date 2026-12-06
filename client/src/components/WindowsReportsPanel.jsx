@@ -62,7 +62,7 @@ export default function WindowsReportsPanel({
   });
 
   return (
-    <div className="w-full xl:w-[360px] bg-white dark:bg-[#151226] border border-slate-100 dark:border-white/10 rounded-3xl p-5 shadow-sm space-y-4 transition-colors">
+    <div className="w-full xl:w-[360px] bg-white dark:bg-[#111B2E] border border-slate-100 dark:border-white/10 rounded-3xl p-5 shadow-sm space-y-4 transition-colors">
       {/* Header */}
       <div>
         <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
@@ -76,7 +76,7 @@ export default function WindowsReportsPanel({
           onClick={() => setSubTab('overview')}
           className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition-all ${
             subTab === 'overview'
-              ? 'bg-[#6C47FF] text-white shadow-xs'
+              ? 'bg-[#1D72B8] text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
           }`}
         >
@@ -86,7 +86,7 @@ export default function WindowsReportsPanel({
           onClick={() => setSubTab('category')}
           className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition-all ${
             subTab === 'category'
-              ? 'bg-[#6C47FF] text-white shadow-xs'
+              ? 'bg-[#1D72B8] text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
           }`}
         >
@@ -96,7 +96,7 @@ export default function WindowsReportsPanel({
           onClick={() => setSubTab('payment')}
           className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition-all ${
             subTab === 'payment'
-              ? 'bg-[#6C47FF] text-white shadow-xs'
+              ? 'bg-[#1D72B8] text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
           }`}
         >
@@ -115,7 +115,7 @@ export default function WindowsReportsPanel({
         </button>
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-full text-xs font-bold text-slate-800 dark:text-slate-200">
-          <Calendar size={13} className="text-[#6C47FF] dark:text-[#A78BFA]" />
+          <Calendar size={13} className="text-[#1D72B8] dark:text-[#60A5FA]" />
           <span>{formatMonthName(selectedMonth)}</span>
         </div>
 
@@ -169,7 +169,7 @@ export default function WindowsReportsPanel({
                       cy={center}
                       r={radius}
                       fill="transparent"
-                      stroke={slice.color || '#6C47FF'}
+                      stroke={slice.color || '#1D72B8'}
                       strokeWidth={strokeWidth}
                       strokeDasharray={slice.strokeDasharray}
                       strokeDashoffset={slice.strokeDashoffset}
@@ -194,7 +194,7 @@ export default function WindowsReportsPanel({
                     <div className="flex items-center gap-1.5 truncate">
                       <span
                         className="w-2 h-2 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: item.color || '#6C47FF' }}
+                        style={{ backgroundColor: item.color || '#1D72B8' }}
                       />
                       <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
                         {item.name}
@@ -242,7 +242,7 @@ export default function WindowsReportsPanel({
                     >
                       <div className="h-4 flex items-center justify-center">
                         {isCurrent && (
-                          <span className="text-[9px] font-black bg-[#6C47FF] dark:bg-[#8B5CF6] text-white px-1 py-0.2 rounded shadow-xs whitespace-nowrap">
+                          <span className="text-[9px] font-black bg-[#1D72B8] dark:bg-[#3B82F6] text-white px-1 py-0.2 rounded shadow-xs whitespace-nowrap">
                             {formatCurrency(m.total)}
                           </span>
                         )}
@@ -253,15 +253,15 @@ export default function WindowsReportsPanel({
                         <div
                           className={`w-full rounded-t-md transition-all duration-500 ${
                             isCurrent
-                              ? 'bg-gradient-to-t from-[#5B27DC] to-[#7B42F6] dark:from-[#7C3AED] dark:to-[#A78BFA] shadow-xs'
-                              : 'bg-purple-100 dark:bg-white/10 hover:bg-purple-200 dark:hover:bg-white/20'
+                              ? 'bg-gradient-to-t from-[#0B1220] to-[#1D72B8] dark:from-[#1D72B8] dark:to-[#60A5FA] shadow-xs'
+                              : 'bg-blue-100 dark:bg-white/10 hover:bg-blue-200 dark:hover:bg-white/20'
                           }`}
                           style={{ height: `${heightPercent}%` }}
                         />
                       </div>
 
                       <span className={`text-[10px] ${
-                        isCurrent ? 'font-bold text-[#6C47FF] dark:text-[#A78BFA]' : 'text-slate-400'
+                        isCurrent ? 'font-bold text-[#1D72B8] dark:text-[#60A5FA]' : 'text-slate-400'
                       }`}>
                         {m.label}
                       </span>
@@ -289,7 +289,7 @@ export default function WindowsReportsPanel({
               </div>
               <div className="w-full bg-slate-200 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#6C47FF] dark:bg-[#8B5CF6]"
+                  className="h-full rounded-full bg-[#1D72B8] dark:bg-[#3B82F6]"
                   style={{ width: `${Math.min(cat.percentage, 100)}%` }}
                 />
               </div>
@@ -305,7 +305,7 @@ export default function WindowsReportsPanel({
             <div key={pm.mode} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{pm.mode}</span>
-                <span className="text-xs font-bold text-[#6C47FF] dark:text-[#A78BFA]">{pm.percentage}%</span>
+                <span className="text-xs font-bold text-[#1D72B8] dark:text-[#60A5FA]">{pm.percentage}%</span>
               </div>
               <div className="text-lg font-black text-slate-900 dark:text-white">
                 {formatCurrency(pm.amount)}

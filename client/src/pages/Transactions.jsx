@@ -588,7 +588,7 @@ export default function Transactions({
                               {tx.description || tx.category}
                             </span>
                             {isRefund && (
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 ${
+                              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 ${
                                 isIncome
                                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
                                   : 'bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300'
