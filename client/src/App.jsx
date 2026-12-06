@@ -884,7 +884,7 @@ function MainApp() {
           <SyncProgressIndicator syncState={syncState} isDesktop={true} />
 
           {/* Unverified Email Warning Banner (Desktop) */}
-          {user && !isEmailVerified && !dismissedEmailBanner && (
+          {user?.is_new_user && !isEmailVerified && !dismissedEmailBanner && (
             <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-4 transition-colors">
               <div className="flex items-center gap-2 flex-1 min-w-0">
                 <ShieldCheck size={16} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
@@ -1149,7 +1149,7 @@ function MainApp() {
           <SyncProgressIndicator syncState={syncState} isDesktop={false} />
 
           {/* Unverified Email Warning Banner (Mobile) */}
-          {user && !isEmailVerified && !dismissedEmailBanner && (
+          {user?.is_new_user && !isEmailVerified && !dismissedEmailBanner && (
             <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2 transition-colors">
               <div className="flex-1 min-w-0 pr-1">
                 <span className="font-semibold block truncate">Please verify your email ({user.email})</span>
