@@ -189,6 +189,7 @@ export function AuthProvider({ children }) {
           email: cleanEmail,
           name: fbUser.displayName || (isRaj ? 'Raj Shinde' : cleanEmail.split('@')[0]),
           picture: fbUser.photoURL || '',
+          emailVerified: Boolean(fbUser.emailVerified),
           expires_at: Date.now() + 30 * 24 * 60 * 60 * 1000
         };
         setUser(sessionData);
