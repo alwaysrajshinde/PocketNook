@@ -651,7 +651,7 @@ export default function Reports({
                           }`}
                         >
                           <span className="text-[10px] font-bold block">{m.label}</span>
-                          <span className={`text-[9px] tabular-nums block truncate ${m.is_current ? 'text-blue-100' : 'text-slate-400'}`}>
+                          <span className={`text-[10px] tabular-nums block truncate ${m.is_current ? 'text-blue-100' : 'text-slate-400'}`}>
                             {m.total > 0 ? formatCurrency(m.total) : '—'}
                           </span>
                         </button>

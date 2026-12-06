@@ -34,7 +34,7 @@ export function ToastProvider({ children }) {
         return <AlertTriangle size={15} className="text-amber-500 flex-shrink-0" />;
       case 'info':
       default:
-        return <Info size={15} className="text-[#6C47FF] dark:text-[#A78BFA] flex-shrink-0" />;
+        return <Info size={15} className="text-[#2563EB] dark:text-[#60A5FA] flex-shrink-0" />;
     }
   };
 
@@ -48,7 +48,7 @@ export function ToastProvider({ children }) {
         return 'border-amber-500/30 bg-amber-950/90 text-amber-100 shadow-amber-900/20';
       case 'info':
       default:
-        return 'border-purple-500/30 bg-[#16132A]/95 text-white shadow-purple-950/30';
+        return 'border-blue-500/30 bg-[#111B2E]/95 text-white shadow-blue-950/30';
     }
   };
 
@@ -56,12 +56,12 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
 
-      {/* Sleek Floating Pill Toast: Centered, Compact, Zero Stacking */}
-      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none px-3 w-auto max-w-[92vw]">
+      {/* Sleek Floating Pill Toast: Top-Safe, Compact, Zero Stacking */}
+      <div className="fixed top-3 pt-safe left-1/2 -translate-x-1/2 z-[9999] pointer-events-none px-3 w-auto max-w-[92vw]">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto inline-flex items-center gap-2.5 px-4 py-2 rounded-full border shadow-2xl backdrop-blur-xl transition-all animate-slide-down ${getBorderColor(
+            className={`pointer-events-auto inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full border shadow-[0_14px_34px_-8px_rgba(11,18,32,0.55)] backdrop-blur-xl transition-all animate-slide-down ${getBorderColor(
               toast.type
             )}`}
           >
@@ -71,9 +71,10 @@ export function ToastProvider({ children }) {
             </span>
             <button
               onClick={() => removeToast(toast.id)}
-              className="p-0.5 rounded-full text-slate-400 hover:text-white transition-colors cursor-pointer ml-1"
+              aria-label="Dismiss notification"
+              className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer ml-0.5"
             >
-              <X size={13} />
+              <X size={12} />
             </button>
           </div>
         ))}

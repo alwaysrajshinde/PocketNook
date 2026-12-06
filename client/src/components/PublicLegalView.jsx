@@ -14,14 +14,14 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#f8f9fe] dark:bg-[#0d0b18] text-slate-800 dark:text-slate-200 transition-colors pb-safe">
+    <div className="min-h-screen bg-[#f8f9fe] dark:bg-[#0d0b18] text-slate-800 dark:text-slate-200 transition-colors">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#16132A]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-8 pt-safe-header pb-3.5 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#111B2E]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {onBack && (
             <button
               onClick={onBack}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#6C47FF] dark:hover:text-[#A78BFA] transition-colors px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5"
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#1D72B8] dark:hover:text-[#60A5FA] transition-colors px-3 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5"
             >
               <ArrowLeft size={16} />
               <span>Back to App</span>
@@ -46,7 +46,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             onClick={() => handleTabSwitch('privacy')}
             className={`px-3 py-1.5 rounded-lg transition-all ${
               activeTab === 'privacy'
-                ? 'bg-[#6C47FF] text-white shadow-sm'
+                ? 'bg-[#1D72B8] text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -56,7 +56,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             onClick={() => handleTabSwitch('terms')}
             className={`px-3 py-1.5 rounded-lg transition-all ${
               activeTab === 'terms'
-                ? 'bg-[#6C47FF] text-white shadow-sm'
+                ? 'bg-[#1D72B8] text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -71,10 +71,10 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
           /* ========================================================
              COMPREHENSIVE GOOGLE OAUTH COMPLIANT PRIVACY POLICY
              ======================================================== */
-          <article className="bg-white dark:bg-[#16132A] rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200/80 dark:border-white/10 space-y-8 leading-relaxed">
+          <article className="bg-white dark:bg-[#111B2E] rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200/80 dark:border-white/10 space-y-8 leading-relaxed">
             {/* Header */}
             <div className="border-b border-slate-100 dark:border-white/10 pb-6 space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] text-xs font-bold">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] text-xs font-bold">
                 <ShieldCheck size={14} />
                 <span>Data Privacy &amp; User Protection Charter</span>
               </div>
@@ -89,11 +89,11 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             {/* Section 1: Overview */}
             <section className="space-y-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Globe size={18} className="text-[#6C47FF]" />
+                <Globe size={18} className="text-[#1D72B8]" />
                 1. Overview &amp; Data Controller
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                <strong>PocketNook</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) is a personal finance management tool created and maintained by <strong>Raj Shinde</strong> (contact: <a href="mailto:raaajshinde@gmail.com" className="text-[#6C47FF] hover:underline font-semibold">raaajshinde@gmail.com</a>). This Privacy Policy explains how our web application collects, uses, protects, and discloses personal information when you access our service hosted at <a href="https://alwaysrajshinde.github.io/PocketNook/" className="text-[#6C47FF] hover:underline">https://alwaysrajshinde.github.io/PocketNook/</a>.
+                <strong>PocketNook</strong> (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) is a personal finance management tool created and maintained by <strong>Raj Shinde</strong> (contact: <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] hover:underline font-semibold">raaajshinde@gmail.com</a>). This Privacy Policy explains how our web application collects, uses, protects, and discloses personal information when you access our service hosted at <a href="https://alwaysrajshinde.github.io/PocketNook/" className="text-[#1D72B8] hover:underline">https://alwaysrajshinde.github.io/PocketNook/</a>.
               </p>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                 We believe that personal financial records belong strictly to the user. We adhere to privacy-by-design principles, collecting only the absolute minimum data required to deliver expense accounting and monthly budget calculations.
@@ -103,7 +103,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             {/* Section 2: Data We Collect */}
             <section className="space-y-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Lock size={18} className="text-[#6C47FF]" />
+                <Lock size={18} className="text-[#1D72B8]" />
                 2. Information We Collect
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
@@ -132,9 +132,9 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             </section>
 
             {/* Section 3: Google User Data Policy & Limited Use Disclosure */}
-            <section className="space-y-3 bg-purple-50/50 dark:bg-purple-950/20 p-5 rounded-2xl border border-purple-100 dark:border-purple-900/30">
+            <section className="space-y-3 bg-blue-50/50 dark:bg-blue-950/20 p-5 rounded-2xl border border-blue-100 dark:border-blue-900/30">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <ShieldCheck size={18} className="text-[#6C47FF]" />
+                <ShieldCheck size={18} className="text-[#1D72B8]" />
                 3. Google API Services &amp; Limited Use Disclosure
               </h3>
               <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
@@ -145,18 +145,18 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
                 <li><code>.../auth/userinfo.email</code>: To associate your transactions with your private account.</li>
                 <li><code>.../auth/userinfo.profile</code>: To personalize your dashboard display name and profile picture.</li>
               </ul>
-              <div className="mt-3 p-3.5 bg-white dark:bg-[#16132A] rounded-xl border border-purple-200 dark:border-purple-800/50 text-xs text-slate-800 dark:text-slate-200">
+              <div className="mt-3 p-3.5 bg-white dark:bg-[#111B2E] rounded-xl border border-blue-200 dark:border-blue-800/50 text-xs text-slate-800 dark:text-slate-200">
                 <strong>Google Limited Use Compliance Statement:</strong><br />
                 PocketNook&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{' '}
                 <a
                   href="https://developers.google.com/terms/api-services-user-data-policy"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-[#6C47FF] dark:text-[#A78BFA] underline font-semibold inline-flex items-center gap-0.5"
+                  className="text-[#1D72B8] dark:text-[#60A5FA] underline font-semibold inline-flex items-center gap-0.5"
                 >
                   Google API Services User Data Policy
                   <ExternalLink size={11} className="inline ml-0.5" />
-                </a>, including the Limited Use requirements. We do not use Google user data to train generalized AI/ML models.
+                </a>, including the Limited Use requirements for Google Sign-In profile scopes. Optional online AI chat uses the Gemini API free tier via an isolated proxy where Google may use submitted prompts to improve its products under Gemini free-tier terms; sensitive account/card/phone numbers are masked beforehand and Summary Sharing is OFF by default.
               </div>
             </section>
 
@@ -177,7 +177,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             {/* Section 5: Security & Encryption */}
             <section className="space-y-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Lock size={18} className="text-[#6C47FF]" />
+                <Lock size={18} className="text-[#1D72B8]" />
                 5. Storage, Security &amp; Encryption
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
@@ -209,7 +209,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
                       Right to Deletion (Forget Me)
                     </div>
                     <p className="text-xs text-slate-500">
-                      Delete your account and all associated transactions instantly from Settings, or email <a href="mailto:raaajshinde@gmail.com" className="text-[#6C47FF]">raaajshinde@gmail.com</a>. All records are purged within 48 hours.
+                      Delete your account and all associated transactions instantly from Settings, or email <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8]">raaajshinde@gmail.com</a>. All records are purged within 48 hours.
                     </p>
                   </div>
                 </div>
@@ -219,7 +219,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             {/* Section 7: Contact Info */}
             <section className="border-t border-slate-100 dark:border-white/10 pt-6 space-y-2">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Mail size={18} className="text-[#6C47FF]" />
+                <Mail size={18} className="text-[#1D72B8]" />
                 7. Contact Information
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
@@ -227,8 +227,8 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
               </p>
               <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1 pt-1 font-mono">
                 <p>Developer: Raj Shinde</p>
-                <p>Email: <a href="mailto:raaajshinde@gmail.com" className="text-[#6C47FF] hover:underline font-bold">raaajshinde@gmail.com</a></p>
-                <p>Application Website: <a href="https://alwaysrajshinde.github.io/PocketNook/" className="text-[#6C47FF] hover:underline">https://alwaysrajshinde.github.io/PocketNook/</a></p>
+                <p>Email: <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] hover:underline font-bold">raaajshinde@gmail.com</a></p>
+                <p>Application Website: <a href="https://alwaysrajshinde.github.io/PocketNook/" className="text-[#1D72B8] hover:underline">https://alwaysrajshinde.github.io/PocketNook/</a></p>
               </div>
             </section>
           </article>
@@ -236,7 +236,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
           /* ========================================================
              TERMS OF SERVICE
              ======================================================== */
-          <article className="bg-white dark:bg-[#16132A] rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200/80 dark:border-white/10 space-y-8 leading-relaxed">
+          <article className="bg-white dark:bg-[#111B2E] rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200/80 dark:border-white/10 space-y-8 leading-relaxed">
             <div className="border-b border-slate-100 dark:border-white/10 pb-6 space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-bold">
                 <FileText size={14} />
@@ -253,7 +253,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             <section className="space-y-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">1. Acceptance of Terms</h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                By accessing or using the <strong>PocketNook</strong> application hosted at <a href="https://alwaysrajshinde.github.io/PocketNook/" className="text-[#6C47FF] hover:underline">https://alwaysrajshinde.github.io/PocketNook/</a>, you agree to comply with and be bound by these Terms of Service. If you do not agree, you should not access or use this software.
+                By accessing or using the <strong>PocketNook</strong> application hosted at <a href="https://alwaysrajshinde.github.io/PocketNook/" className="text-[#1D72B8] hover:underline">https://alwaysrajshinde.github.io/PocketNook/</a>, you agree to comply with and be bound by these Terms of Service. If you do not agree, you should not access or use this software.
               </p>
             </section>
 
@@ -279,7 +279,7 @@ export default function PublicLegalView({ initialTab = 'privacy', onBack }) {
             </section>
 
             <section className="border-t border-slate-100 dark:border-white/10 pt-6 text-xs text-slate-500">
-              For support inquiries, contact Raj Shinde at <a href="mailto:raaajshinde@gmail.com" className="text-[#6C47FF] font-semibold">raaajshinde@gmail.com</a>.
+              For support inquiries, contact Raj Shinde at <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] font-semibold">raaajshinde@gmail.com</a>.
             </section>
           </article>
         )}

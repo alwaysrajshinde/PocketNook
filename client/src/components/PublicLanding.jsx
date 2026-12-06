@@ -1,4 +1,5 @@
 import React from 'react';
+import { IS_QA, APP_DISPLAY_NAME } from '../utils/appBrand';
 import { 
   Wallet, 
   ShieldCheck, 
@@ -28,19 +29,26 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-dvh bg-[var(--bg-app)] text-slate-800 dark:text-slate-100 flex flex-col transition-colors selection:bg-[#6C47FF] selection:text-white overflow-x-hidden pb-safe">
+    <div className="min-h-screen soft-blue-atmosphere dark:bg-[#0B1220] text-slate-800 dark:text-slate-100 flex flex-col transition-colors selection:bg-[#1D72B8] selection:text-white overflow-x-hidden">
       
       {/* 1. TOP NAVBAR */}
-      <header className="sticky top-0 z-50 bg-white/85 dark:bg-[#120F24]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-8 pt-safe-header pb-3.5 flex items-center justify-between">
+      <header className="sticky top-0 z-50 bg-white/80 dark:bg-[#0B1220]/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-[#5B27DC] via-[#6C47FF] to-[#A855F7] text-white flex items-center justify-center font-black text-base shadow-md shadow-purple-600/30">
+          <div className={`relative w-9 h-9 rounded-2xl text-white flex items-center justify-center font-black text-base shadow-sm ${IS_QA ? 'bg-[#1D72B8]' : 'bg-[#0B1220]'}`}>
             ₹
+            {IS_QA && (
+              <span className="absolute -bottom-1 -right-1 px-1 bg-slate-900 text-amber-300 border border-amber-300 text-[8px] font-black rounded">
+                QA
+              </span>
+            )}
           </div>
           <div>
             <span className="font-extrabold text-base text-slate-900 dark:text-white tracking-tight block">
-              PocketNook
+              {APP_DISPLAY_NAME}
             </span>
-            <span className="text-[10px] text-slate-400 font-medium">Smart Personal Finance</span>
+            <span className={`text-[10px] font-medium ${IS_QA ? 'text-[#1D72B8] dark:text-blue-400 font-bold' : 'text-slate-400'}`}>
+              {IS_QA ? 'QA Staging Build' : 'Smart Personal Finance'}
+            </span>
           </div>
         </div>
 
@@ -50,7 +58,7 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-600 dark:text-amber-300 transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-600 dark:text-amber-300 transition-colors cursor-pointer"
           >
             {isDark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
@@ -61,16 +69,16 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
       <main className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-16 flex flex-col items-center text-center space-y-8">
         
         {/* Quality Pill Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-50 dark:bg-purple-950/50 border border-purple-200/70 dark:border-purple-800/50 text-xs font-extrabold text-[#6C47FF] dark:text-[#C084FC] shadow-sm animate-fade-in">
-          <Sparkles size={14} className="text-[#6C47FF] dark:text-[#C084FC]" />
-          <span>Next-Gen Personal Finance • 100% Free &amp; Private</span>
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 dark:bg-blue-950/50 border border-slate-200/80 dark:border-blue-800/50 text-xs font-bold text-[#1D72B8] dark:text-[#93C5FD] shadow-xs animate-fade-in">
+          <Sparkles size={14} className="text-[#1D72B8] dark:text-[#93C5FD]" />
+          <span>Personal Finance • 100% Free &amp; Private</span>
         </div>
 
         {/* Big Headline */}
         <div className="space-y-3 max-w-3xl">
-          <h1 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.1]">
+          <h1 className="text-4xl sm:text-6xl font-black text-[#0B1220] dark:text-white tracking-tight leading-[1.1]">
             Master Your Money.{' '}
-            <span className="bg-gradient-to-r from-[#6C47FF] via-[#A855F7] to-[#EC4899] bg-clip-text text-transparent">
+            <span className="text-[#1D72B8] dark:text-blue-400">
               Effortlessly.
             </span>
           </h1>
@@ -84,16 +92,16 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
           <button
             type="button"
             onClick={() => onOpenAuth('signup')}
-            className="w-full sm:flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-[#5B27DC] via-[#6C47FF] to-[#8B5CF6] hover:brightness-110 text-white font-extrabold text-sm shadow-xl shadow-purple-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+            className="w-full sm:flex-1 py-4 px-6 rounded-full bg-[#1D72B8] hover:bg-[#19629E] text-white font-bold text-sm shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
           >
-            <span>Start Tracking Free</span>
+            <span>Get Started</span>
             <ArrowRight size={17} />
           </button>
           
           <button
             type="button"
             onClick={() => onOpenAuth('signin')}
-            className="w-full sm:flex-1 py-4 px-6 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-purple-400 bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-800 dark:text-white font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+            className="w-full sm:flex-1 py-4 px-6 rounded-full border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-[#0B1220] dark:text-white font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
           >
             <span>Sign In to Vault</span>
           </button>
@@ -128,8 +136,8 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
             {/* Bento Card 1 */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-purple-500/30 transition-all">
-              <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-[#6C47FF] dark:text-[#C084FC] flex items-center justify-center shadow-xs">
+            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-blue-500/30 transition-all">
+              <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shadow-xs">
                 <Zap size={20} />
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -141,7 +149,7 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
             </div>
 
             {/* Bento Card 2 */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-purple-500/30 transition-all">
+            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-blue-500/30 transition-all">
               <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
                 <Lock size={20} />
               </div>
@@ -154,7 +162,7 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
             </div>
 
             {/* Bento Card 3 */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-purple-500/30 transition-all">
+            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-blue-500/30 transition-all">
               <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs">
                 <PieChart size={20} />
               </div>
@@ -167,7 +175,7 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
             </div>
 
             {/* Bento Card 4 */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-purple-500/30 transition-all">
+            <div className="p-6 rounded-3xl bg-white dark:bg-[#16122E] border border-slate-200/80 dark:border-white/10 shadow-sm space-y-3 hover:border-blue-500/30 transition-all">
               <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shadow-xs">
                 <FileSpreadsheet size={20} />
               </div>
@@ -190,7 +198,7 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
             <button
               type="button"
               onClick={() => onOpenLegal && onOpenLegal('privacy')}
-              className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors cursor-pointer"
+              className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
             >
               Privacy Policy
             </button>
@@ -198,7 +206,7 @@ export default function PublicLanding({ onOpenAuth, onOpenLegal }) {
             <button
               type="button"
               onClick={() => onOpenLegal && onOpenLegal('terms')}
-              className="hover:text-purple-600 dark:hover:text-purple-400 transition-colors cursor-pointer"
+              className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
             >
               Terms of Service
             </button>

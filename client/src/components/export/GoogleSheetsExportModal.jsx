@@ -184,7 +184,7 @@ export default function GoogleSheetsExportModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
       <div className="fixed inset-0" onClick={() => !exporting && onClose()} />
 
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#18132F] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto">
         
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
@@ -197,7 +197,7 @@ export default function GoogleSheetsExportModal({
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Export to Google Sheets</h3>
                 <span
                   data-testid="coming-soon-badge"
-                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-[#6C47FF] dark:text-[#C084FC] border border-purple-500/30 uppercase tracking-wider"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30 uppercase tracking-wider"
                 >
                   <Lock size={9} />
                   <span>Coming Soon</span>
@@ -221,9 +221,9 @@ export default function GoogleSheetsExportModal({
         {/* Positive & Professional Message Banner */}
         <div
           data-testid="coming-soon-message-banner"
-          className="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25 text-purple-900 dark:text-purple-200 text-xs"
+          className="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-blue-900 dark:text-blue-200 text-xs"
         >
-          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-purple-300/90 leading-relaxed">
+          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-blue-300/90 leading-relaxed">
             We're working to bring direct Google Drive &amp; Sheets cloud sync to you soon. Stay tuned! You can explore the planned export configuration below in read-only preview mode.
           </p>
         </div>
@@ -241,7 +241,7 @@ export default function GoogleSheetsExportModal({
         {/* Account & OAuth Status Bar */}
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#6C47FF] to-[#A855F7] text-white font-black text-xs flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#1D72B8] to-[#A855F7] text-white font-black text-xs flex items-center justify-center flex-shrink-0">
               {(user?.name || user?.email || 'U')[0].toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -269,8 +269,8 @@ export default function GoogleSheetsExportModal({
               title={isComingSoon ? "Authorization is disabled in preview mode" : undefined}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 flex-shrink-0 ${
                 isComingSoon
-                  ? 'bg-purple-500/20 text-[#6C47FF] dark:text-[#C084FC] border border-purple-500/30 cursor-not-allowed select-none'
-                  : 'bg-[#6C47FF] hover:bg-[#5835E5] text-white shadow-xs cursor-pointer disabled:opacity-50'
+                  ? 'bg-blue-500/20 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30 cursor-not-allowed select-none'
+                  : 'bg-[#1D72B8] hover:bg-[#19629E] text-white shadow-xs cursor-pointer disabled:opacity-50'
               }`}
             >
               {isComingSoon ? <Lock size={12} /> : authorizing ? <RefreshCw size={12} className="animate-spin" /> : <ShieldCheck size={12} />}
@@ -300,13 +300,13 @@ export default function GoogleSheetsExportModal({
                   onClick={() => setExportScope(opt.id)}
                   className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-[#6C47FF] bg-purple-500/10 dark:bg-purple-900/30 ring-2 ring-[#6C47FF]/20 shadow-xs'
+                      ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30 ring-2 ring-[#1D72B8]/20 shadow-xs'
                       : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
                   <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
                     <span>{opt.label}</span>
-                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#6C47FF]" />}
+                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#1D72B8]" />}
                   </div>
                   <div className="text-[10px] text-slate-400 mt-0.5">{opt.desc}</div>
                 </button>
@@ -340,7 +340,7 @@ export default function GoogleSheetsExportModal({
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                  className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                 />
               </div>
               <div>
@@ -351,7 +351,7 @@ export default function GoogleSheetsExportModal({
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#6C47FF]"
+                  className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
                 />
               </div>
             </div>
@@ -368,7 +368,7 @@ export default function GoogleSheetsExportModal({
             {existingConfig?.spreadsheetId && (
               <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
                 destination === 'update_existing'
-                  ? 'border-[#6C47FF] bg-purple-500/10 dark:bg-purple-900/30'
+                  ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30'
                   : 'border-slate-200 dark:border-white/10'
               }`}>
                 <div className="flex items-center gap-3">
@@ -377,7 +377,7 @@ export default function GoogleSheetsExportModal({
                     name="dest"
                     checked={destination === 'update_existing'}
                     onChange={() => setDestination('update_existing')}
-                    className="accent-[#6C47FF]"
+                    className="accent-[#1D72B8]"
                   />
                   <div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
@@ -393,7 +393,7 @@ export default function GoogleSheetsExportModal({
                   href={existingConfig.spreadsheetUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-[#6C47FF] transition-colors"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] transition-colors"
                   title="Open existing sheet"
                 >
                   <ExternalLink size={14} />
@@ -403,7 +403,7 @@ export default function GoogleSheetsExportModal({
 
             <label className={`p-3 rounded-2xl border flex items-center gap-3 cursor-pointer transition-all ${
               destination === 'create_new'
-                ? 'border-[#6C47FF] bg-purple-500/10 dark:bg-purple-900/30'
+                ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30'
                 : 'border-slate-200 dark:border-white/10'
             }`}>
               <input
@@ -411,7 +411,7 @@ export default function GoogleSheetsExportModal({
                 name="dest"
                 checked={destination === 'create_new'}
                 onChange={() => setDestination('create_new')}
-                className="accent-[#6C47FF]"
+                className="accent-[#1D72B8]"
               />
               <div>
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
@@ -427,17 +427,17 @@ export default function GoogleSheetsExportModal({
 
         {/* Live Progress Bar when Exporting */}
         {exporting && (
-          <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 space-y-2.5 animate-fade-in">
-            <div className="flex items-center justify-between text-xs font-bold text-[#6C47FF] dark:text-[#C084FC]">
+          <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 space-y-2.5 animate-fade-in">
+            <div className="flex items-center justify-between text-xs font-bold text-[#1D72B8] dark:text-[#93C5FD]">
               <span className="flex items-center gap-1.5">
                 <RefreshCw size={13} className="animate-spin" />
                 <span>{progressMsg || 'Exporting to Google Sheets...'}</span>
               </span>
               <span>{progressPercent}%</span>
             </div>
-            <div className="w-full h-2 rounded-full bg-purple-200 dark:bg-purple-950/60 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-blue-200 dark:bg-blue-950/60 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#6C47FF] to-[#A855F7] transition-all duration-300"
+                className="h-full bg-gradient-to-r from-[#1D72B8] to-[#A855F7] transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -501,8 +501,8 @@ export default function GoogleSheetsExportModal({
               title={isComingSoon ? "This feature is in development and currently disabled" : undefined}
               className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all select-none ${
                 isComingSoon
-                  ? 'bg-purple-500/20 text-[#6C47FF] dark:text-[#C084FC] border border-purple-500/30 cursor-not-allowed opacity-80'
-                  : 'bg-[#6C47FF] hover:bg-[#5835E5] text-white shadow-md shadow-purple-600/30 cursor-pointer disabled:opacity-50'
+                  ? 'bg-blue-500/20 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30 cursor-not-allowed opacity-80'
+                  : 'bg-[#1D72B8] hover:bg-[#19629E] text-white shadow-md shadow-blue-600/30 cursor-pointer disabled:opacity-50'
               }`}
             >
               <Lock size={13} />

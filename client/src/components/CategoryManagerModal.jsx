@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Tag, Plus, Trash2, Edit2, Archive, RotateCcw, X, Check,
-  AlertCircle, AlertTriangle, ArrowRight, RefreshCw, Sparkles,
+  AlertCircle, AlertTriangle, ArrowRight, RefreshCw, Search,
   Utensils, ShoppingBasket, Car, Home, Lightbulb, ShoppingBag,
   HeartPulse, Film, BookOpen, Plane, CreditCard, Gift, Repeat,
   MoreHorizontal, PawPrint, ShieldCheck, TrendingUp, Wrench,
@@ -28,6 +28,7 @@ export default function CategoryManagerModal({
 }) {
   const [activeTab, setActiveTab] = useState(initialTab || 'active'); // 'active' | 'archived'
   const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
 
   // Editing Category state
   const [editingCategory, setEditingCategory] = useState(null);
@@ -49,6 +50,8 @@ export default function CategoryManagerModal({
     if (isOpen) {
       if (initialTab) setActiveTab(initialTab);
       if (initialAdd !== undefined) setIsAdding(Boolean(initialAdd));
+      setSearchQuery('');
+      setShowSearch(false);
     }
   }, [isOpen, initialTab, initialAdd]);
 
@@ -58,6 +61,19 @@ export default function CategoryManagerModal({
   const [txCount, setTxCount] = useState(0);
   const [reassignTarget, setReassignTarget] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (editingCategory) setEditingCategory(null);
+        else if (removingCategory) setRemovingCategory(null);
+        else onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, editingCategory, removingCategory, onClose]);
 
   // Supported Icon Palette
   const iconList = [
@@ -100,6 +116,31 @@ export default function CategoryManagerModal({
   const archivedCategories = useMemo(() => {
     return categories.filter(c => Boolean(c.archived));
   }, [categories]);
+
+  const duplicateGroups = useMemo(() => {
+    return api.findDuplicateCategoryGroups(categories);
+  }, [categories]);
+
+  const duplicateExtraCount = useMemo(() => {
+    return duplicateGroups.reduce((sum, list) => sum + (list.length - 1), 0);
+  }, [duplicateGroups]);
+
+  const [mergingDuplicates, setMergingDuplicates] = useState(false);
+
+  const handleMergeDuplicates = async () => {
+    try {
+      setMergingDuplicates(true);
+      await api.deduplicateCategories();
+      if (onRestoreCategory) {
+        // Trigger parent category reload cleanly if no dedicated reload prop
+      }
+      window.location.reload();
+    } catch (err) {
+      console.error('Duplicate category merge error:', err);
+    } finally {
+      setMergingDuplicates(false);
+    }
+  };
 
   // Standard vs Custom Active
   const standardCategories = useMemo(() => {
@@ -315,104 +356,156 @@ export default function CategoryManagerModal({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in select-none" style={{ touchAction: 'none' }}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-sm animate-fade-in select-none" style={{ touchAction: 'none' }}>
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in" style={{ overscrollBehavior: 'contain' }}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Manage Categories"
+        className="relative w-full max-w-lg soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl border border-white/60 dark:border-white/10 shadow-2xl z-10 max-h-[92dvh] flex flex-col overflow-hidden animate-slide-up"
+        style={{ overscrollBehavior: 'contain' }}
+      >
+        {/* Mobile drag handle */}
+        <div className="w-10 h-1 bg-slate-400/40 dark:bg-white/20 rounded-full mx-auto mt-2.5 sm:hidden flex-shrink-0" />
 
-        {/* Modal Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-[#281D4C] text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shadow-xs">
-              <Tag size={20} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-                  Expense Categories
-                </h2>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-[#1D72B8] dark:text-[#93C5FD]">
-                  {activeCategories.length} Active Categories
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Customize, edit, reassign, or archive personal categories
-              </p>
-            </div>
-          </div>
-
+        {/* Atmospheric Top Bar (Matches Header & AddExpenseModal) */}
+        <div className="flex items-center justify-between px-4 pt-3 pb-2 flex-shrink-0">
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+            aria-label="Close categories"
+            className="w-9 h-9 rounded-full bg-white/90 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 backdrop-blur-md border border-white/70 dark:border-white/10 flex items-center justify-center text-[#0B1220] dark:text-white shadow-xs transition-colors cursor-pointer"
           >
-            <X size={16} />
+            <X size={16} strokeWidth={2} />
           </button>
+
+          <h2 className="text-sm font-bold text-[#0B1220] dark:text-white tracking-tight">
+            Categories
+          </h2>
+
+          {!isAdding && activeTab === 'active' ? (
+            <button
+              type="button"
+              onClick={() => setIsAdding(true)}
+              className="h-9 px-3.5 rounded-full bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-all cursor-pointer active:scale-95"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              <span>Add</span>
+            </button>
+          ) : (
+            <div className="w-9" />
+          )}
         </div>
 
-        {/* Search & Tabs Toolbar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 pb-2 flex-shrink-0">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/60 dark:border-white/5">
-            <button
-              type="button"
-              onClick={() => setActiveTab('active')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'active'
-                ? 'bg-white dark:bg-[#281D4C] text-[#1D72B8] dark:text-[#93C5FD] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-            >
-              Active ({activeCategories.length})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('archived')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === 'archived'
-                ? 'bg-white dark:bg-[#281D4C] text-[#1D72B8] dark:text-[#93C5FD] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-            >
-              <Archive size={13} />
-              <span>Archived ({archivedCategories.length})</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              placeholder="Search categories..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
-            />
-
-            {!isAdding && activeTab === 'active' && (
+        {/* Clean Segmented Tabs + Compact Search Icon */}
+        <div className="px-4 pb-2.5 space-y-2 flex-shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex-1 grid grid-cols-2 gap-1 p-1 rounded-full bg-white/85 dark:bg-[#111B2E] border border-white/80 dark:border-white/10 shadow-xs">
               <button
                 type="button"
-                onClick={() => setIsAdding(true)}
-                className="px-3.5 py-1.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all flex items-center gap-1 shadow-md shadow-blue-600/30 cursor-pointer"
+                onClick={() => setActiveTab('active')}
+                className={`py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'active'
+                    ? 'bg-[#1D72B8] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0B1220] dark:hover:text-white'
+                }`}
               >
-                <Plus size={14} />
-                <span>Add Custom</span>
+                Active ({activeCategories.length})
               </button>
-            )}
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('archived')}
+                className={`py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                  activeTab === 'archived'
+                    ? 'bg-[#1D72B8] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-[#0B1220] dark:hover:text-white'
+                }`}
+              >
+                <Archive size={12} />
+                <span>Archived ({archivedCategories.length})</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowSearch((s) => {
+                  if (s) setSearchQuery('');
+                  return !s;
+                });
+              }}
+              aria-label="Search categories"
+              className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer flex-shrink-0 ${
+                showSearch
+                  ? 'bg-[#1D72B8] border-[#1D72B8] text-white'
+                  : 'bg-white/85 dark:bg-[#111B2E] border-white/80 dark:border-white/10 text-slate-600 dark:text-slate-300 shadow-xs'
+              }`}
+            >
+              <Search size={14} />
+            </button>
           </div>
+
+          {showSearch && (
+            <div className="relative animate-fade-in">
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search categories..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-9 pl-8 pr-8 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#111B2E] text-xs font-medium text-[#0B1220] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]/35"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Scrollable Category Content Area */}
-        <div className="flex-1 overflow-y-auto space-y-5 pr-1 pt-2">
+        <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-4">
+
+          {/* Duplicate Categories Auto-Merge Banner */}
+          {duplicateExtraCount > 0 && (
+            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertTriangle size={15} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 truncate">
+                  {duplicateExtraCount} duplicate {duplicateExtraCount === 1 ? 'category' : 'categories'} found
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="merge-duplicate-categories-btn"
+                disabled={mergingDuplicates}
+                onClick={handleMergeDuplicates}
+                className="px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-[11px] font-bold flex-shrink-0 cursor-pointer transition-colors"
+              >
+                {mergingDuplicates ? 'Merging...' : 'Merge Duplicates'}
+              </button>
+            </div>
+          )}
 
           {/* Inline Add Custom Category Form */}
           {isAdding && (
-            <form onSubmit={handleCreateNew} className="p-4 rounded-2xl border border-dashed border-[#1D72B8] bg-blue-50/40 dark:bg-blue-950/20 space-y-3 animate-fade-in">
+            <form onSubmit={handleCreateNew} className="p-4 rounded-2xl bg-white dark:bg-[#111B2E] border border-[#1D72B8]/40 shadow-xs space-y-3 animate-fade-in">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Plus size={14} className="text-[#1D72B8] dark:text-[#93C5FD]" />
-                  <span>Create Custom Category</span>
+                <span className="text-xs font-bold text-[#0B1220] dark:text-white">
+                  New Custom Category
                 </span>
                 <button
                   type="button"
                   onClick={() => { setIsAdding(false); setNewError(''); }}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                  className="text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -425,56 +518,51 @@ export default function CategoryManagerModal({
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Category Name (e.g. Gym, Pet Care, Subscriptions)"
+                  placeholder="e.g. Gym, Pet Care, Coffee..."
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111B2E] text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
+                  className="flex-1 h-9 px-3 text-xs rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0B1220] text-[#0B1220] dark:text-white focus:outline-none focus:border-[#1D72B8]"
                 />
                 <button
                   type="submit"
                   disabled={actionLoading || !newName.trim()}
-                  className="px-5 py-2 bg-[#1D72B8] hover:bg-[#19629E] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/30 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  className="px-4 h-9 bg-[#1D72B8] hover:bg-[#165C96] disabled:opacity-50 text-white rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
                 >
                   {actionLoading && <RefreshCw size={12} className="animate-spin" />}
-                  <span>Save Category</span>
+                  <span>Save</span>
                 </button>
               </div>
 
-              {/* Icon Selector */}
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Icon:
-                </label>
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1 bg-white dark:bg-white/5 rounded-xl border border-slate-200/60 dark:border-white/5">
+                <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1.5 bg-slate-50 dark:bg-[#0B1220] rounded-xl border border-slate-200/60 dark:border-white/5">
                   {iconList.map((item) => (
                     <button
                       key={item.name}
                       type="button"
                       onClick={() => setNewIcon(item.name)}
                       title={item.label}
-                      className={`p-2 rounded-lg transition-all cursor-pointer ${newIcon === item.name
-                        ? 'bg-[#1D72B8] text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
-                        }`}
+                      className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                        newIcon === item.name
+                          ? 'bg-[#1D72B8] text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10'
+                      }`}
                     >
-                      <CategoryIcon icon={item.name} size={15} color={newIcon === item.name ? '#FFFFFF' : newColor} />
+                      <CategoryIcon icon={item.name} size={14} color={newIcon === item.name ? '#FFFFFF' : newColor} />
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Color Swatch Selector */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Color:</span>
                 {colorOptions.map((hex) => (
                   <button
                     key={hex}
                     type="button"
                     onClick={() => setNewColor(hex)}
-                    className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${newColor === hex ? 'scale-125 ring-2 ring-white dark:ring-blue-400 shadow-md' : 'opacity-70 hover:opacity-100'}`}
+                    className={`w-5 h-5 rounded-full transition-transform cursor-pointer ${newColor === hex ? 'scale-125 ring-2 ring-[#1D72B8] ring-offset-1' : 'opacity-75 hover:opacity-100'}`}
                     style={{ backgroundColor: hex }}
                   />
                 ))}
@@ -484,191 +572,163 @@ export default function CategoryManagerModal({
 
           {/* TAB 1: ACTIVE CATEGORIES */}
           {activeTab === 'active' && (
-            <div className="space-y-6">
+            <div className="space-y-4">
 
-              {/* Suggested Optional Categories Pills */}
+              {/* Slim Horizontal Suggested Pills */}
               {unaddedSuggestions.length > 0 && !searchQuery && (
-                <div className="p-3.5 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/30 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <Sparkles size={13} className="text-[#1D72B8] dark:text-[#93C5FD]" />
-                      <span>Suggested Categories (1-Click to Add)</span>
-                    </span>
-                    <span className="text-[10px] text-slate-400">Optional</span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-1 block">
+                    Quick Add Suggestions
+                  </span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
                     {unaddedSuggestions.map((sug) => (
                       <button
                         key={sug.name}
                         type="button"
                         onClick={() => handleAddSuggestion(sug)}
                         disabled={actionLoading}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-[#111B2E] border border-blue-200/80 dark:border-blue-500/20 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1D72B8] hover:text-[#1D72B8] dark:hover:text-[#93C5FD] transition-all shadow-2xs cursor-pointer group"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 text-xs font-semibold text-[#0B1220] dark:text-slate-200 hover:border-[#1D72B8] transition-all shadow-xs flex-shrink-0 cursor-pointer"
                       >
                         <CategoryIcon icon={sug.icon} size={12} color={sug.color} />
                         <span>{sug.name}</span>
-                        <span className="text-[10px] text-blue-500 font-bold group-hover:scale-125 transition-transform">+</span>
+                        <Plus size={11} className="text-[#1D72B8]" />
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Section A: Standard Categories */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-1">
-                  <span>Standard Categories ({filterList(standardCategories).length})</span>
-                  <span className="text-[11px] font-normal normal-case">Can be edited or safely removed</span>
-                </div>
+              {/* Custom Categories Card */}
+              {filterList(customCategories).length > 0 && (
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-1 block">
+                    Custom ({filterList(customCategories).length})
+                  </span>
+                  <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
+                    {filterList(customCategories).map((cat) => (
+                      <div
+                        key={cat.id || cat.name}
+                        className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: `${cat.color || '#1D72B8'}15` }}
+                          >
+                            <CategoryIcon icon={cat.icon || 'Tag'} size={15} color={cat.color || '#1D72B8'} />
+                          </div>
+                          <span className="text-xs font-semibold text-[#0B1220] dark:text-white truncate">
+                            {cat.name}
+                          </span>
+                        </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEdit(cat)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                            title="Edit Category"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRemove(cat)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                            title="Remove Category"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Standard Categories Card */}
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-1 block">
+                  Standard ({filterList(standardCategories).length})
+                </span>
+                <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
                   {filterList(standardCategories).map((cat) => (
                     <div
                       key={cat.id || cat.name}
-                      className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between hover:border-blue-500/30 transition-all group"
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-2xs"
-                          style={{ backgroundColor: cat.color || '#1D72B8' }}
+                          className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+                          style={{ backgroundColor: `${cat.color || '#1D72B8'}15` }}
                         >
-                          <CategoryIcon icon={cat.icon || 'Tag'} size={15} />
+                          <CategoryIcon icon={cat.icon || 'Tag'} size={15} color={cat.color || '#1D72B8'} />
                         </div>
-                        <div className="truncate">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white block truncate">
-                            {cat.name}
-                          </span>
-                          <span className="text-[10px] text-slate-400">
-                            Standard
-                          </span>
-                        </div>
+                        <span className="text-xs font-semibold text-[#0B1220] dark:text-white truncate">
+                          {cat.name}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1 flex-shrink-0">
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(cat)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
                           title="Edit Category"
                         >
-                          <Edit2 size={13} />
+                          <Edit2 size={14} />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenRemove(cat)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
                           title="Remove Category"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
-
-              {/* Section B: Custom Categories */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-1">
-                  <span>Custom Categories ({filterList(customCategories).length})</span>
-                  <span className="text-[11px] font-normal normal-case">Created by you</span>
-                </div>
-
-                {customCategories.length === 0 ? (
-                  <div className="p-4 rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-400">
-                    No custom categories yet. Tap &ldquo;Add Custom&rdquo; above to create one.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {filterList(customCategories).map((cat) => (
-                      <div
-                        key={cat.id || cat.name}
-                        className="p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between hover:border-blue-500/30 transition-all group"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-2xs"
-                            style={{ backgroundColor: cat.color || '#1D72B8' }}
-                          >
-                            <CategoryIcon icon={cat.icon || 'Tag'} size={15} />
-                          </div>
-                          <div className="truncate">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white block truncate">
-                              {cat.name}
-                            </span>
-                            <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold">
-                              Custom
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(cat)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
-                            title="Edit Category"
-                          >
-                            <Edit2 size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenRemove(cat)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
-                            title="Remove Category"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
           )}
 
           {/* TAB 2: ARCHIVED CATEGORIES */}
           {activeTab === 'archived' && (
-            <div className="space-y-4">
-              <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300">
-                Archived categories are hidden from expense creation, but their historical transactions and reports are 100% preserved. You can restore them anytime.
+            <div className="space-y-3">
+              <div className="p-3 rounded-2xl bg-white/80 dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+                Archived categories are hidden from new expenses, while past transactions and reports stay intact.
               </div>
 
               {archivedCategories.length === 0 ? (
-                <div className="p-8 rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-400">
+                <div className="p-8 rounded-2xl bg-white/70 dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 text-center text-xs text-slate-400">
                   No archived categories.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
                   {filterList(archivedCategories).map((cat) => (
                     <div
                       key={cat.id || cat.name}
-                      className="p-3 rounded-2xl bg-slate-50/50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 flex items-center justify-between opacity-80 hover:opacity-100 transition-opacity"
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-3"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                          style={{ backgroundColor: cat.color || '#64748B' }}
+                          className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
+                          style={{ backgroundColor: `${cat.color || '#64748B'}15` }}
                         >
-                          <CategoryIcon icon={cat.icon || 'Tag'} size={15} />
+                          <CategoryIcon icon={cat.icon || 'Tag'} size={15} color={cat.color || '#64748B'} />
                         </div>
-                        <div className="truncate">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white block truncate">
-                            {cat.name}
-                          </span>
-                          <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
-                            Archived
-                          </span>
-                        </div>
+                        <span className="text-xs font-semibold text-[#0B1220] dark:text-white truncate">
+                          {cat.name}
+                        </span>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => handleRestore(cat)}
                         disabled={actionLoading}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-[#1D72B8] dark:hover:text-[#93C5FD] transition-all flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] text-xs font-semibold text-[#1D72B8] dark:text-[#60A5FA] transition-all flex items-center gap-1 cursor-pointer flex-shrink-0"
                       >
                         <RotateCcw size={12} />
                         <span>Restore</span>
@@ -679,17 +739,6 @@ export default function CategoryManagerModal({
               )}
             </div>
           )}
-        </div>
-
-        {/* Modal Footer */}
-        <div className="pt-4 border-t border-slate-100 dark:border-white/10 flex justify-end flex-shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer"
-          >
-            Done
-          </button>
         </div>
       </div>
 

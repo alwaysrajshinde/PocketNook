@@ -18,7 +18,7 @@ export default function AndroidFrame({ children, isDesktopScreen = false }) {
     return (
       <div className="flex-1 flex flex-col items-center py-6 px-4 bg-slate-900/5 dark:bg-black/30 min-h-[calc(100vh-36px)] overflow-y-auto transition-colors">
         {/* Frame Toggle Bar */}
-        <div className="w-full max-w-md flex items-center justify-between mb-4 px-3 py-2 bg-white dark:bg-[#16132A] rounded-2xl border border-slate-200 dark:border-white/10 shadow-xs">
+        <div className="w-full max-w-md flex items-center justify-between mb-4 px-3 py-2 bg-white dark:bg-[#111B2E] rounded-2xl border border-slate-200 dark:border-white/10 shadow-xs">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -27,7 +27,7 @@ export default function AndroidFrame({ children, isDesktopScreen = false }) {
           </div>
           <button
             onClick={() => setFrameMode('phone')}
-            className="flex items-center gap-1.5 px-3 py-1 bg-purple-50 dark:bg-purple-900/30 text-[#6C47FF] dark:text-[#A78BFA] rounded-xl text-xs font-semibold hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] rounded-xl text-xs font-semibold hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
           >
             <Smartphone size={13} />
             <span>Show Phone Frame</span>
@@ -46,9 +46,9 @@ export default function AndroidFrame({ children, isDesktopScreen = false }) {
   return (
     <div className="flex-1 flex flex-col items-center justify-center py-8 px-4 bg-slate-900/10 dark:bg-black/40 min-h-[calc(100vh-36px)] overflow-y-auto transition-colors">
       {/* Top Banner / Switcher */}
-      <div className="w-[390px] flex items-center justify-between mb-4 px-4 py-2 bg-white dark:bg-[#16132A] rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs">
+      <div className="w-[390px] flex items-center justify-between mb-4 px-4 py-2 bg-white dark:bg-[#111B2E] rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-lg bg-[#6C47FF] text-white flex items-center justify-center">
+          <div className="w-6 h-6 rounded-lg bg-[#1D72B8] text-white flex items-center justify-center">
             <Smartphone size={14} />
           </div>
           <div>
@@ -62,7 +62,7 @@ export default function AndroidFrame({ children, isDesktopScreen = false }) {
         </div>
         <button
           onClick={() => setFrameMode('fluid')}
-          className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 bg-slate-100 dark:bg-white/5 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg transition-colors"
+          className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-100 dark:bg-white/5 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
           title="Switch to fluid width view"
         >
           <Maximize2 size={12} />
@@ -71,7 +71,7 @@ export default function AndroidFrame({ children, isDesktopScreen = false }) {
       </div>
 
       {/* Android Smartphone Device Shell */}
-      <div className="relative w-[390px] h-[820px] bg-slate-950 rounded-[48px] p-3 shadow-2xl shadow-purple-950/25 ring-1 ring-slate-800/80 flex flex-col transition-all">
+      <div className="relative w-[390px] h-[820px] bg-slate-950 rounded-[48px] p-3 shadow-2xl shadow-blue-950/25 ring-1 ring-slate-800/80 flex flex-col transition-all">
         {/* Device Outer Bezel & Edge Highlight */}
         <div className="w-full h-full bg-[var(--bg-app)] rounded-[38px] overflow-hidden flex flex-col relative border border-slate-200/30 dark:border-white/5 shadow-inner">
           {/* Android Status Bar */}

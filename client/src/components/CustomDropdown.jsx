@@ -84,12 +84,12 @@ export default function CustomDropdown({
         aria-expanded={isOpen}
         className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border transition-all cursor-pointer text-xs font-semibold select-none ${
           isOpen
-            ? 'border-[#6C47FF] ring-2 ring-[#6C47FF]/20 bg-purple-50/50 dark:bg-purple-950/30 text-[#6C47FF] dark:text-[#A78BFA]'
-            : 'border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-[#1A162E] text-slate-800 dark:text-slate-100 hover:border-slate-300 dark:hover:border-white/20'
+            ? 'border-[#2563EB] ring-2 ring-[#2563EB]/20 bg-blue-50/50 dark:bg-blue-950/30 text-[#2563EB] dark:text-[#60A5FA]'
+            : 'border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-[#111B2E] text-slate-800 dark:text-slate-100 hover:border-slate-300 dark:hover:border-white/20'
         } ${buttonClassName}`}
       >
         <div className="flex items-center gap-2 truncate min-w-0">
-          {PrefixIcon && <PrefixIcon size={14} className="text-[#6C47FF] dark:text-[#A78BFA] flex-shrink-0" />}
+          {PrefixIcon && <PrefixIcon size={14} className="text-[#2563EB] dark:text-[#60A5FA] flex-shrink-0" />}
           {selectedOption?.color && (
             <span
               className="w-2.5 h-2.5 rounded-full flex-shrink-0"
@@ -101,7 +101,7 @@ export default function CustomDropdown({
         <ChevronDown
           size={14}
           className={`flex-shrink-0 transition-transform duration-200 text-slate-400 ${
-            isOpen ? 'transform rotate-180 text-[#6C47FF] dark:text-[#A78BFA]' : ''
+            isOpen ? 'transform rotate-180 text-[#2563EB] dark:text-[#60A5FA]' : ''
           }`}
         />
       </button>
@@ -110,7 +110,7 @@ export default function CustomDropdown({
       {isOpen && (
         <div
           role="listbox"
-          className={`absolute z-[70] mt-1.5 left-0 right-0 sm:right-auto w-full min-w-full sm:min-w-[190px] max-w-[calc(100vw-2rem)] sm:max-w-[280px] bg-white dark:bg-[#16132A] border border-slate-200/90 dark:border-white/10 rounded-2xl shadow-2xl backdrop-blur-md overflow-hidden animate-dropdown ${menuClassName}`}
+          className={`absolute z-[70] mt-1.5 left-0 right-0 sm:right-auto w-full min-w-full sm:min-w-[190px] max-w-[calc(100vw-2rem)] sm:max-w-[280px] bg-white dark:bg-[#111B2E] border border-slate-200/90 dark:border-white/10 rounded-2xl shadow-2xl backdrop-blur-md overflow-hidden animate-dropdown ${menuClassName}`}
         >
           {/* Optional Search Bar */}
           {searchable && normalizedOptions.length > 7 && (
@@ -147,7 +147,7 @@ export default function CustomDropdown({
                     onClick={() => handleSelect(opt.value)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer text-left ${
                       isSelected
-                        ? 'bg-[#6C47FF] text-white font-bold shadow-xs'
+                        ? 'bg-[#2563EB] text-white font-bold shadow-xs'
                         : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 font-medium'
                     }`}
                   >
