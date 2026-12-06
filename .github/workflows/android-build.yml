@@ -304,16 +304,29 @@ jobs:
 
           cp "$MANIFEST_PATH" "${TMP_OTA}/update-manifest.json"
 
+          APK_ASSET="apk-artifacts/PocketNook-${TAG}-release.apk"
+          if [ "${{ inputs.build_apk }}" = "true" ] && [ -f "$APK_ASSET" ]; then
+            node scripts/generate-apk-manifest.mjs \
+              --apk "$APK_ASSET" \
+              --version "${{ steps.meta.outputs.web_version }}" \
+              --versionCode "${{ steps.meta.outputs.native_code }}" \
+              --packageId "com.pocketnook.app" \
+              --downloadUrl "https://github.com/alwaysrajshinde/PocketNook/releases/download/${TAG}/PocketNook-${TAG}-release.apk" \
+              --notes "${{ inputs.release_notes }}" \
+              --out "${TMP_OTA}/apk-manifest.json"
+          fi
+
           (
             cd "$TMP_OTA"
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
 
             git add update-manifest.json
+            [ -f "apk-manifest.json" ] && git add apk-manifest.json
             if ! git diff --cached --quiet; then
-              git commit -m "ota: publish signed update-manifest ${TAG}"
+              git commit -m "ota: publish signed manifests ${TAG}"
             else
-              echo "No changes to update-manifest.json; skipping commit."
+              echo "No changes to manifests; skipping commit."
             fi
 
             # Validate required manifests in resulting branch tree before pushing
