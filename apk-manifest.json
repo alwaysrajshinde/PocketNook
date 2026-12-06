@@ -4,13 +4,13 @@
   "packageId": "com.pocketnook.app",
   "channel": "stable",
   "version": "2.4.15",
-  "versionCode": 26,
+  "versionCode": 27,
   "downloadUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.15/PocketNook-v2.4.15-release.apk",
   "releaseNotes": "v2.4.15: Share-to-Expense, AI Chat, Savings Goals, Notifications & About redesign",
-  "releaseDate": "2026-12-06T14:00:25.222Z",
+  "releaseDate": "2026-12-06T14:10:35.424Z",
   "minimumAndroidVersion": "Android 7.0 (API 24)",
   "fileSize": 51388694,
-  "sha256": "275422f9a41c5028da819148b34b19e0b66a81ea8351e6c64a347f42c5ca1255",
-  "signatureAlgorithm": "SHA256-ONLY",
-  "signature": ""
+  "sha256": "8134d75ef623f482459844982fb31511823430fc49215c4aab7af6bf07dfbad3",
+  "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
+  "signature": "oBbtsUR/jr8qIt28irHrbREbs9r3cGUP6yEmTkxWeNhQmsOVzPMnaTMl2g8m3XUhfJpNPDDLsJHhdTIPXDOpgQ=="
 }

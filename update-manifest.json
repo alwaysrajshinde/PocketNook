@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "webVersion": "2.4.15",
   "minNativeVersionCode": 11,
-  "nativeVersionCode": 26,
+  "nativeVersionCode": 27,
   "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.15/pocketnook-web-v2.4.15.zip",
-  "sha256": "3ca897e2c8a3848938bde0fadc379e3a7e21b402ecc9b4d0d6a16a08ff26abf1",
-  "sizeBytes": 1082250,
+  "sha256": "f96dc23b3b6475eea2cdbe34683d90c841f984babe736ed2fc0f49f919a4ff8e",
+  "sizeBytes": 1082266,
   "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.15/PocketNook-v2.4.15-release.apk",
   "releaseNotes": "v2.4.15: Share-to-Expense, AI Chat, Savings Goals, Notifications & About redesign",
-  "publishedAt": "2026-12-06T13:56:44.089Z",
+  "publishedAt": "2026-12-06T14:06:57.240Z",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "jKPh2yMLQWjLz5knmj8z+581PA7Ib2PBzlNtJM/CYsy4XRqhJGnETVPtZS1IqB1Wwn5K1pgmhAYW3jO3SAi7ug=="
+  "signature": "BVncW80M4u06c/c8swUyKGwCkRszAFZZNBC40TjS+yXjUWIZzowNWdVd/JzJvzL+MOHgh4GLFx1gcvaJn3lDSQ=="
 }
