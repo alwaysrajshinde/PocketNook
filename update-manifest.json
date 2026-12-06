@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2.4.16",
+  "webVersion": "2.4.17",
   "minNativeVersionCode": 11,
-  "nativeVersionCode": 30,
-  "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.16/pocketnook-web-v2.4.16.zip",
-  "sha256": "a61421c385a14e97d77b60d91e32e7f02d6684173d66e1f575b7f81fa1a695ae",
-  "sizeBytes": 1099369,
-  "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.16/PocketNook-v2.4.16-release.apk",
-  "releaseNotes": "v2.4.16: Native Google Sign-In, Lotus branding & existing-user verify banner fix ",
-  "publishedAt": "2026-12-06T14:51:36.475Z",
+  "nativeVersionCode": 31,
+  "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.17/pocketnook-web-v2.4.17.zip",
+  "sha256": "69b975c1b04d184319268f0f7496ca312650676efe459764f60bda1844033c35",
+  "sizeBytes": 1100088,
+  "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.17/PocketNook-v2.4.17-release.apk",
+  "releaseNotes": "v2.4.17: Fix cold-launch OTA activation, native Google Sign-In, Lotus branding & existing-user verify banner",
+  "publishedAt": "2026-12-06T15:41:10.604Z",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "uSP9awp3hat5kKt5il6IWziF0o3ow5hSw9c6nTcgvLsta9LHs3Tuww42/KsOy8ZugPt3N7B6TSdmgjUL673Zyw=="
+  "signature": "LtDxH9tBEMoSY/0BcXwfA48NFn0GySDXhTpnh3wi+9uPAvGF6+HuLuwROCFPAw4N2hqqivXyRn6VDnAz/VOLXA=="
 }
