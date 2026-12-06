@@ -132,7 +132,7 @@ function MainApp() {
   // Silent Production OTA update check on native Android startup
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    checkForAppUpdates({ autoDownload: true, applyImmediately: false }).catch(() => {});
+    checkForAppUpdates({ autoDownload: true, applyImmediately: false, force: true }).catch(() => {});
   }, []);
 
   // Android Home Screen Widget deep-link handler (pocketnook://quick-add?...)
