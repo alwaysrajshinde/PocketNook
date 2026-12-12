@@ -333,7 +333,7 @@ export default function Transactions({
               key={pill.id}
               type="button"
               onClick={() => setTypeFilter(pill.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3.5 min-h-[36px] py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                 typeFilter === pill.id
                   ? 'bg-[#1D72B8] text-white shadow-xs'
                   : 'bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-blue-300'
@@ -356,7 +356,7 @@ export default function Transactions({
                 setSelectionMode((prev) => !prev);
                 setSelectedIds(new Set());
               }}
-              className={`px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+              className={`px-3 min-h-[36px] py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer ${
                 selectionMode
                   ? 'bg-[#0B1220] text-white dark:bg-white dark:text-[#0B1220]'
                   : 'bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-[#1D72B8]'
@@ -378,7 +378,7 @@ export default function Transactions({
             </span>
             <input
               type="text"
-              placeholder={t('searchPlaceholder', 'Search transactions...')}
+              placeholder={t('searchPlaceholder', 'Search expenses, category...')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -690,7 +690,8 @@ export default function Transactions({
               role="dialog"
               aria-modal="true"
               aria-label="Transaction Details"
-              className="relative z-10 w-full max-w-md bg-white dark:bg-[#111B2E] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-200/80 dark:border-white/10 animate-slide-up max-h-[90vh] overflow-y-auto"
+              className="relative z-10 w-full max-w-md bg-white dark:bg-[#111B2E] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-200/80 dark:border-white/10 animate-slide-up max-h-[90dvh] overflow-y-auto"
+              style={{ overscrollBehavior: 'contain' }}
             >
               {/* Soft Blue Top Header */}
               <div className="soft-blue-atmosphere px-5 pt-4 pb-6 text-center space-y-2.5 relative">
@@ -834,7 +835,10 @@ export default function Transactions({
       {deleteConfirmId && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
           <div className="fixed inset-0" onClick={() => setDeleteConfirmId(null)} />
-          <div className="relative z-10 bg-white dark:bg-[#111B2E] rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-slate-200/80 dark:border-white/10 animate-scale-in">
+          <div
+            className="relative z-10 bg-white dark:bg-[#111B2E] rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-slate-200/80 dark:border-white/10 animate-scale-in"
+            style={{ overscrollBehavior: 'contain' }}
+          >
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Delete Transaction?
             </h3>
@@ -865,7 +869,10 @@ export default function Transactions({
       {bulkDeleteConfirm && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
           <div className="fixed inset-0" onClick={() => setBulkDeleteConfirm(false)} />
-          <div className="relative z-10 bg-white dark:bg-[#111B2E] rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-slate-200/80 dark:border-white/10 animate-scale-in">
+          <div
+            className="relative z-10 bg-white dark:bg-[#111B2E] rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-slate-200/80 dark:border-white/10 animate-scale-in"
+            style={{ overscrollBehavior: 'contain' }}
+          >
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Delete {selectedIds.size} Transaction{selectedIds.size > 1 ? 's' : ''}?
             </h3>

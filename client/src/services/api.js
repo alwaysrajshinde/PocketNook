@@ -17,6 +17,14 @@ import {
 } from './offlineStorage';
 
 const API_BASE = '/api';
+
+// Race slow Firestore/network reads against a bounded timeout so lie-fi / 3G networks fall back cleanly to local cache
+function withReadTimeout(promise, ms = 4500) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Network read timed out')), ms))
+  ]);
+}
 const LOCAL_STORAGE_TXS_KEY = 'expense_tracker_cached_transactions';
 const LOCAL_CATEGORIES_KEY = 'expense_tracker_cached_categories';
 const LOCAL_SETTINGS_KEY = 'expense_tracker_cached_settings';
@@ -117,7 +125,7 @@ export async function getDashboard(month = new Date().toISOString().slice(0, 7))
   // 1. Cloud Firestore Route (Primary Serverless Cloud Engine)
   if (isFirebaseConfigured) {
     try {
-      const fsData = await firestoreService.getDashboardData(getCurrentUserId(), month);
+      const fsData = await withReadTimeout(firestoreService.getDashboardData(getCurrentUserId(), month));
       if (fsData) return fsData;
     } catch (e) {
       console.warn('Firestore getDashboard fallback:', e);
@@ -203,7 +211,7 @@ export async function getTransactions(filters = {}) {
   // 1. Cloud Firestore Route (Primary Serverless Cloud Engine)
   if (isFirebaseConfigured) {
     try {
-      const fsData = await firestoreService.getTransactions(getCurrentUserId(), filters);
+      const fsData = await withReadTimeout(firestoreService.getTransactions(getCurrentUserId(), filters));
       if (fsData) {
         // Cache transactions into local storage & offline ledger without failing the main read path
         try {

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DollarSign, User, Tag, Download, Upload, Database, Check, AlertCircle,
@@ -6,7 +6,7 @@ import {
   ExternalLink, LogOut, Bell, Info, Shield, HelpCircle, Palette, Key, CheckCircle2,
   History, ChevronRight, Sliders, Target, FileText, ArrowLeftRight, X, ArrowRight,
   Wifi, WifiOff, Laptop, CheckSquare, Edit2, Calendar, Droplets, Heart, Globe, Search, Type,
-  Camera, CalendarClock, Landmark, Lock, Smartphone, Zap, Clock
+  Camera, CalendarClock, Landmark, Lock, Smartphone, Zap, Clock, Share2, ArrowUp, ArrowDown, RotateCcw
 } from 'lucide-react';
 import CategoryIcon from '../components/CategoryIcon';
 import CustomDropdown from '../components/CustomDropdown';
@@ -15,6 +15,8 @@ import CategoryManagerModal from '../components/CategoryManagerModal';
 import FontSizeSettingsControl from '../components/FontSizeSettingsControl';
 import ComingSoonPreviewModal from '../components/common/ComingSoonPreviewModal';
 import InstallModal from '../components/InstallModal';
+import BottomSheet from '../components/common/BottomSheet';
+import { MenuSection, MenuItem, QuickActionTile } from '../components/settings/MoreComponents';
 import { useTheme } from '../context/ThemeContext';
 import { useFontSize } from '../context/FontSizeContext';
 import { useAuth } from '../context/AuthContext';
@@ -23,12 +25,19 @@ import { useLanguage, SUPPORTED_LANGUAGES } from '../context/LanguageContext';
 import { exportTransactionsToExcel, exportDataToJson } from '../services/exportService';
 import syncService from '../services/syncService';
 import notificationService from '../services/notificationService';
+import {
+  loadHomeCustomization,
+  saveHomeCustomization,
+  resetHomeCustomization,
+  HOME_CUSTOMIZATION_EVENT
+} from '../services/homeCustomizationService';
 import { APP_VERSION, APP_RELEASE_DATE, APP_INKED_VERSION, APP_SHORT_DATE } from '../constants/version';
 import GoogleSheetsExportModal from '../components/export/GoogleSheetsExportModal';
-import RecurringSubscriptionsModal from '../components/RecurringSubscriptionsModal';
-import ReceiptScannerModal from '../components/ReceiptScannerModal';
+const RecurringSubscriptionsModal = lazy(() => import('../components/RecurringSubscriptionsModal'));
+const ReceiptScannerModal = lazy(() => import('../components/ReceiptScannerModal'));
 import { getLocalTransactions, getTransactions } from '../services/api';
 import { loadCopilotPreferences, saveAiDataConsent } from '../services/chatStorageService';
+import { enqueueSharePayload } from '../services/shareBridgeService';
 import { buildMoreSearchIndex, searchMoreIndex } from '../services/moreSearchService';
 import { getComingSoonFeatures, isFeatureComingSoon } from '../constants/featureAvailability';
 
@@ -61,6 +70,8 @@ export default function Settings({
   onOpenWhatsAppAssistant,
   onOpenSmsParser,
   onOpenSpeedChips,
+  onOpenSavingsGoals,
+  onOpenRecurring,
   hasUnreadNotifs = false,
   settingsSearch: externalSettingsSearch,
   setSettingsSearch: externalSetSettingsSearch
@@ -72,6 +83,29 @@ export default function Settings({
   const { language, setLanguage, availableLanguages = SUPPORTED_LANGUAGES, t } = useLanguage();
 
   const [checkingVerification, setCheckingVerification] = useState(false);
+  const [isManualSyncing, setIsManualSyncing] = useState(false);
+
+  const handleManualSync = async () => {
+    if (isManualSyncing) return;
+    if (!navigator.onLine) {
+      showToast('You are offline. Changes will sync automatically when connected.', 'info');
+      return;
+    }
+    try {
+      setIsManualSyncing(true);
+      if (syncService.syncPending) {
+        await syncService.syncPending();
+      }
+      if (onRefreshAll) {
+        await onRefreshAll();
+      }
+      showToast('All records synced with cloud!', 'success');
+    } catch (err) {
+      showToast(err?.message || 'Sync failed. Please try again.', 'error');
+    } finally {
+      setIsManualSyncing(false);
+    }
+  };
 
   const handleCheckVerification = async () => {
     try {
@@ -102,6 +136,7 @@ export default function Settings({
   // Upcoming Features Preview Modal State
   const [activeComingSoonFeature, setActiveComingSoonFeature] = useState(null);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
+  const [isShareGuideOpen, setIsShareGuideOpen] = useState(false);
   const [aiDataConsent, setAiDataConsent] = useState(() => settings?.ai_data_consent === 'true');
 
   useEffect(() => {
@@ -288,6 +323,63 @@ export default function Settings({
     if (settings.currency) setCurrencyVal(settings.currency);
   }, [settings.user_name, user?.displayName, settings.currency]);
 
+  // Home & Small Features Customization State (synced to cloud account)
+  const [homePrefs, setHomePrefs] = useState(() => loadHomeCustomization());
+
+  useEffect(() => {
+    const syncHome = () => setHomePrefs(loadHomeCustomization());
+    window.addEventListener(HOME_CUSTOMIZATION_EVENT, syncHome);
+    return () => window.removeEventListener(HOME_CUSTOMIZATION_EVENT, syncHome);
+  }, []);
+
+  const handleToggleHomePref = (key) => {
+    const updated = saveHomeCustomization({ [key]: !homePrefs[key] });
+    setHomePrefs(updated);
+    showToast('Saved to your account', 'success');
+  };
+
+  const handleToggleQuickTool = (toolId) => {
+    const nextVal = !(homePrefs.quickTools?.[toolId] !== false);
+    const updated = saveHomeCustomization({
+      quickTools: { ...homePrefs.quickTools, [toolId]: nextVal }
+    });
+    setHomePrefs(updated);
+    showToast('Saved to your account', 'success');
+  };
+
+  const handleMoveQuickTool = (toolId, dir) => {
+    const order = [...(homePrefs.quickToolsOrder || ['checkin', 'calendar', 'goals', 'bills'])];
+    const idx = order.indexOf(toolId);
+    const nextIdx = idx + dir;
+    if (idx < 0 || nextIdx < 0 || nextIdx >= order.length) return;
+    [order[idx], order[nextIdx]] = [order[nextIdx], order[idx]];
+    const updated = saveHomeCustomization({ quickToolsOrder: order });
+    setHomePrefs(updated);
+  };
+
+  const handleResetHomePrefs = () => {
+    const updated = resetHomeCustomization();
+    setHomePrefs(updated);
+    showToast('Home customization reset to default', 'info');
+  };
+
+  const handleToggleDateCycleLang = (langCode) => {
+    const current = Array.isArray(homePrefs.dateCycleLanguages) && homePrefs.dateCycleLanguages.length > 0
+      ? homePrefs.dateCycleLanguages
+      : ['en', 'hi', 'mr', 'es'];
+    const exists = current.includes(langCode);
+    if (exists && current.length <= 1) {
+      showToast('Keep at least 1 language in the date animation', 'info');
+      return;
+    }
+    const next = exists
+      ? current.filter((c) => c !== langCode)
+      : [...current, langCode];
+    const updated = saveHomeCustomization({ dateCycleLanguages: next });
+    setHomePrefs(updated);
+    showToast('Date animation languages saved', 'success');
+  };
+
   // Notification Preferences & System Permission State
   const [notifPrefs, setNotifPrefs] = useState(() => notificationService.getPreferences());
   const [notifPermStatus, setNotifPermStatus] = useState({ platform: 'none', state: 'prompt', canPrompt: true });
@@ -300,9 +392,13 @@ export default function Settings({
   }, []);
 
   const handleUpdateNotifPref = async (patch) => {
-    if (patch.systemEnabled === true && notifPermStatus.state === 'prompt') {
+    if (patch.systemEnabled === true && notifPermStatus.state !== 'granted') {
       const res = await notificationService.requestSystemPermission();
       setNotifPermStatus({ ...notifPermStatus, ...res, canPrompt: res.state !== 'denied' });
+      if (res.state === 'denied') {
+        showToast('System notification permission denied. Enable it in browser or Android Settings.', 'info');
+        return;
+      }
     }
     const updated = notificationService.savePreferences(patch);
     setNotifPrefs(updated);
@@ -573,14 +669,16 @@ export default function Settings({
               onChange={(e) => setNewReminderTime(e.target.value)}
               className="px-2 py-1.5 rounded-xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-white/10 text-xs text-slate-800 dark:text-slate-200"
             />
-            <select
+            <CustomDropdown
               value={newReminderFreq}
-              onChange={(e) => setNewReminderFreq(e.target.value)}
-              className="px-2 py-1.5 rounded-xl bg-white dark:bg-[#0D1526] border border-slate-200 dark:border-white/10 text-xs text-slate-800 dark:text-slate-200"
-            >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-            </select>
+              onChange={setNewReminderFreq}
+              ariaLabel="Reminder frequency"
+              buttonClassName="rounded-xl bg-white dark:bg-[#0D1526] py-1.5 px-2.5"
+              options={[
+                { value: 'daily', label: 'Daily' },
+                { value: 'weekly', label: 'Weekly' }
+              ]}
+            />
             <button
               type="button"
               onClick={handleAddCustomReminder}
@@ -807,6 +905,8 @@ export default function Settings({
       openWhatsAppAssistant: onOpenWhatsAppAssistant || (() => {}),
       openSmsParser: onOpenSmsParser || (() => {}),
       openSpeedChips: onOpenSpeedChips || (() => {}),
+      openCustomizeHome: () => handleOpenModal('customize_home'),
+      openSavingsGoals: onOpenSavingsGoals || (() => {}),
       openImport: onOpenImport || (() => handleOpenModal('import')),
       openImportHistory: onOpenImportHistory || (() => handleOpenModal('export')),
       openTour: onOpenTour || (() => {}),
@@ -1708,7 +1808,25 @@ export default function Settings({
                 </div>
 
                 {/* Sub-Section D: 1-Tap Speed Chips */}
-                {onOpenSpeedChips && (
+                <button
+              type="button"
+              data-testid="more-customize-home-btn"
+              onClick={() => setActiveModal('customize_home')}
+              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Sliders size={17} className="text-[#1D72B8] dark:text-blue-400 flex-shrink-0" />
+                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">Customize Home</span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <span className="text-xs text-slate-400">
+                  {Object.values(homePrefs.quickTools || {}).filter((v) => v !== false).length}/4 tools
+                </span>
+                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
+              </div>
+            </button>
+
+            {onOpenSpeedChips && (
                   <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-white/5">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                       <Zap size={14} className="text-[#1D72B8] dark:text-[#93C5FD]" />
@@ -1734,6 +1852,32 @@ export default function Settings({
                     </div>
                   </div>
                 )}
+
+                {/* Sub-Section E: Share to Expense */}
+                <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-white/5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <Share2 size={14} className="text-[#1D72B8] dark:text-[#93C5FD]" />
+                    <span>Share to Expense</span>
+                  </label>
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50/50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        Log directly from GPay, PhonePe, Paytm &amp; Kotak811
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Share any payment screenshot or receipt to PocketNook to auto-fill amount, merchant, and UTR
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsShareGuideOpen(true)}
+                      className="px-3.5 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#165a92] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer flex-shrink-0 transition-colors"
+                    >
+                      <Share2 size={13} />
+                      <span>How it works</span>
+                    </button>
+                  </div>
+                </div>
               </div>
               )}
 
@@ -1997,263 +2141,194 @@ export default function Settings({
               </div>
             </div>
 
-            {/* Clean Finora-Style Single-Line Menu List: Finance & Account */}
-            <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setActiveModal('profile')}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <User size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">Personal Information</span>
-                </div>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
-              </button>
-
-              <button
-                type="button"
+            {/* Quick-Access 2x2 Control Centre Grid */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <QuickActionTile
+                icon={Target}
+                iconBgClass="bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA]"
+                label={t('budget', 'Budget')}
+                value={formatCurrency(parseFloat(budgetVal) || 0)}
                 onClick={() => setActiveModal('budget')}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Target size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('monthlyBudget', 'Monthly Budget')}</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className="text-xs text-slate-400 tabular-nums">{formatCurrency(parseFloat(budgetVal) || 0)}</span>
-                  <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-                </div>
-              </button>
-
-              <button
-                type="button"
+              />
+              <QuickActionTile
+                icon={Tag}
+                iconBgClass="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400"
+                label={t('categories', 'Categories')}
+                value={`${categories.length} active`}
                 onClick={() => setActiveModal('categories')}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Tag size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('categories', 'Categories')}</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className="text-xs text-slate-400">{categories.length}</span>
-                  <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Bell size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('notifications', 'Notifications')}</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className={`text-xs ${hasUnreadNotifs ? 'font-semibold text-[#1D72B8] dark:text-blue-400' : 'text-slate-400'}`}>
-                    {hasUnreadNotifs ? 'Unread' : 'On'}
-                  </span>
-                  <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveModal('security')}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Shield size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('security', 'Security & Password')}</span>
-                </div>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
-              </button>
+              />
+              <QuickActionTile
+                icon={Sliders}
+                iconBgClass="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400"
+                label="Customize"
+                value={`${Object.values(homePrefs.quickTools || {}).filter((v) => v !== false).length}/4 tools`}
+                testId="more-customize-home-btn"
+                onClick={() => setActiveModal('customize_home')}
+              />
+              <QuickActionTile
+                icon={Download}
+                iconBgClass="bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400"
+                label="Backup"
+                value="Export data"
+                onClick={() => setActiveModal('export')}
+              />
             </div>
+
+            {/* Section 1: Account & Security */}
+            <MenuSection title="Account & Security">
+              <MenuItem
+                icon={User}
+                label="Personal Information"
+                subtitle="Name, email & verification"
+                onClick={() => setActiveModal('profile')}
+              />
+              <MenuItem
+                icon={Shield}
+                label={t('security', 'Security & Password')}
+                subtitle="Password reset & account protection"
+                onClick={() => setActiveModal('security')}
+              />
+            </MenuSection>
           </div>
 
-          {/* Group 1 (Settings): Preferences */}
-          <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
-            <button
-              type="button"
+          {/* Section 2: Financial Tools & Shortcuts */}
+          <MenuSection title="Financial Tools">
+            {onOpenSpeedChips && (
+              <MenuItem
+                icon={Zap}
+                iconClassName="text-[#1D72B8] dark:text-[#60A5FA]"
+                label="Speed Chips (1-Tap)"
+                subtitle="Quick-log shortcuts on Home"
+                value="Customize"
+                onClick={onOpenSpeedChips}
+              />
+            )}
+            {onOpenSavingsGoals && (
+              <MenuItem
+                icon={Target}
+                iconClassName="text-emerald-600 dark:text-emerald-400"
+                label="Savings Goals"
+                subtitle="Track targets & milestones"
+                onClick={onOpenSavingsGoals}
+              />
+            )}
+            {onOpenRecurring && (
+              <MenuItem
+                icon={CalendarClock}
+                iconClassName="text-amber-600 dark:text-amber-400"
+                label="Recurring & Bills"
+                subtitle="Monthly bills, EMIs & subscriptions"
+                onClick={onOpenRecurring}
+              />
+            )}
+            <MenuItem
+              icon={Share2}
+              iconClassName="text-[#1D72B8] dark:text-[#60A5FA]"
+              label="Share to Expense"
+              subtitle="Auto-read shared UPI receipts"
+              value="Guide"
+              testId="more-share-to-expense-btn"
+              onClick={() => setIsShareGuideOpen(true)}
+            />
+          </MenuSection>
+
+          {/* Section 3: Data & Cloud Sync */}
+          <MenuSection title="Data & Cloud Sync">
+            <MenuItem
+              icon={RefreshCw}
+              iconClassName={`${isManualSyncing ? 'animate-spin ' : ''}text-[#1D72B8] dark:text-[#60A5FA]`}
+              label="Cloud Sync"
+              subtitle={!syncState.isOnline ? 'Offline · Saved locally' : syncState.pendingCount > 0 ? `${syncState.pendingCount} pending changes` : 'All records up to date'}
+              value={isManualSyncing ? 'Syncing...' : 'Sync Now'}
+              valueClassName="text-xs font-semibold text-[#1D72B8] dark:text-[#60A5FA]"
+              hideChevron
+              disabled={isManualSyncing}
+              onClick={handleManualSync}
+            />
+            <MenuItem
+              icon={Upload}
+              label="Import Transactions"
+              subtitle="Excel, CSV & bank statements"
+              onClick={onOpenImport}
+            />
+            {onOpenImportHistory && (
+              <MenuItem
+                icon={History}
+                label="Import History & Undo"
+                subtitle="Review or revert past imports"
+                onClick={onOpenImportHistory}
+              />
+            )}
+          </MenuSection>
+
+          {/* Section 4: App Preferences */}
+          <MenuSection title="App Preferences">
+            <MenuItem
+              icon={Moon}
+              label={t('appearanceAccessibility', 'Appearance & Text')}
+              value={<><span className="capitalize">{theme}</span> · {fontSizePx}px</>}
+              testId="more-app-font-size-row"
               onClick={() => {
                 setAppearanceModalTab('theme');
                 setActiveModal('theme');
               }}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Moon size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('appearanceAccessibility', 'Appearance')}</span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-xs text-slate-400 capitalize">{theme}</span>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-              </div>
-            </button>
-
-            <button
-              type="button"
-              data-testid="more-app-font-size-row"
-              onClick={() => {
-                setAppearanceModalTab('font');
-                setActiveModal('theme');
-              }}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Type size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('appFontSize', 'Font Size')}</span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-xs text-slate-400">{fontSizePx}px</span>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-              </div>
-            </button>
-
-            <button
-              type="button"
+            />
+            <MenuItem
+              icon={Globe}
+              label={t('language', 'Language')}
+              value={availableLanguages.find(l => l.code === language)?.nativeName || 'English'}
               onClick={() => setActiveModal('language')}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Globe size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('language', 'Language')}</span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-xs text-slate-400">{availableLanguages.find(l => l.code === language)?.nativeName || 'English'}</span>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-              </div>
-            </button>
-
-            <button
-              type="button"
-              data-testid="settings-notifications-prefs-row"
+            />
+            <MenuItem
+              icon={Calendar}
+              label="Date & Number Format"
+              value={`${homePrefs.dateFormat || 'DD/MM/YYYY'} · ${homePrefs.numberFormat === 'en-US' ? '100,000' : '1,00,000'}`}
+              testId="more-format-prefs-row"
+              onClick={() => setActiveModal('format_prefs')}
+            />
+            <MenuItem
+              icon={Bell}
+              iconClassName="text-[#1D72B8] dark:text-[#60A5FA]"
+              label="Notifications & Reminders"
+              value={hasUnreadNotifs ? 'Unread' : notifPrefs.systemEnabled ? 'On' : 'Off'}
+              valueClassName={`text-xs ${hasUnreadNotifs ? 'font-semibold text-[#1D72B8] dark:text-[#60A5FA]' : 'text-slate-400'}`}
+              testId="settings-notifications-prefs-row"
               onClick={() => setActiveModal('notifications_prefs')}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Bell size={17} className="text-[#1D72B8] dark:text-blue-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">Notifications & Reminders</span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-xs text-slate-400">{notifPrefs.systemEnabled ? 'On' : 'Off'}</span>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-              </div>
-            </button>
+            />
+          </MenuSection>
 
-            {onOpenSpeedChips && (
-              <button
-                type="button"
-                onClick={onOpenSpeedChips}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Zap size={17} className="text-[#1D72B8] dark:text-blue-400 flex-shrink-0" />
-                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">Speed Chips (1-Tap)</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className="text-xs text-slate-400">Customize</span>
-                  <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-                </div>
-              </button>
-            )}
-          </div>
-
-          {/* Group 2 (Settings): Data & Backup */}
-          <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
-            <button
-              type="button"
-              onClick={onOpenImport}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Upload size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">Import Transactions</span>
-              </div>
-              <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
-            </button>
-
-            {onOpenImportHistory && (
-              <button
-                type="button"
-                onClick={onOpenImportHistory}
-                className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <History size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                  <span className="text-sm font-medium text-slate-900 dark:text-white truncate">Import History &amp; Undo</span>
-                </div>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setActiveModal('export')}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Download size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('exportTransactions', 'Export & Backup')}</span>
-              </div>
-              <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
-            </button>
-          </div>
-
-          {/* Group 3 (Settings): App & Support */}
-          <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
-            <button
-              type="button"
+          {/* Section 5: Support & About */}
+          <MenuSection title="Support & About">
+            <MenuItem
+              icon={HelpCircle}
+              label={t('helpSupport', 'Help & Support')}
+              subtitle="App tour & developer contact"
               onClick={() => setActiveModal('help')}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <HelpCircle size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('helpSupport', 'Help & Support')}</span>
-              </div>
-              <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
-            </button>
-
-            <button
-              type="button"
+            />
+            <MenuItem
+              icon={FileText}
+              label={t('privacyPolicy', 'Privacy Policy')}
               onClick={() => setLegalModalType('privacy')}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <FileText size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">{t('privacyPolicy', 'Privacy Policy')}</span>
-              </div>
-              <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 flex-shrink-0" />
-            </button>
-
-            <button
-              type="button"
+            />
+            <MenuItem
+              icon={Info}
+              label="About PocketNook"
+              value={<span className="font-mono">{APP_VERSION}</span>}
               onClick={onOpenReleaseNotes}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Info size={17} className="text-slate-500 dark:text-slate-400 flex-shrink-0" />
-                <span className="text-sm font-medium text-slate-900 dark:text-white truncate">About PocketNook</span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-xs text-slate-400 font-mono">{APP_VERSION}</span>
-                <ChevronRight size={16} className="text-slate-300 dark:text-slate-600" />
-              </div>
-            </button>
-          </div>
+            />
+          </MenuSection>
 
-            {/* Log Out Card */}
-            <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs overflow-hidden">
-              <button
-                type="button"
-                onClick={onLogout}
-                className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-rose-50/70 dark:hover:bg-rose-950/30 transition-colors cursor-pointer text-rose-600 dark:text-rose-400"
-              >
-                <LogOut size={17} className="flex-shrink-0" />
-                <span className="text-sm font-semibold">{t('logOut', 'Log out')}</span>
-              </button>
-            </div>
+            {/* Log Out Card (with Confirmation Dialog) */}
+            <MenuSection>
+              <MenuItem
+                icon={LogOut}
+                label={t('logOut', 'Log out')}
+                danger
+                hideChevron
+                testId="more-logout-btn"
+                onClick={() => setActiveModal('logout_confirm')}
+              />
+            </MenuSection>
           </div>
           )}
 
@@ -2284,96 +2359,92 @@ export default function Settings({
       {/* ========================================================
           SUB-MODAL 1: MONTHLY BUDGET DIALOG
          ======================================================== */}
-      {activeModal === 'budget' && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in" style={{ touchAction: 'none' }}>
-          <div className="fixed inset-0" onClick={() => closeModal()} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-                  <Target size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Monthly Target Budget</h3>
-                  <p className="text-xs text-slate-400">Set your spending ceiling for {selectedMonth || 'this month'}</p>
-                </div>
-              </div>
-              <button onClick={() => closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                <X size={16} />
+      <BottomSheet
+        isOpen={activeModal === 'budget'}
+        onClose={() => closeModal()}
+        title="Monthly Target Budget"
+        subtitle={`Set your spending ceiling for ${selectedMonth || 'this month'}`}
+        icon={<Target size={18} />}
+        footer={
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const budgetKey = 'et_budget_configured_' + (user?.uid || user?.email || 'guest');
+                localStorage.setItem(budgetKey, 'true');
+                closeModal();
+                showToast('Budget setup skipped. You can configure it anytime in Settings.', 'info');
+              }}
+              className="text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer py-2"
+            >
+              Skip for now
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => closeModal()}
+                className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="budget-sheet-form"
+                disabled={saving}
+                className="px-5 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/25 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+              >
+                {saving && <RefreshCw size={13} className="animate-spin" />}
+                <span>Save Budget</span>
               </button>
             </div>
-
-            <form onSubmit={handleSaveBudget} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                  Monthly Budget Amount ({currencyVal})
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-2.5 text-base font-bold text-[#1D72B8] dark:text-[#93C5FD]">
-                    {currencyVal}
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="500"
-                    value={budgetVal}
-                    onChange={(e) => setBudgetVal(e.target.value)}
-                    placeholder="12000"
-                    className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-extrabold text-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
-                  />
-                </div>
-              </div>
-
-              {/* Quick Preset Buttons */}
-              <div className="flex flex-wrap gap-2 pt-1">
-                {[10000, 15000, 20000, 25000, 30000].map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setBudgetVal(String(amt))}
-                    className="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-[#1D72B8] hover:text-white hover:border-[#1D72B8] transition-all cursor-pointer"
-                  >
-                    {formatCurrency(amt)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center justify-between pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const budgetKey = 'et_budget_configured_' + (user?.uid || user?.email || 'guest');
-                    localStorage.setItem(budgetKey, 'true');
-                    closeModal();
-                    showToast('Budget setup skipped. You can configure it anytime in Settings.', 'info');
-                  }}
-                  className="text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                >
-                  Skip for now
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => closeModal()}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-6 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {saving && <RefreshCw size={13} className="animate-spin" />}
-                    <span>Save Budget</span>
-                  </button>
-                </div>
-              </div>
-            </form>
           </div>
-        </div>,
-        document.body
-      )}
+        }
+      >
+        <form id="budget-sheet-form" onSubmit={handleSaveBudget} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+              Monthly Budget Amount ({currencyVal})
+            </label>
+            <div className="relative">
+              <span className="absolute left-3.5 top-2.5 text-base font-bold text-[#1D72B8] dark:text-[#93C5FD]">
+                {currencyVal}
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="500"
+                value={budgetVal}
+                onChange={(e) => setBudgetVal(e.target.value)}
+                placeholder="12000"
+                className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 font-extrabold text-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
+              />
+            </div>
+          </div>
+
+          {/* Quick Preset Buttons */}
+          <div>
+            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+              Quick Presets
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[10000, 15000, 20000, 25000, 30000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => setBudgetVal(String(amt))}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    Number(budgetVal) === amt
+                      ? 'bg-[#1D72B8] text-white border-[#1D72B8] shadow-xs'
+                      : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-[#1D72B8] hover:text-white hover:border-[#1D72B8]'
+                  }`}
+                >
+                  {formatCurrency(amt)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </form>
+      </BottomSheet>
 
       {/* ========================================================
           SUB-MODAL 2: COMPREHENSIVE CATEGORIES MANAGER MODAL
@@ -2517,412 +2588,279 @@ export default function Settings({
       {/* ========================================================
           SUB-MODAL 4: EXPORT TRANSACTIONS & DATA BACKUP DIALOG
          ======================================================== */}
-      {activeModal === 'export' && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in" style={{ touchAction: 'none' }}>
-          <div className="fixed inset-0" onClick={() => closeModal()} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-                  <Download size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Export &amp; Sovereign Data</h3>
-                  <p className="text-xs text-slate-400">Download your personal financial records</p>
-                </div>
+      <BottomSheet
+        isOpen={activeModal === 'export'}
+        onClose={() => closeModal()}
+        title="Backup & Export Data"
+        subtitle="Download your personal financial records"
+        icon={<Download size={18} />}
+      >
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={handleExcelExport}
+            className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] flex items-center justify-between bg-slate-50/70 dark:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center shrink-0">
+                <FileSpreadsheet size={18} />
               </div>
-              <button onClick={() => closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-3 pt-1">
-              <div
-                className="w-full p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/10 flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02] opacity-75 select-none cursor-default"
-                title="Google Sheets export is coming soon"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-                    <FileSpreadsheet size={18} />
-                  </div>
-                  <div className="text-left">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <span>Google Sheets</span>
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-blue-500/15 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30">Coming Soon</span>
-                    </div>
-                  </div>
+              <div className="text-left min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#93C5FD]">
+                  Excel Spreadsheet (.xlsx)
                 </div>
-                <Lock size={16} className="text-slate-400 shrink-0" />
+                <div className="text-[11px] text-slate-400">Formatted workbook with monthly summaries</div>
               </div>
-
-              <button
-                type="button"
-                onClick={handleExcelExport}
-                className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center">
-                    <FileSpreadsheet size={18} />
-                  </div>
-                  <div className="text-left">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#93C5FD]">
-                      Excel Spreadsheet (.xlsx)
-                    </div>
-                    <div className="text-[11px] text-slate-400">Formatted workbook with summaries</div>
-                  </div>
-                </div>
-                <Download size={16} className="text-slate-400 group-hover:text-[#1D72B8]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleJsonExport}
-                className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center">
-                    <Database size={18} />
-                  </div>
-                  <div className="text-left">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#93C5FD]">
-                      Full JSON Data Backup
-                    </div>
-                    <div className="text-[11px] text-slate-400">Transactions &amp; user categories</div>
-                  </div>
-                </div>
-                <Download size={16} className="text-slate-400 group-hover:text-[#1D72B8]" />
-              </button>
-
-              {onOpenImportHistory && (
-                <button
-                  type="button"
-                  onClick={() => { closeModal(); onOpenImportHistory(); }}
-                  className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/30 text-[#1D72B8] flex items-center justify-center">
-                      <History size={18} />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#93C5FD]">
-                        Import History &amp; 1-Click Safe Undo
-                      </div>
-                      <div className="text-[11px] text-slate-400">View previous imports and revert batches</div>
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-400 group-hover:text-[#1D72B8]" />
-                </button>
-              )}
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+            <Download size={16} className="text-slate-400 group-hover:text-[#1D72B8] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleJsonExport}
+            className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] flex items-center justify-between bg-slate-50/70 dark:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+                <Database size={18} />
+              </div>
+              <div className="text-left min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#93C5FD]">
+                  Full JSON Data Backup
+                </div>
+                <div className="text-[11px] text-slate-400">Complete transactions &amp; custom categories</div>
+              </div>
+            </div>
+            <Download size={16} className="text-slate-400 group-hover:text-[#1D72B8] shrink-0" />
+          </button>
+        </div>
+      </BottomSheet>
 
       {/* ========================================================
           SUB-MODAL 5: SECURITY & ACCOUNT DIALOG
          ======================================================== */}
-      {activeModal === 'security' && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in" style={{ touchAction: 'none' }}>
-          <div className="fixed inset-0" onClick={() => closeModal()} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-                  <Shield size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Security &amp; Account</h3>
-                  <p className="text-xs text-slate-400">{user?.email}</p>
-                </div>
+      <BottomSheet
+        isOpen={activeModal === 'security'}
+        onClose={() => closeModal()}
+        title="Security & Account"
+        subtitle={user?.email || 'Manage account authentication'}
+        icon={<Shield size={18} />}
+      >
+        <div className="space-y-3">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 dark:text-white">Authentication Method</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                {user?.isGoogleUser ? 'Google OAuth 2.0 (Single Sign-On)' : 'Firebase Email & Password Auth'}
               </div>
-              <button onClick={() => closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                <X size={16} />
+            </div>
+            <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+              isEmailVerified || user?.isGoogleUser
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+            }`}>
+              {isEmailVerified || user?.isGoogleUser ? 'Verified' : 'Unverified'}
+            </span>
+          </div>
+
+          {!user?.isGoogleUser && (
+            <button
+              type="button"
+              onClick={handlePasswordReset}
+              className="w-full py-3 px-4 rounded-2xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Key size={14} />
+              <span>Send Password Reset Email</span>
+            </button>
+          )}
+
+          {!isEmailVerified && !user?.isGoogleUser && (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={handleCheckVerification}
+                disabled={checkingVerification}
+                className="w-full py-3 px-4 rounded-2xl bg-blue-500/10 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/20 text-xs font-bold hover:bg-blue-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all"
+              >
+                {checkingVerification ? <RefreshCw size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+                <span>Check Verification Status</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleResendEmail}
+                className="w-full py-3 px-4 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-xs font-bold hover:bg-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all"
+              >
+                <CheckCircle2 size={14} />
+                <span>Resend Email Verification Link</span>
               </button>
             </div>
-
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 space-y-1">
-                <div className="text-xs font-bold text-slate-900 dark:text-white">Authentication Method</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  {user?.isGoogleUser ? 'Google OAuth 2.0 (Single Sign-On)' : 'Firebase Email & Password Auth'}
-                </div>
-              </div>
-
-              {!user?.isGoogleUser && (
-                <button
-                  type="button"
-                  onClick={handlePasswordReset}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Key size={14} />
-                  <span>Send Password Reset Email</span>
-                </button>
-              )}
-
-              {!isEmailVerified && !user?.isGoogleUser && (
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={handleCheckVerification}
-                    disabled={checkingVerification}
-                    className="w-full py-2.5 px-4 rounded-xl bg-blue-500/10 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/20 text-xs font-bold hover:bg-blue-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all"
-                  >
-                    {checkingVerification ? <RefreshCw size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
-                    <span>Check Verification Status</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResendEmail}
-                    className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-xs font-bold hover:bg-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all"
-                  >
-                    <CheckCircle2 size={14} />
-                    <span>Resend Email Verification Link</span>
-                  </button>
-                </div>
-              )}
-
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => { closeModal(); if (onLogout) onLogout(); }}
-                  className="w-full py-2.5 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/30 text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-900/40 flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <LogOut size={14} />
-                  <span>Log Out of Account</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          )}
+        </div>
+      </BottomSheet>
 
       {/* ========================================================
           SUB-MODAL 6: HELP & SUPPORT DIALOG
          ======================================================== */}
-      {activeModal === 'help' && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in" style={{ touchAction: 'none' }}>
-          <div className="fixed inset-0" onClick={() => closeModal()} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-                  <HelpCircle size={18} />
+      <BottomSheet
+        isOpen={activeModal === 'help'}
+        onClose={() => closeModal()}
+        title="Help & Support"
+        subtitle="App tour, guides & developer contact"
+        icon={<HelpCircle size={18} />}
+      >
+        <div className="space-y-3">
+          {onOpenTour && (
+            <button
+              type="button"
+              onClick={() => { closeModal(); onOpenTour(); }}
+              className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] flex items-center justify-between bg-slate-50/70 dark:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-all cursor-pointer group"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+                  <Sparkles size={18} />
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Help &amp; Support</h3>
-                  <p className="text-xs text-slate-400">Guides, tours and contact support</p>
+                <div className="text-left min-w-0">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#93C5FD]">
+                    Quick App Tour
+                  </div>
+                  <div className="text-[11px] text-slate-400">Walk through PocketNook key features</div>
                 </div>
               </div>
-              <button onClick={() => closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                <X size={16} />
-              </button>
+              <ChevronRight size={16} className="text-slate-400 group-hover:text-[#1D72B8] shrink-0" />
+            </button>
+          )}
+
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10 space-y-2 text-xs">
+            <div className="font-bold text-slate-900 dark:text-white">Contact Developer &amp; Support</div>
+            <div className="text-slate-500 dark:text-slate-400">
+              Email: <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] dark:text-[#93C5FD] underline font-medium">raaajshinde@gmail.com</a>
             </div>
-
-            <div className="space-y-3 pt-1">
-              <button
-                type="button"
-                onClick={() => { closeModal(); if (onOpenTour) onOpenTour(); }}
-                className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 hover:border-[#1D72B8] flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02] hover:bg-blue-50/40 dark:hover:bg-blue-950/20 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/30 text-[#1D72B8] flex items-center justify-center">
-                    <Sparkles size={18} />
-                  </div>
-                  <div className="text-left">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#93C5FD]">
-                      Restart Guided Tour
-                    </div>
-                    <div className="text-[11px] text-slate-400">Review 3-step app onboarding tour</div>
-                  </div>
-                </div>
-                <ChevronRight size={16} className="text-slate-400 group-hover:text-[#1D72B8]" />
-              </button>
-
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 space-y-1 text-xs">
-                <div className="font-bold text-slate-900 dark:text-white">Contact Developer &amp; Support</div>
-                <div className="text-slate-500 dark:text-slate-400">
-                  Email: <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] dark:text-[#93C5FD] underline">raaajshinde@gmail.com</a>
-                </div>
-                <div className="text-slate-500 dark:text-slate-400 mt-2">
-                  Open Source GitHub: <a href="https://github.com/Alwaysrajshinde/Expense-Tracker" target="_blank" rel="noreferrer" className="text-[#1D72B8] dark:text-[#93C5FD] underline">Repository</a>
-                </div>
-              </div>
+            <div className="text-slate-500 dark:text-slate-400">
+              Open Source GitHub: <a href="https://github.com/Alwaysrajshinde/Expense-Tracker" target="_blank" rel="noreferrer" className="text-[#1D72B8] dark:text-[#93C5FD] underline font-medium">Repository</a>
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        </div>
+      </BottomSheet>
 
       {/* ========================================================
           SUB-MODAL 7: PROFILE EDIT DIALOG
          ======================================================== */}
-      {activeModal === 'profile' && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in" style={{ touchAction: 'none' }}>
-          <div className="fixed inset-0" onClick={() => closeModal()} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-                  <User size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">User Profile</h3>
-                  <p className="text-xs text-slate-400">Display name &amp; currency preferences</p>
-                </div>
-              </div>
-              <button onClick={() => closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                <X size={16} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Your Full Name
-                </label>
-                <input
-                  type="text"
-                  value={userNameVal}
-                  onChange={(e) => setUserNameVal(e.target.value)}
-                  placeholder="Raj Kumar"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Currency Symbol
-                </label>
-                <CustomDropdown
-                  value={currencyVal}
-                  onChange={(val) => setCurrencyVal(val)}
-                  options={[
-                    { value: '₹', label: '₹ Indian Rupee (INR)' },
-                    { value: '$', label: '$ US Dollar (USD)' },
-                    { value: '€', label: '€ Euro (EUR)' },
-                    { value: '£', label: '£ British Pound (GBP)' }
-                  ]}
-                  ariaLabel="Currency Symbol"
-                  className="w-full"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-4">
-                <button
-                  type="button"
-                  onClick={() => closeModal()}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-6 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer"
-                >
-                  {saving && <RefreshCw size={13} className="animate-spin" />}
-                  <span>Save Profile</span>
-                </button>
-              </div>
-            </form>
+      <BottomSheet
+        isOpen={activeModal === 'profile'}
+        onClose={() => closeModal()}
+        title="Personal Information"
+        subtitle="Display name & currency preferences"
+        icon={<User size={18} />}
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => closeModal()}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="profile-sheet-form"
+              disabled={saving}
+              className="px-5 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#1D4ED8] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/25 flex items-center gap-1.5 cursor-pointer"
+            >
+              {saving && <RefreshCw size={13} className="animate-spin" />}
+              <span>Save Profile</span>
+            </button>
           </div>
-        </div>,
-        document.body
-      )}
+        }
+      >
+        <form id="profile-sheet-form" onSubmit={handleSaveProfile} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+              Your Full Name
+            </label>
+            <input
+              type="text"
+              value={userNameVal}
+              onChange={(e) => setUserNameVal(e.target.value)}
+              placeholder="Raj Kumar"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+              Currency Symbol
+            </label>
+            <CustomDropdown
+              value={currencyVal}
+              onChange={(val) => setCurrencyVal(val)}
+              options={[
+                { value: '₹', label: '₹ Indian Rupee (INR)' },
+                { value: '$', label: '$ US Dollar (USD)' },
+                { value: '€', label: '€ Euro (EUR)' },
+                { value: '£', label: '£ British Pound (GBP)' }
+              ]}
+              ariaLabel="Currency Symbol"
+              className="w-full"
+            />
+          </div>
+        </form>
+      </BottomSheet>
 
       {/* ========================================================
           SUB-MODAL 8: LANGUAGE SELECTION DIALOG
          ======================================================== */}
-      {activeModal === 'language' && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in" style={{ touchAction: 'none' }}>
-          <div className="fixed inset-0" onClick={() => closeModal()} />
-          <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-                  <Globe size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Choose Language</h3>
-                  <p className="text-xs text-slate-400">Select your preferred app language</p>
-                </div>
-              </div>
-              <button onClick={() => closeModal()} aria-label="Close dialog" className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-2 pt-1">
-              {availableLanguages.map((lang) => {
-                const isSelected = language === lang.code;
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    onClick={() => {
-                      setLanguage(lang.code);
-                      showToast(`Language switched to ${lang.label}`, 'success');
-                      closeModal();
-                    }}
-                    className={`w-full p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between cursor-pointer ${
-                      isSelected
-                        ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30 ring-2 ring-[#1D72B8]/20'
-                        : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 hover:bg-slate-50 dark:hover:bg-white/[0.02]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{lang.flag}</span>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">{lang.nativeName}</div>
-                        <div className="text-[11px] text-slate-400">{lang.label}</div>
-                      </div>
-                    </div>
-                    {isSelected && (
-                      <span className="w-5 h-5 rounded-full bg-[#1D72B8] text-white flex items-center justify-center text-xs font-bold">
-                        ✓
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pt-2">
+      <BottomSheet
+        isOpen={activeModal === 'language'}
+        onClose={() => closeModal()}
+        title="Choose Language"
+        subtitle="Select your preferred app language"
+        icon={<Globe size={18} />}
+      >
+        <div className="space-y-2">
+          {availableLanguages.map((lang) => {
+            const isSelected = language === lang.code;
+            return (
               <button
+                key={lang.code}
                 type="button"
-                onClick={() => closeModal()}
-                className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer"
+                onClick={() => {
+                  setLanguage(lang.code);
+                  showToast(`Language switched to ${lang.label}`, 'success');
+                  closeModal();
+                }}
+                className={`w-full p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between cursor-pointer ${
+                  isSelected
+                    ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30 ring-2 ring-[#1D72B8]/20'
+                    : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 hover:bg-slate-50 dark:hover:bg-white/[0.02]'
+                }`}
               >
-                Close
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{lang.flag}</span>
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">{lang.nativeName}</div>
+                    <div className="text-[11px] text-slate-400">{lang.label}</div>
+                  </div>
+                </div>
+                {isSelected && (
+                  <span className="w-5 h-5 rounded-full bg-[#1D72B8] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                    ✓
+                  </span>
+                )}
               </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+            );
+          })}
+        </div>
+      </BottomSheet>
 
-      {activeModal === 'notifications_prefs' && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="fixed inset-0" onClick={() => closeModal()} />
-          <div className="relative w-full max-w-md max-h-[88vh] overflow-y-auto bg-white dark:bg-[#111B2E] rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 z-10 space-y-4 border border-slate-100 dark:border-white/10 animate-slide-up">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/10">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Notification Preferences</h3>
-              <button
-                type="button"
-                onClick={() => closeModal()}
-                aria-label="Close notification preferences"
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer"
-              >
-                <X size={15} />
-              </button>
-            </div>
-            {renderNotificationPreferences()}
-          </div>
-        </div>,
-        document.body
-      )}
+      <BottomSheet
+        isOpen={activeModal === 'notifications_prefs'}
+        onClose={() => closeModal()}
+        title="Notification Preferences"
+        subtitle="Manage alerts, reminders & daily digests"
+        icon={<Bell size={18} />}
+      >
+        {renderNotificationPreferences()}
+      </BottomSheet>
 
       {/* Global Legal Modal (Privacy Policy & Terms) */}
       <LegalModal
@@ -2941,23 +2879,25 @@ export default function Settings({
         formatCurrency={formatCurrency}
       />
 
-      {/* Recurring Subscriptions & Bills Modal */}
-      <RecurringSubscriptionsModal
-        isOpen={isRecurringModalOpen}
-        onClose={() => setIsRecurringModalOpen(false)}
-        formatCurrency={formatCurrency}
-        categories={categories}
-        onRefreshAll={onRefreshAll}
-      />
+      <Suspense fallback={null}>
+        {/* Recurring Subscriptions & Bills Modal */}
+        <RecurringSubscriptionsModal
+          isOpen={isRecurringModalOpen}
+          onClose={() => setIsRecurringModalOpen(false)}
+          formatCurrency={formatCurrency}
+          categories={categories}
+          onRefreshAll={onRefreshAll}
+        />
 
-      {/* Smart Receipt Scanner & OCR Modal */}
-      <ReceiptScannerModal
-        isOpen={isReceiptScannerModalOpen}
-        onClose={() => setIsReceiptScannerModalOpen(false)}
-        formatCurrency={formatCurrency}
-        categories={categories}
-        onRefreshAll={onRefreshAll}
-      />
+        {/* Smart Receipt Scanner & OCR Modal */}
+        <ReceiptScannerModal
+          isOpen={isReceiptScannerModalOpen}
+          onClose={() => setIsReceiptScannerModalOpen(false)}
+          formatCurrency={formatCurrency}
+          categories={categories}
+          onRefreshAll={onRefreshAll}
+        />
+      </Suspense>
 
       {/* Global Coming Soon Feature Preview Modal */}
       <ComingSoonPreviewModal
@@ -2971,6 +2911,436 @@ export default function Settings({
         isOpen={isInstallModalOpen}
         onClose={() => setIsInstallModalOpen(false)}
       />
+
+      {/* Share to Expense Guide & Sample Try-It Sheet */}
+      {isShareGuideOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 animate-fade-in"
+          data-testid="share-to-expense-guide-modal"
+          style={{ overscrollBehavior: 'contain' }}
+        >
+          <div className="fixed inset-0" onClick={() => setIsShareGuideOpen(false)} />
+          <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] flex flex-col bg-white dark:bg-[#0B1220] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden animate-slide-up">
+            <div className="px-5 pt-3 pb-3 border-b border-slate-100 dark:border-white/10 shrink-0">
+              <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-white/15 mx-auto mb-3 sm:hidden" />
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-extrabold text-[#0B1220] dark:text-white">Share to Expense</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Works with GPay, PhonePe, Paytm, Kotak811 &amp; Bank SMS
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsShareGuideOpen(false)}
+                  aria-label="Close Share to Expense guide"
+                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 pb-safe overflow-y-auto space-y-4">
+              <div className="space-y-2.5">
+                {[
+                  {
+                    step: '1',
+                    title: 'Complete a payment',
+                    desc: 'On GPay, PhonePe, Paytm, Kotak811, or copy a bank debit SMS.'
+                  },
+                  {
+                    step: '2',
+                    title: 'Tap Share on the receipt',
+                    desc: 'Use the Share Receipt / Screenshot button right after paying.'
+                  },
+                  {
+                    step: '3',
+                    title: 'Pick PocketNook',
+                    desc: 'Amount, merchant, date, and UTR auto-fill. Multiple shares queue cleanly.'
+                  }
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="p-3 rounded-2xl bg-slate-50/90 dark:bg-[#111B2E] border border-slate-200/70 dark:border-white/10 flex items-start gap-3"
+                  >
+                    <span className="w-6 h-6 rounded-full bg-[#1D72B8] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                      {item.step}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#0B1220] dark:text-white">{item.title}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsShareGuideOpen(false)}
+                  className="flex-1 py-3 rounded-2xl bg-slate-100 dark:bg-white/10 text-xs font-bold text-[#0B1220] dark:text-white cursor-pointer"
+                >
+                  Got it
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsShareGuideOpen(false);
+                    enqueueSharePayload({
+                      shareId: `sample_share_${Date.now()}`,
+                      type: 'text',
+                      text: 'Transaction Successful\nPaid to Swiggy\n₹240\nPhonePe Transaction ID T2612121052001\nUTR: 986747094062\nDebited from XXXXXXXX6949',
+                      receivedAt: Date.now()
+                    });
+                  }}
+                  className="flex-1 py-3 rounded-2xl bg-[#1D72B8] text-white text-xs font-bold cursor-pointer"
+                >
+                  Try Sample Receipt
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* ========================================================
+          SUB-MODAL: DATE & NUMBER FORMAT PREFERENCES
+         ======================================================== */}
+      {activeModal === 'format_prefs' && createPortal(
+        <div className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
+          <div className="fixed inset-0" onClick={() => closeModal()} />
+          <div
+            className="relative z-10 w-full sm:max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/60 dark:border-white/10 overflow-hidden animate-slide-up max-h-[85dvh] flex flex-col"
+            style={{ overscrollBehavior: 'contain' }}
+          >
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200/60 dark:border-white/10 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-[#1D72B8]/15 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+                  <Calendar size={16} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-extrabold text-[#0B1220] dark:text-white truncate">Date &amp; Number Format</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Synced to your account</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => closeModal()}
+                aria-label="Close format preferences"
+                className="w-8 h-8 rounded-full bg-white/80 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="p-4 pb-safe space-y-4 overflow-y-auto">
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">Date Format</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'DD/MM/YYYY', sample: '12/12/2026' },
+                    { id: 'MM/DD/YYYY', sample: '12/31/2026' },
+                    { id: 'YYYY-MM-DD', sample: '2026-12-12' }
+                  ].map((opt) => {
+                    const active = (homePrefs.dateFormat || 'DD/MM/YYYY') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          const updated = saveHomeCustomization({ dateFormat: opt.id });
+                          setHomePrefs(updated);
+                          showToast(`Date format set to ${opt.id}`, 'success');
+                        }}
+                        className={`p-2.5 rounded-2xl border text-center transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#1D72B8] border-[#1D72B8] text-white shadow-xs'
+                            : 'bg-white dark:bg-[#111B2E] border-slate-200/80 dark:border-white/10 text-[#0B1220] dark:text-white'
+                        }`}
+                      >
+                        <div className="text-[11px] font-extrabold">{opt.id}</div>
+                        <div className={`text-[10px] mt-0.5 tabular-nums ${active ? 'text-blue-100' : 'text-slate-400'}`}>{opt.sample}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">Number Grouping</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'en-IN', label: 'Indian (Lakhs)', sample: '₹1,25,000' },
+                    { id: 'en-US', label: 'International', sample: '₹125,000' }
+                  ].map((opt) => {
+                    const active = (homePrefs.numberFormat || 'en-IN') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          const updated = saveHomeCustomization({ numberFormat: opt.id });
+                          setHomePrefs(updated);
+                          showToast(`Number grouping set to ${opt.label}`, 'success');
+                        }}
+                        className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#1D72B8] border-[#1D72B8] text-white shadow-xs'
+                            : 'bg-white dark:bg-[#111B2E] border-slate-200/80 dark:border-white/10 text-[#0B1220] dark:text-white'
+                        }`}
+                      >
+                        <div className="text-xs font-bold">{opt.label}</div>
+                        <div className={`text-[11px] mt-0.5 font-mono tabular-nums ${active ? 'text-blue-100' : 'text-slate-400'}`}>{opt.sample}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* ========================================================
+          SUB-MODAL: LOGOUT CONFIRMATION DIALOG
+         ======================================================== */}
+      {activeModal === 'logout_confirm' && createPortal(
+        <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
+          <div className="fixed inset-0" onClick={() => closeModal()} />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm Sign Out"
+            className="relative z-10 w-full max-w-sm bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 shadow-2xl space-y-4 animate-scale-in"
+            style={{ overscrollBehavior: 'contain' }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <LogOut size={18} />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#0B1220] dark:text-white">Sign Out?</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {syncState.pendingCount > 0
+                    ? `${syncState.pendingCount} offline change(s) are waiting to sync.`
+                    : 'Your cloud & offline ledger remains safely stored.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => closeModal()}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-logout-btn"
+                onClick={() => {
+                  closeModal();
+                  if (onLogout) onLogout();
+                  else if (logout) logout();
+                }}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer shadow-sm"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* ========================================================
+          SUB-MODAL: CUSTOMIZE HOME & SMALL FEATURES (Account-Synced)
+         ======================================================== */}
+      {activeModal === 'customize_home' && createPortal(
+        <div className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
+          <div className="fixed inset-0" onClick={() => closeModal()} />
+          <div
+            className="relative w-full sm:max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/60 dark:border-white/10 z-10 overflow-hidden animate-slide-up max-h-[86dvh] flex flex-col"
+            style={{ overscrollBehavior: 'contain' }}
+          >
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200/60 dark:border-white/10 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-[#1D72B8]/15 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+                  <Sliders size={16} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-extrabold text-[#0B1220] dark:text-white truncate">Customize Home</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Synced automatically to your account</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => closeModal()}
+                aria-label="Close Customize Home"
+                className="w-8 h-8 rounded-full bg-white/80 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+              {/* Quick Tools Dock (Toggle & Reorder) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Quick Tools Dock</span>
+                  <span className="text-[10.5px] font-medium text-slate-400">Show &amp; reorder</span>
+                </div>
+                <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
+                  {(homePrefs.quickToolsOrder || ['checkin', 'calendar', 'goals', 'bills']).map((toolId, idx, arr) => {
+                    const meta = {
+                      checkin: { label: 'Daily Check-in', desc: 'Evening spending review', icon: CheckCircle2 },
+                      calendar: { label: 'Activity Calendar', desc: 'Day-by-day spend view', icon: Calendar },
+                      goals: { label: 'Savings Goals', desc: 'Track targets & milestones', icon: Target },
+                      bills: { label: 'Recurring & Bills', desc: 'Upcoming bills & EMIs', icon: CalendarClock }
+                    }[toolId];
+                    if (!meta) return null;
+                    const Icon = meta.icon;
+                    const enabled = homePrefs.quickTools?.[toolId] !== false;
+                    return (
+                      <div key={toolId} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-xl bg-[#1D72B8]/10 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                            <Icon size={15} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[#0B1220] dark:text-white truncate">{meta.label}</div>
+                            <div className="text-[10.5px] text-slate-400 truncate">{meta.desc}</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => handleMoveQuickTool(toolId, -1)}
+                            aria-label={`Move ${meta.label} up`}
+                            className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                          >
+                            <ArrowUp size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === arr.length - 1}
+                            onClick={() => handleMoveQuickTool(toolId, 1)}
+                            aria-label={`Move ${meta.label} down`}
+                            className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                          >
+                            <ArrowDown size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={enabled}
+                            aria-label={`Toggle ${meta.label}`}
+                            onClick={() => handleToggleQuickTool(toolId)}
+                            className={`ml-1 w-10 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
+                              enabled ? 'bg-[#1D72B8]' : 'bg-slate-300 dark:bg-white/20'
+                            }`}
+                          >
+                            <span className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Overview Sections */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 px-1 block">Home Sections</span>
+                <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
+                  {[
+                    { key: 'showTodayWeekStrip', label: 'Today & This Week Strip', desc: 'Quick daily and weekly spend pills' },
+                    { key: 'showSpeedChips', label: '1-Tap Speed Chips', desc: 'Quick-log shortcut pills on Home' },
+                    { key: 'showTopCategories', label: 'Where Your Money Went', desc: 'Top spending categories breakdown' },
+                    { key: 'multilingualDate', label: 'Multilingual Date Cycle', desc: 'Cycle header date across supported languages' }
+                  ].map((item) => {
+                    const enabled = homePrefs[item.key] !== false;
+                    return (
+                      <div key={item.key} className="px-3.5 py-2.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[#0B1220] dark:text-white truncate">{item.label}</div>
+                            <div className="text-[10.5px] text-slate-400 truncate">{item.desc}</div>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={enabled}
+                            aria-label={`Toggle ${item.label}`}
+                            onClick={() => handleToggleHomePref(item.key)}
+                            className={`w-10 h-6 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                              enabled ? 'bg-[#1D72B8]' : 'bg-slate-300 dark:bg-white/20'
+                            }`}
+                          >
+                            <span className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${enabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                          </button>
+                        </div>
+                        {item.key === 'multilingualDate' && enabled && (
+                          <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                            {SUPPORTED_LANGUAGES.map((langOpt) => {
+                              const selected = (homePrefs.dateCycleLanguages || ['en', 'hi', 'mr', 'es']).includes(langOpt.code);
+                              return (
+                                <button
+                                  key={langOpt.code}
+                                  type="button"
+                                  onClick={() => handleToggleDateCycleLang(langOpt.code)}
+                                  className={`px-2.5 py-1 min-h-[30px] rounded-full text-[11px] font-semibold border transition-all cursor-pointer flex items-center gap-1 ${
+                                    selected
+                                      ? 'bg-[#1D72B8] border-[#1D72B8] text-white shadow-xs'
+                                      : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                                  }`}
+                                >
+                                  <span>{langOpt.nativeName}</span>
+                                  {selected && <Check size={11} strokeWidth={2.8} />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Shortcut to Speed Chips + Reset */}
+              <div className="flex items-center gap-2 pt-1 pb-safe">
+                {onOpenSpeedChips && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeModal();
+                      onOpenSpeedChips();
+                    }}
+                    className="flex-1 min-h-[42px] px-3 py-2 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 text-xs font-bold text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Zap size={14} />
+                    <span>Edit Speed Chips</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleResetHomePrefs}
+                  className="min-h-[42px] px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw size={13} />
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

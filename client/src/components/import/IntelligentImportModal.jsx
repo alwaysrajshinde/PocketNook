@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   X, 
   Upload, 
@@ -27,6 +28,7 @@ import { parseFile, parsePastedText } from '../../services/import/fileParser';
 import { autoDetectColumnMapping, saveMappingTemplate, getSavedMappingTemplate } from '../../services/import/columnMapper';
 import { detectBankSignature, reconcileStatementArithmetic, SUPPORTED_BANKS } from '../../services/import/bankStatementDetector';
 import { detectDuplicates } from '../../services/import/duplicateDetector';
+import CustomDropdown from '../CustomDropdown';
 import { transformRowsToCandidates, executeImport, undoImportBatch } from '../../services/import/importService';
 import { useAuth } from '../../context/AuthContext';
 import * as api from '../../services/api';
@@ -350,123 +352,150 @@ export default function IntelligentImportModal({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
       
-      <div className="relative w-full max-w-5xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[92vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in">
+      <div
+        className="relative w-full max-w-5xl bg-white dark:bg-[#111B2E] rounded-t-3xl sm:rounded-3xl shadow-2xl z-10 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden border border-slate-200/80 dark:border-white/10 transition-colors animate-slide-up sm:animate-scale-in"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         
         {/* ========================================================
             TOP MODAL HEADER & STEP PROGRESS
             ======================================================== */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0 bg-slate-50/50 dark:bg-white/[0.02]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#371485] to-[#763cf8] text-white flex items-center justify-center shadow-md shadow-blue-600/30">
-              <Upload size={20} />
+        <div className="bg-gradient-to-b from-[#DDEEFF]/85 to-white dark:from-[#122643] dark:to-[#111B2E] border-b border-slate-200/70 dark:border-white/10 flex-shrink-0">
+          <div className="w-10 h-1 rounded-full bg-slate-300/80 dark:bg-white/20 mx-auto mt-2.5 sm:hidden" />
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-6 pt-3 pb-3.5 sm:py-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-[#1D72B8] text-white flex items-center justify-center shadow-md shadow-blue-900/25 shrink-0">
+                <Upload size={19} />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-extrabold text-[#0B1220] dark:text-white flex items-center gap-2 flex-wrap">
+                  <span className="truncate">Intelligent Import</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1D72B8]/12 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA] whitespace-nowrap shrink-0">
+                    Step {currentStep} of 7
+                  </span>
+                </h2>
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Excel, CSV, Bank Statements &amp; Paste</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>Intelligent Expense Import</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA]">
-                  Step {currentStep} of 7
-                </span>
-              </h2>
-              <p className="text-xs text-slate-400">Excel, CSV, Bank Statements &amp; Direct Paste</p>
-            </div>
-          </div>
 
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer"
-          >
-            <X size={18} />
-          </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close import modal"
+              className="w-8 h-8 rounded-full bg-white/80 dark:bg-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer shrink-0 shadow-xs"
+            >
+              <X size={17} />
+            </button>
+          </div>
+          {/* 7-step progress indicator */}
+          <div className="px-4 sm:px-6 pb-3 flex items-center gap-1.5" aria-hidden="true">
+            {[1, 2, 3, 4, 5, 6, 7].map((step) => (
+              <div
+                key={step}
+                className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                  step <= currentStep
+                    ? 'bg-[#1D72B8] dark:bg-[#60A5FA]'
+                    : 'bg-slate-200/80 dark:bg-white/10'
+                }`}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Global Error Banner */}
         {parseError && (
-          <div className="px-6 py-2.5 bg-rose-50 dark:bg-rose-950/50 border-b border-rose-200 dark:border-rose-800 flex items-center justify-between text-xs text-rose-700 dark:text-rose-300">
+          <div className="px-4 sm:px-6 py-2.5 bg-rose-50 dark:bg-rose-950/50 border-b border-rose-200 dark:border-rose-800 flex items-center justify-between text-xs text-rose-700 dark:text-rose-300">
             <div className="flex items-center gap-2">
               <AlertCircle size={15} className="flex-shrink-0" />
               <span>{parseError}</span>
             </div>
-            <button onClick={() => setParseError('')} className="hover:opacity-75"><X size={14} /></button>
+            <button onClick={() => setParseError('')} className="hover:opacity-75 cursor-pointer"><X size={14} /></button>
           </div>
         )}
 
         {/* ========================================================
             MODAL BODY (DYNAMIC STEP ROUTING)
             ======================================================== */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-6 text-slate-700 dark:text-slate-300">
+        <div className="p-4 sm:p-6 pb-safe overflow-y-auto flex-1 space-y-5 text-slate-700 dark:text-slate-300">
           
           {/* STEP 1: SELECT IMPORT SOURCE & BANK */}
           {currentStep === 1 && (
-            <div className="space-y-6">
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Choose Import Source</h3>
+            <div className="space-y-4 sm:space-y-6">
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-bold text-[#0B1220] dark:text-white">Choose Import Source</h3>
                 <p className="text-xs text-slate-400">Select how your financial transactions are stored</p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => setImportSource('excel')}
-                  className={`p-5 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
+                  className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 sm:block sm:space-y-2 ${
                     importSource === 'excel'
-                      ? 'border-[#1D72B8] bg-blue-50/50 dark:bg-blue-900/20 shadow-md ring-2 ring-[#1D72B8]/20'
+                      ? 'border-[#1D72B8] bg-blue-50/60 dark:bg-blue-900/20 shadow-sm ring-2 ring-[#1D72B8]/20'
                       : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-[#1D72B8] flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-[#1D72B8] flex items-center justify-center font-bold shrink-0">
                     <FileSpreadsheet size={20} />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-white">Excel / CSV Spreadsheet</h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Import records from <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> files with custom column detection.
-                  </p>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-[#0B1220] dark:text-white">Excel / CSV Spreadsheet</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Import records from <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> files with custom column detection.
+                    </p>
+                  </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setImportSource('bank')}
-                  className={`p-5 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
+                  className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 sm:block sm:space-y-2 ${
                     importSource === 'bank'
-                      ? 'border-[#1D72B8] bg-blue-50/50 dark:bg-blue-900/20 shadow-md ring-2 ring-[#1D72B8]/20'
+                      ? 'border-[#1D72B8] bg-blue-50/60 dark:bg-blue-900/20 shadow-sm ring-2 ring-[#1D72B8]/20'
                       : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center font-bold shrink-0">
                     <Building2 size={20} />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-white">Bank Statement</h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Statements from SBI, HDFC, ICICI, Axis, Kotak with smart UPI merchant cleaning.
-                  </p>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-[#0B1220] dark:text-white">Bank Statement</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Statements from SBI, HDFC, ICICI, Axis, Kotak with smart UPI merchant cleaning.
+                    </p>
+                  </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setImportSource('paste')}
-                  className={`p-5 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
+                  className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex items-start gap-3 sm:block sm:space-y-2 ${
                     importSource === 'paste'
-                      ? 'border-[#1D72B8] bg-blue-50/50 dark:bg-blue-900/20 shadow-md ring-2 ring-[#1D72B8]/20'
+                      ? 'border-[#1D72B8] bg-blue-50/60 dark:bg-blue-900/20 shadow-sm ring-2 ring-[#1D72B8]/20'
                       : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 flex items-center justify-center font-bold">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 flex items-center justify-center font-bold shrink-0">
                     <Clipboard size={20} />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-white">Direct Clipboard Paste</h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Copy and paste table cells directly from Excel, Google Sheets, or web banking portals.
-                  </p>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm text-[#0B1220] dark:text-white">Direct Clipboard Paste</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Copy and paste table cells directly from Excel, Google Sheets, or web banking portals.
+                    </p>
+                  </div>
                 </button>
               </div>
 
               {/* Optional Bank Account Nickname */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 space-y-3">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/10 space-y-3">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-[#1D72B8]" />
+                  <ShieldCheck size={16} className="text-[#1D72B8] shrink-0" />
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     Associate with Bank Account (Optional)
                   </span>
@@ -474,15 +503,13 @@ export default function IntelligentImportModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1">Bank Name</label>
-                    <select
+                    <CustomDropdown
                       value={selectedBankId}
-                      onChange={(e) => setSelectedBankId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#111B2E] border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
-                    >
-                      {SUPPORTED_BANKS.map(b => (
-                        <option key={b.id} value={b.id}>{b.name}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setSelectedBankId(val)}
+                      options={SUPPORTED_BANKS.map((b) => ({ value: b.id, label: b.name }))}
+                      ariaLabel="Bank Name"
+                      className="w-full"
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1">Account Nickname (e.g. HDFC Salary - XX4092)</label>
@@ -491,17 +518,17 @@ export default function IntelligentImportModal({
                       placeholder="e.g. Salary Account"
                       value={accountNickname}
                       onChange={(e) => setAccountNickname(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#111B2E] border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
+                      className="w-full px-3 py-2.5 rounded-xl text-xs bg-white dark:bg-[#111B2E] border border-slate-200 dark:border-white/10 focus:outline-none focus:border-[#1D72B8]"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex justify-end pt-1">
                 <button
                   type="button"
                   onClick={() => setCurrentStep(2)}
-                  className="px-6 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto justify-center px-6 py-3 sm:py-2.5 rounded-2xl sm:rounded-xl bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold transition-all shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Continue</span>
                   <ArrowRight size={14} />
@@ -1233,6 +1260,7 @@ export default function IntelligentImportModal({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -11,7 +11,7 @@ import {
 } from './offlineStorage';
 import * as firestoreService from './firestoreService';
 import { isFirebaseConfigured, db } from '../firebase/config';
-import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 
 class SyncService {
   constructor() {
@@ -149,12 +149,13 @@ class SyncService {
             }
           } else if (action === 'update') {
             const docRef = doc(db, 'users', userId, 'transactions', String(targetId));
-            await updateDoc(docRef, {
+            await setDoc(docRef, {
               ...payload,
+              id: targetId,
               sync_status: 'synced',
               synced_at: new Date().toISOString(),
               updated_at: serverTimestamp()
-            });
+            }, { merge: true });
 
             const monthKey = payload.month_key || (payload.date ? payload.date.slice(0, 7) : null);
             if (monthKey) {

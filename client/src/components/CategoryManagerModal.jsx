@@ -964,7 +964,7 @@ export default function CategoryManagerModal({
                     type="button"
                     onClick={handleConfirmArchive}
                     disabled={actionLoading}
-                    className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md shadow-blue-600/30 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="w-full py-2 rounded-xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold transition-all shadow-md shadow-blue-900/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {actionLoading && <RefreshCw size={12} className="animate-spin" />}
                     <span>Archive Category</span>

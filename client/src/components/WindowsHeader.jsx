@@ -109,20 +109,6 @@ export default function WindowsHeader({
             />
           )}
 
-          {onOpenWhatsAppAssistant && (
-            <button
-              type="button"
-              onClick={onOpenWhatsAppAssistant}
-              data-testid="ai-assistant-btn"
-              aria-label="Open PocketNook AI Assistant"
-              className="relative h-9 px-3.5 rounded-full bg-gradient-to-tr from-[#1D72B8] via-[#38BDF8] to-[#6366F1] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm shadow-sky-500/30 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
-              <Sparkles size={13} />
-              <span>Ask AI</span>
-            </button>
-          )}
-
           {onOpenAddExpense && (
             <button
               type="button"

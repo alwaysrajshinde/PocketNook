@@ -51,12 +51,12 @@ export default function AppUpdateCard({
   return (
     <div
       data-testid="app-updates-panel"
-      className={`rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#16132A] ${compact ? 'p-3.5 space-y-3' : 'p-4 sm:p-5 space-y-3.5'} transition-colors`}
+      className={`rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#111B2E] ${compact ? 'p-3.5 space-y-3' : 'p-4 sm:p-5 space-y-3.5'} transition-colors`}
     >
       {/* Version Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-[#281D4C] text-[#6C47FF] dark:text-[#C084FC] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
             <ShieldCheck size={18} />
           </div>
           <div className="min-w-0">
@@ -68,7 +68,7 @@ export default function AppUpdateCard({
             </p>
           </div>
         </div>
-        <span className="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-900/40 text-[#6C47FF] dark:text-[#C084FC]">
+        <span className="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA]">
           v{webVer}
         </span>
       </div>

@@ -175,7 +175,7 @@ export default function FontSizeSettingsControl({
         </div>
 
         <div 
-          className="p-4 rounded-2xl bg-gradient-to-br from-blue-500/10 via-purple-500/5 to-transparent border border-[#1D72B8]/20 space-y-2"
+          className="p-4 rounded-2xl bg-blue-50/60 dark:bg-white/[0.04] border border-[#1D72B8]/20 space-y-2"
           data-testid="font-live-preview-box"
         >
           <div className="flex items-center justify-between">

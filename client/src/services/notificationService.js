@@ -13,10 +13,24 @@
 function getCurrentUserId() {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return 'guest';
   try {
-    return localStorage.getItem('expense_tracker_current_user_id') || 'guest';
+    const direct = localStorage.getItem('expense_tracker_current_user_id');
+    if (direct) return direct;
+    const rawSession = localStorage.getItem('expense_tracker_auth_session');
+    if (rawSession) {
+      const parsed = JSON.parse(rawSession);
+      if (parsed?.uid) return String(parsed.uid);
+    }
+    return 'guest';
   } catch {
     return 'guest';
   }
+}
+
+function getLocalDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -413,11 +427,27 @@ export async function emitNotification({
   const items = loadStoredNotifications(userId);
 
   if (eventKey) {
-    const existing = items.find((n) => n.eventKey === eventKey);
+    const existingIdx = items.findIndex((n) => n.eventKey === eventKey);
+    const existing = existingIdx >= 0 ? items[existingIdx] : null;
     if (existing) {
-      return null;
-    }
-    if (cooldownMs > 0) {
+      if (cooldownMs > 0) {
+        const cooldowns = getCooldownMap(userId);
+        const lastAt = cooldowns[eventKey] || existing.createdAt || 0;
+        if (now - lastAt < cooldownMs) {
+          // If title/body changed (e.g. pending sync count updated), refresh existing card in place
+          if (existing.title !== title || existing.body !== body) {
+            const updatedItems = items.map((n, idx) => (
+              idx === existingIdx ? { ...n, title, body, route, actionText } : n
+            ));
+            saveStoredNotifications(updatedItems, userId);
+            notifySubscribers();
+          }
+          return null;
+        }
+      } else {
+        return null;
+      }
+    } else if (cooldownMs > 0) {
       const cooldowns = getCooldownMap(userId);
       const lastAt = cooldowns[eventKey] || 0;
       if (now - lastAt < cooldownMs) {
@@ -442,7 +472,10 @@ export async function emitNotification({
     dismissed: false
   };
 
-  saveStoredNotifications([record, ...items], userId);
+  const nextItems = eventKey
+    ? [record, ...items.filter((n) => n.eventKey !== eventKey)]
+    : [record, ...items];
+  saveStoredNotifications(nextItems, userId);
   if (eventKey) {
     setCooldownTimestamp(eventKey, now, userId);
   }
@@ -532,11 +565,12 @@ export async function evaluateBudgetAlerts({ totalSpent, budget, percentSpent, m
   const prefs = getPreferences();
   const numericBudget = Number(budget) || 0;
   const numericSpent = Number(totalSpent) || 0;
-  const pct = Number(percentSpent) || 0;
+  const pct = Math.round(Number(percentSpent) || 0);
   const fmt = typeof formatCurrency === 'function' ? formatCurrency : (v) => `₹${Math.round(v)}`;
-  const monthKey = month || new Date().toISOString().slice(0, 7);
+  const currentMonthKey = getLocalDateKey().slice(0, 7);
+  const monthKey = month || currentMonthKey;
 
-  if (numericBudget <= 0) return;
+  if (numericBudget <= 0 || monthKey !== currentMonthKey) return;
 
   if (pct >= 100 && prefs.notify100) {
     await emitNotification({
@@ -571,7 +605,7 @@ export async function evaluateSyncAlert({ pendingCount = 0, isOnline = true } = 
   const prefs = getPreferences();
   if (!prefs.syncAlerts || pendingCount <= 0) return;
 
-  const dayKey = new Date().toISOString().slice(0, 10);
+  const dayKey = getLocalDateKey();
   await emitNotification({
     eventKey: `pending-sync-${dayKey}-${pendingCount > 0 ? 'has' : 'none'}`,
     type: 'info',
@@ -610,7 +644,7 @@ export async function evaluateBackupReminder() {
   const daysSince = (Date.now() - lastBackupAt) / (1000 * 60 * 60 * 24);
   if (daysSince < 14) return;
 
-  const weekKey = new Date().toISOString().slice(0, 10);
+  const weekKey = getLocalDateKey();
   await emitNotification({
     eventKey: `backup-reminder-${weekKey}`,
     type: 'reminder',
@@ -800,7 +834,7 @@ export async function initializeNotifications() {
         await native.addListener('localNotificationReceived', (notif) => {
           // Ensure scheduled reminders that fire while foregrounded also appear once in-app
           if (!notif?.title) return;
-          const eventKey = notif.extra?.notificationId || `sys_${notif.id}_${new Date().toISOString().slice(0, 10)}`;
+          const eventKey = notif.extra?.notificationId || `sys_${notif.id}_${getLocalDateKey()}`;
           emitNotification({
             eventKey,
             type: 'reminder',
@@ -819,6 +853,7 @@ export async function initializeNotifications() {
   }
 
   await syncSchedules();
+  notifySubscribers();
 }
 
 export async function sendTestNotification() {
@@ -827,13 +862,13 @@ export async function sendTestNotification() {
     const req = await requestSystemPermission();
     perm = { ...perm, ...req };
   }
-  if (perm.state !== 'granted') {
-    return { ok: false, state: perm.state };
-  }
 
   const native = getNativeLocalNotifications();
   const id = Math.floor(Date.now() % 1000000000) + 9000;
   if (native && typeof native.schedule === 'function') {
+    if (perm.state !== 'granted') {
+      return { ok: false, state: perm.state };
+    }
     await ensureAndroidChannels();
     await native.schedule({
       notifications: [
@@ -845,9 +880,20 @@ export async function sendTestNotification() {
           smallIcon: 'ic_stat_pocketnook',
           iconColor: '#1D72B8',
           schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
-          extra: { route: { action: 'daily-checkin' } }
+          extra: { route: { action: 'add-expense' } }
         }
       ]
+    });
+    await emitNotification({
+      eventKey: `test-notif-${Date.now()}`,
+      type: 'reminder',
+      category: 'reminders',
+      channelId: 'pocketnook_reminders',
+      title: 'PocketNook Test Notification',
+      body: 'System notifications are working! Tap to open Add Expense.',
+      route: { action: 'add-expense' },
+      actionText: 'Add Expense',
+      systemNotify: false
     });
     return { ok: true, state: 'granted' };
   }
@@ -858,9 +904,12 @@ export async function sendTestNotification() {
     category: 'reminders',
     channelId: 'pocketnook_reminders',
     title: 'PocketNook Test Notification',
-    body: 'Notifications are working!',
+    body: perm.state === 'granted'
+      ? 'System and in-app notifications are working!'
+      : 'In-app Notification Centre is working!',
     route: { action: 'add-expense' },
-    systemNotify: true
+    actionText: 'Add Expense',
+    systemNotify: perm.state === 'granted'
   });
   return { ok: true, state: perm.state };
 }

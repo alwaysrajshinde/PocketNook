@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, TrendingUp, TrendingDown, BarChart2, Info } from 'lucide-react';
 import { computeWeeklyRecap } from '../services/habitAnalyticsService';
 
@@ -21,13 +22,16 @@ export default function WeeklyRecapModal({
 
   const recap = computeWeeklyRecap(transactions);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
       data-testid="weekly-recap-modal"
     >
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md max-h-[88vh] overflow-y-auto soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 z-10 space-y-4 border border-white/40 dark:border-white/10">
+      <div
+        className="relative w-full sm:max-w-md max-h-[88dvh] overflow-y-auto soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 pb-safe z-10 space-y-4 border border-white/40 dark:border-white/10 animate-slide-up"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-[#1D72B8]/15 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
@@ -113,6 +117,7 @@ export default function WeeklyRecapModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

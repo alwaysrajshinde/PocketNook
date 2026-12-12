@@ -1,7 +1,15 @@
-import { getTransactions } from './api';
+import { getTransactions, getCurrentUserId, updateSettings } from './api';
 
 export const SPEED_CHIPS_KEY = 'expense_tracker_speed_chips';
 export const SPEED_CHIPS_EVENT = 'expense_tracker_speed_chips_changed';
+
+function getScopedSpeedChipsKey(userId = getCurrentUserId()) {
+  return `${SPEED_CHIPS_KEY}_${userId || 'guest'}`;
+}
+
+function getScopedSpeedChipsTsKey(userId = getCurrentUserId()) {
+  return `${SPEED_CHIPS_KEY}_ts_${userId || 'guest'}`;
+}
 
 export const DEFAULT_SPEED_CHIPS = [
   { id: 'sc_chai', label: 'Chai', icon: '☕', amount: 20, category: 'Food & Dining', paymentMode: 'UPI' },
@@ -13,9 +21,10 @@ export const DEFAULT_SPEED_CHIPS = [
 
 export const CHIP_EMOJI_OPTIONS = ['☕', '🍱', '🛺', '🥛', '🥪', '🚕', '🚇', '🛒', '⚡', '🎬', '💊', '💳'];
 
-export function loadSpeedChips() {
+export function loadSpeedChips(userId = getCurrentUserId()) {
   try {
-    const stored = localStorage.getItem(SPEED_CHIPS_KEY);
+    const scoped = localStorage.getItem(getScopedSpeedChipsKey(userId));
+    const stored = scoped || localStorage.getItem(SPEED_CHIPS_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -24,19 +33,60 @@ export function loadSpeedChips() {
   return DEFAULT_SPEED_CHIPS;
 }
 
-export function saveSpeedChips(chips) {
+export function saveSpeedChips(chips, userId = getCurrentUserId()) {
   try {
-    localStorage.setItem(SPEED_CHIPS_KEY, JSON.stringify(chips));
+    const now = Date.now();
+    const payload = JSON.stringify(chips);
+    localStorage.setItem(getScopedSpeedChipsKey(userId), payload);
+    localStorage.setItem(getScopedSpeedChipsTsKey(userId), String(now));
+    localStorage.setItem(SPEED_CHIPS_KEY, payload);
     window.dispatchEvent(new Event(SPEED_CHIPS_EVENT));
+    updateSettings({
+      speed_chips_json: payload,
+      speed_chips_updated_at: String(now)
+    }).catch(() => {});
   } catch (e) {}
 }
 
-export function resetSpeedChips() {
+export function resetSpeedChips(userId = getCurrentUserId()) {
   try {
+    const now = Date.now();
+    localStorage.removeItem(getScopedSpeedChipsKey(userId));
+    localStorage.setItem(getScopedSpeedChipsTsKey(userId), String(now));
     localStorage.removeItem(SPEED_CHIPS_KEY);
     window.dispatchEvent(new Event(SPEED_CHIPS_EVENT));
+    updateSettings({
+      speed_chips_json: JSON.stringify(DEFAULT_SPEED_CHIPS),
+      speed_chips_updated_at: String(now)
+    }).catch(() => {});
   } catch (e) {}
   return DEFAULT_SPEED_CHIPS;
+}
+
+export function hydrateSpeedChipsFromSettings(settings = {}, userId = getCurrentUserId()) {
+  if (!settings?.speed_chips_json || typeof localStorage === 'undefined') return;
+  try {
+    const cloudChips = JSON.parse(settings.speed_chips_json);
+    if (!Array.isArray(cloudChips) || cloudChips.length === 0) return;
+    const key = getScopedSpeedChipsKey(userId);
+    const tsKey = getScopedSpeedChipsTsKey(userId);
+    const localTs = Number(localStorage.getItem(tsKey) || 0);
+    const cloudTs = Number(settings.speed_chips_updated_at || 0);
+    const hasLocal = Boolean(localStorage.getItem(key));
+
+    if (!hasLocal || cloudTs > localTs || (cloudTs === 0 && localTs === 0)) {
+      const payload = JSON.stringify(cloudChips);
+      localStorage.setItem(key, payload);
+      if (cloudTs > 0) localStorage.setItem(tsKey, String(cloudTs));
+      localStorage.setItem(SPEED_CHIPS_KEY, payload);
+      window.dispatchEvent(new Event(SPEED_CHIPS_EVENT));
+    } else if (localTs > cloudTs && hasLocal) {
+      updateSettings({
+        speed_chips_json: localStorage.getItem(key),
+        speed_chips_updated_at: String(localTs)
+      }).catch(() => {});
+    }
+  } catch (e) {}
 }
 
 function pickEmoji(label = '', category = '') {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X, ExternalLink, RefreshCw, CheckCircle2, AlertCircle, FileSpreadsheet,
   Calendar, Layers, ShieldCheck, Check, Sparkles, ArrowRight, WifiOff, FileText,
@@ -180,11 +181,14 @@ export default function GoogleSheetsExportModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
       <div className="fixed inset-0" onClick={() => !exporting && onClose()} />
 
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto">
+      <div
+        className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90dvh] overflow-y-auto"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
@@ -512,6 +516,7 @@ export default function GoogleSheetsExportModal({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
