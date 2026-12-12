@@ -11,9 +11,12 @@
   --border-color: rgba(226, 232, 240, 0.9);
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --accent-primary: #2563eb;
-  --accent-navy: #132242;
-  --accent-purple: #2563eb;
+  --accent-primary: #1D72B8;
+  --accent-primary-hover: #165C96;
+  --accent-navy: #0B1220;
+  --accent-purple: #1D72B8;
+  --pn-radius-card: 1rem;
+  --pn-radius-sheet: 1.5rem;
   --app-font-size: 16px;
   --app-font-scale: 1;
   --app-font-size-num: 16;
@@ -58,9 +61,10 @@ html.dark, html.theme-dark {
   --border-color: rgba(255, 255, 255, 0.08);
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --accent-primary: #3b82f6;
+  --accent-primary: #60A5FA;
+  --accent-primary-hover: #3B82F6;
   --accent-navy: #ffffff;
-  --accent-purple: #3b82f6;
+  --accent-purple: #60A5FA;
 }
 
 /* Safe Area Insets for Native Android Edge-to-Edge & Mobile PWA */
@@ -940,4 +944,12 @@ button:active:not(:disabled), [role="button"]:active:not(:disabled) {
     scroll-behavior: auto !important;
     transform: none !important;
   }
+}
+
+/* 13. Android WebView IME / Keyboard Suggestions Compatibility */
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
 }

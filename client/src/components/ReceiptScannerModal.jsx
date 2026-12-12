@@ -1,10 +1,12 @@
 import React, { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Camera, Upload, X, CheckCircle2, AlertCircle, ShieldCheck,
   RefreshCw, Sparkles, FileText, ArrowRight, DollarSign, Calendar
 } from 'lucide-react';
 import { processReceiptFile, saveScannedReceiptExpense } from '../services/receiptScannerService';
 import { useToast } from '../context/ToastContext';
+import CustomDropdown from './CustomDropdown';
 
 export default function ReceiptScannerModal({
   isOpen,
@@ -96,12 +98,15 @@ export default function ReceiptScannerModal({
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[10040] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
       data-testid="receipt-scanner-modal"
     >
-      <div className="relative w-full max-w-3xl bg-white dark:bg-[#111B2E] rounded-3xl border border-slate-200/80 dark:border-blue-500/20 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
+      <div
+        className="relative w-full max-w-3xl bg-white dark:bg-[#111B2E] rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] animate-scale-in"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         
         {/* Header */}
         <div className="px-6 py-4.5 border-b border-slate-100 dark:border-blue-500/10 flex items-center justify-between bg-gradient-to-r from-emerald-500/5 via-transparent to-blue-500/5">
@@ -303,46 +308,39 @@ export default function ReceiptScannerModal({
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                       Category
                     </label>
-                    <select
-                      data-testid="receipt-extracted-category"
+                    <CustomDropdown
                       value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
-                    >
-                      {categories.length > 0 ? (
-                        categories.map(c => (
-                          <option key={c.id || c.name} value={c.name}>{c.name}</option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="Food & Dining">Food &amp; Dining</option>
-                          <option value="Groceries">Groceries</option>
-                          <option value="Shopping">Shopping</option>
-                          <option value="Transportation">Transportation</option>
-                          <option value="Healthcare">Healthcare</option>
-                          <option value="Utilities">Utilities</option>
-                          <option value="Other">Other</option>
-                        </>
-                      )}
-                    </select>
+                      onChange={setCategory}
+                      searchable
+                      ariaLabel="Receipt category"
+                      className="w-full"
+                      buttonClassName="rounded-xl bg-slate-50 dark:bg-white/[0.03] py-2.5 text-sm font-normal"
+                      options={
+                        categories.length > 0
+                          ? categories.map((c) => ({ value: c.name, label: c.name, color: c.color }))
+                          : ['Food & Dining', 'Groceries', 'Shopping', 'Transportation', 'Healthcare', 'Utilities', 'Other']
+                      }
+                    />
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                       Payment Mode
                     </label>
-                    <select
-                      data-testid="receipt-extracted-payment"
+                    <CustomDropdown
                       value={paymentMethod}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
-                    >
-                      <option value="UPI">UPI / GPay / PhonePe</option>
-                      <option value="Cash">Cash</option>
-                      <option value="Credit Card">Credit Card</option>
-                      <option value="Debit Card">Debit Card</option>
-                      <option value="Net Banking">Net Banking</option>
-                    </select>
+                      onChange={setPaymentMethod}
+                      ariaLabel="Receipt payment mode"
+                      className="w-full"
+                      buttonClassName="rounded-xl bg-slate-50 dark:bg-white/[0.03] py-2.5 text-sm font-normal"
+                      options={[
+                        { value: 'UPI', label: 'UPI / GPay / PhonePe' },
+                        { value: 'Cash', label: 'Cash' },
+                        { value: 'Credit Card', label: 'Credit Card' },
+                        { value: 'Debit Card', label: 'Debit Card' },
+                        { value: 'Net Banking', label: 'Net Banking' }
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -377,6 +375,7 @@ export default function ReceiptScannerModal({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

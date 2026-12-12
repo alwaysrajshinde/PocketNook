@@ -212,9 +212,10 @@ export default function BudgetModal({
       onClick={handleDismiss}
       style={{
         touchAction: 'none',
+        overscrollBehavior: 'contain',
         transition: `opacity ${isBackdropVisible ? 280 : exitMs}ms ${isBackdropVisible ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'ease-in'}`
       }}
-      className={`fixed inset-0 z-50 flex items-center justify-center p-5 bg-slate-950/60 backdrop-blur-md ${
+      className={`fixed inset-0 z-[10040] flex items-center justify-center p-5 bg-slate-950/60 backdrop-blur-md ${
         isBackdropVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >

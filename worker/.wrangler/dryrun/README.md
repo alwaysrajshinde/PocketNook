@@ -1,0 +1,1 @@
+This folder contains the built output assets for the worker "pocketnook-ai-chat" generated at 2026-11-25T09:18:46.488Z.

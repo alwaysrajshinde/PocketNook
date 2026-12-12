@@ -34,6 +34,8 @@ export function buildMoreSearchIndex(context = {}) {
     openWhatsAppAssistant = () => {},
     openSmsParser = () => {},
     openSpeedChips = () => {},
+    openCustomizeHome = () => {},
+    openSavingsGoals = () => {},
     openImport = () => {},
     openImportHistory = () => {},
     openTour = () => {},
@@ -57,6 +59,28 @@ export function buildMoreSearchIndex(context = {}) {
     // ==========================================
     // 1. PROFILE & ACCOUNT (Parent: Profile & Account)
     // ==========================================
+    {
+      id: 'customize_home_manage',
+      title: 'Customize Home & Quick Tools',
+      subtitle: 'Show, hide or reorder Check-in, Calendar, Goals, Bills and date languages',
+      parentCategory: 'Preferences',
+      keywords: 'customize home layout quick tools dock check-in calendar goals bills multilingual date',
+      aliases: ['Home Tools', 'Customize Dashboard', 'Home Sections'],
+      icon: Sliders,
+      color: '#1D72B8',
+      action: () => openCustomizeHome()
+    },
+    {
+      id: 'savings_goals_manage',
+      title: 'Savings Goals',
+      subtitle: 'Create and track savings targets & milestones',
+      parentCategory: 'Financial Management',
+      keywords: 'savings goals target emergency fund milestone',
+      aliases: ['Goals', 'Targets'],
+      icon: Target,
+      color: '#10B981',
+      action: () => openSavingsGoals()
+    },
     {
       id: 'speed_chips_manage',
       title: 'Speed Chips (1-Tap Quick Log)',

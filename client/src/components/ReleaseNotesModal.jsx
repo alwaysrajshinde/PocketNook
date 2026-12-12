@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import PocketNookLogo from './PocketNookLogo';
 import { Sparkles, X, Check, Smartphone, Palette, ShieldCheck, Zap, Layers, History, ArrowRight, FileSpreadsheet, WifiOff, Tag, LayoutDashboard, Calendar, Clock } from 'lucide-react';
 import { APP_VERSION, APP_RELEASE_DATE, APP_RELEASE_TIME, APP_SHORT_DATE, APP_INKED_VERSION } from '../constants/version';
@@ -63,10 +64,13 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
     }
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl p-6 z-10 border border-slate-100 dark:border-white/10 space-y-5 animate-scale-in max-h-[90vh] flex flex-col">
+      <div
+        className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl p-6 z-10 border border-slate-200/80 dark:border-white/10 space-y-5 animate-scale-in max-h-[88dvh] flex flex-col"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
           <div className="flex items-center gap-2.5">
@@ -164,12 +168,13 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
           </span>
           <button
             onClick={onClose}
-            className="py-2 px-5 bg-gradient-to-r from-[#1D72B8] to-[#3B82F6] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/25 hover:opacity-95 transition-all cursor-pointer"
+            className="py-2 px-5 bg-[#1D72B8] hover:bg-[#165C96] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-900/25 transition-all cursor-pointer"
           >
             Got it, thanks!
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

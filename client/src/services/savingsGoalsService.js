@@ -8,6 +8,8 @@
 import { getCurrentUserId, updateSettings } from './api.js';
 
 const GOALS_KEY_PREFIX = 'expense_tracker_savings_goals_';
+const GOALS_TS_PREFIX = 'expense_tracker_savings_goals_ts_';
+export const SAVINGS_GOALS_EVENT = 'savings_goals_updated';
 
 export function loadSavingsGoals(userId = getCurrentUserId()) {
   if (typeof localStorage === 'undefined') return [];
@@ -23,8 +25,15 @@ export function loadSavingsGoals(userId = getCurrentUserId()) {
 export function saveSavingsGoals(goals = [], userId = getCurrentUserId()) {
   if (typeof localStorage === 'undefined') return goals;
   try {
-    localStorage.setItem(`${GOALS_KEY_PREFIX}${userId || 'guest'}`, JSON.stringify(goals));
-    updateSettings({ savings_goals_json: JSON.stringify(goals) }).catch(() => {});
+    const now = Date.now();
+    const payload = JSON.stringify(goals);
+    localStorage.setItem(`${GOALS_KEY_PREFIX}${userId || 'guest'}`, payload);
+    localStorage.setItem(`${GOALS_TS_PREFIX}${userId || 'guest'}`, String(now));
+    window.dispatchEvent(new CustomEvent(SAVINGS_GOALS_EVENT, { detail: { goals } }));
+    updateSettings({
+      savings_goals_json: payload,
+      savings_goals_updated_at: String(now)
+    }).catch(() => {});
   } catch {}
   return goals;
 }
@@ -33,8 +42,22 @@ export function hydrateSavingsGoalsFromSettings(settings = {}, userId = getCurre
   if (!settings?.savings_goals_json || typeof localStorage === 'undefined') return;
   try {
     const cloudGoals = JSON.parse(settings.savings_goals_json);
-    if (Array.isArray(cloudGoals) && loadSavingsGoals(userId).length === 0) {
-      localStorage.setItem(`${GOALS_KEY_PREFIX}${userId || 'guest'}`, JSON.stringify(cloudGoals));
+    if (!Array.isArray(cloudGoals)) return;
+    const key = `${GOALS_KEY_PREFIX}${userId || 'guest'}`;
+    const tsKey = `${GOALS_TS_PREFIX}${userId || 'guest'}`;
+    const localTs = Number(localStorage.getItem(tsKey) || 0);
+    const cloudTs = Number(settings.savings_goals_updated_at || 0);
+    const localGoals = loadSavingsGoals(userId);
+
+    if (localGoals.length === 0 || cloudTs > localTs || (cloudTs === 0 && localTs === 0)) {
+      localStorage.setItem(key, JSON.stringify(cloudGoals));
+      if (cloudTs > 0) localStorage.setItem(tsKey, String(cloudTs));
+      window.dispatchEvent(new CustomEvent(SAVINGS_GOALS_EVENT, { detail: { goals: cloudGoals } }));
+    } else if (localTs > cloudTs && localGoals.length > 0) {
+      updateSettings({
+        savings_goals_json: JSON.stringify(localGoals),
+        savings_goals_updated_at: String(localTs)
+      }).catch(() => {});
     }
   } catch {}
 }

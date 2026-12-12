@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Bell,
@@ -108,35 +109,38 @@ export default function NotificationsModal({
     return true;
   });
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 pb-safe z-10 space-y-4 border border-white/50 dark:border-white/10 animate-scale-in">
+      <div
+        className="relative w-full sm:max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl p-4 sm:p-5 pb-safe z-10 space-y-4 border border-white/50 dark:border-white/10 animate-scale-in max-h-[88dvh] flex flex-col"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/60 dark:border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#1D72B8]/15 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center">
-              <Bell size={16} />
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/60 dark:border-white/10">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#1D72B8]/15 text-[#1D72B8] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+              <Bell size={15} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Notifications</h3>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">Notifications</h3>
                 {hasUnread && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#1D72B8] text-white">
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#1D72B8] text-white shrink-0">
                     {unreadNotifications.length}
                   </span>
                 )}
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {hasUnread && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="px-2.5 py-1 rounded-full bg-white/80 dark:bg-white/10 text-[11px] font-bold text-[#1D72B8] dark:text-[#93C5FD] hover:bg-white flex items-center gap-1 cursor-pointer"
+                className="px-2 sm:px-2.5 py-1 min-h-[30px] rounded-full bg-white/80 dark:bg-white/10 text-[10px] sm:text-[11px] font-bold text-[#1D72B8] dark:text-[#93C5FD] hover:bg-white flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <CheckCheck size={12} />
+                <CheckCheck size={11} />
                 <span>Read all</span>
               </button>
             )}
@@ -146,18 +150,18 @@ export default function NotificationsModal({
                 onClick={handleClearAll}
                 title="Clear all notifications"
                 aria-label="Clear all notifications"
-                className="w-8 h-8 rounded-full bg-white/80 hover:bg-rose-50 dark:bg-white/10 dark:hover:bg-rose-500/20 flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-300 transition-colors cursor-pointer"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/80 hover:bg-rose-50 dark:bg-white/10 dark:hover:bg-rose-500/20 flex items-center justify-center text-slate-500 hover:text-rose-600 dark:text-slate-300 transition-colors cursor-pointer"
               >
-                <Trash2 size={14} />
+                <Trash2 size={13} />
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close notifications"
-              className="w-8 h-8 rounded-full bg-white/80 hover:bg-white dark:bg-white/10 dark:hover:bg-white/15 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/80 hover:bg-white dark:bg-white/10 dark:hover:bg-white/15 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
             >
-              <X size={15} />
+              <X size={14} />
             </button>
           </div>
         </div>
@@ -174,7 +178,7 @@ export default function NotificationsModal({
               key={tab.id}
               type="button"
               onClick={() => setNotifFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3.5 min-h-[34px] py-1.5 rounded-full text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 notifFilter === tab.id
                   ? 'bg-[#0B1220] dark:bg-[#1D72B8] text-white shadow-xs'
                   : 'bg-white/80 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-white'
@@ -239,7 +243,7 @@ export default function NotificationsModal({
                         <Icon size={14} />
                       </span>
                       <span
-                        className={`text-xs font-bold truncate ${
+                        className={`text-xs font-bold line-clamp-2 leading-snug ${
                           isFeatured
                             ? 'text-white'
                             : isRead
@@ -261,13 +265,13 @@ export default function NotificationsModal({
                           onClick={(e) => handleMarkAsRead(e, n.id)}
                           title="Mark as read"
                           aria-label={`Mark ${n.title} as read`}
-                          className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                             isFeatured
                               ? 'bg-white/15 hover:bg-white/25 text-white'
                               : 'bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/50 text-[#1D72B8] dark:text-[#93C5FD]'
                           }`}
                         >
-                          <Check size={11} strokeWidth={2.5} />
+                          <Check size={12} strokeWidth={2.5} />
                         </button>
                       ) : (
                         <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-0.5">
@@ -280,23 +284,23 @@ export default function NotificationsModal({
                         onClick={(e) => handleDismiss(e, n.id)}
                         title="Dismiss"
                         aria-label={`Dismiss ${n.title}`}
-                        className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                           isFeatured
                             ? 'text-slate-300 hover:bg-white/15 hover:text-white'
                             : 'text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-white/10'
                         }`}
                       >
-                        <X size={11} />
+                        <X size={12} />
                       </button>
                     </div>
                   </div>
 
-                  <p className={`text-xs leading-relaxed pl-6 ${isFeatured ? 'text-slate-300' : 'text-slate-600 dark:text-slate-400'}`}>
+                  <p className={`text-xs leading-relaxed pl-[38px] ${isFeatured ? 'text-slate-300' : 'text-slate-600 dark:text-slate-400'}`}>
                     {n.body}
                   </p>
 
                   {n.actionText && (
-                    <div className="pl-6 pt-0.5">
+                    <div className="pl-[38px] pt-0.5">
                       <span
                         className={`text-[11px] font-bold inline-flex items-center gap-1 ${
                           isFeatured ? 'text-blue-300' : 'text-[#1D72B8] dark:text-[#93C5FD]'
@@ -313,6 +317,7 @@ export default function NotificationsModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

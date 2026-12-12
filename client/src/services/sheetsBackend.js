@@ -3,15 +3,25 @@
  * Calculates real-time dashboard metrics, reports, and aggregates from synchronized Google Sheets records.
  */
 
-// Helper: Get Today's Date in YYYY-MM-DD
-export function getTodayDateStr() {
-  const d = new Date();
-  return d.toISOString().slice(0, 10);
+// Helper: Get Today's Date in local YYYY-MM-DD (avoids UTC midnight shift in IST)
+export function getTodayDateStr(refDate = new Date()) {
+  const y = refDate.getFullYear();
+  const m = String(refDate.getMonth() + 1).padStart(2, '0');
+  const d = String(refDate.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
-// Helper: Check if date is in the same week
+function parseLocalDate(dateStr) {
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  const parts = dateStr.slice(0, 10).split('-').map((v) => parseInt(v, 10));
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+
+// Helper: Check if date is in the same Monday-Sunday week (local timezone)
 function isDateInCurrentWeek(dateStr, refDate = new Date()) {
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
+  if (!d) return false;
   const now = new Date(refDate);
   const startOfWeek = new Date(now);
   const day = startOfWeek.getDay() || 7;
@@ -23,6 +33,23 @@ function isDateInCurrentWeek(dateStr, refDate = new Date()) {
   endOfWeek.setHours(23, 59, 59, 999);
 
   return d >= startOfWeek && d <= endOfWeek;
+}
+
+export function isTransferTransaction(t) {
+  if (!t) return false;
+  return Boolean(t.is_transfer || t.type === 'transfer');
+}
+
+export function isIncomeTransaction(t) {
+  if (!t || isTransferTransaction(t)) return false;
+  return Boolean(t.type === 'income' || (t.category && t.category.toLowerCase() === 'income' && !t.is_refund));
+}
+
+export function getNetExpenseAmount(t) {
+  if (!t || isTransferTransaction(t) || isIncomeTransaction(t)) return 0;
+  let amt = parseFloat(t.amount) || 0;
+  if ((t.is_refund || t.type === 'refund') && amt > 0) amt = -amt;
+  return amt;
 }
 
 /**
@@ -139,45 +166,43 @@ export function computeReportsFromTransactions(transactions = [], selectedMonth 
   const paymentMap = {};
 
   monthTransactions.forEach(t => {
-    let amt = parseFloat(t.amount) || 0;
-    const isCredit = Boolean(t.is_refund || t.type === 'income' || amt < 0 || (t.category && t.category.toLowerCase() === 'income'));
-
-    if (isCredit) {
-      totalIncome += Math.abs(amt);
-    } else {
-      totalSpent += amt;
+    if (isTransferTransaction(t)) {
+      return;
     }
-
-    // Exclude internal transfers from category spending calculations
-    if (t.is_transfer || t.type === 'transfer') {
+    if (isIncomeTransaction(t)) {
+      totalIncome += Math.abs(parseFloat(t.amount) || 0);
       return;
     }
 
+    const amt = getNetExpenseAmount(t);
+    totalSpent += amt;
+
     const cat = t.category || 'Other';
     if (!categoryMap[cat]) categoryMap[cat] = { total: 0, count: 0 };
-    categoryMap[cat].total += Math.abs(amt);
+    categoryMap[cat].total += amt;
     categoryMap[cat].count += 1;
 
     const pm = t.payment_mode || 'UPI';
     if (!paymentMap[pm]) paymentMap[pm] = { total: 0, count: 0 };
-    paymentMap[pm].total += Math.abs(amt);
+    paymentMap[pm].total += amt;
     paymentMap[pm].count += 1;
   });
 
-  // Category breakdown
+  // Category breakdown (net of refunds)
   const categoryBreakdown = Object.keys(categoryMap).map(catName => {
     const cat = categoryMap[catName];
     const meta = categoryMeta.find(c => c.name.toLowerCase() === catName.toLowerCase());
-    const pct = totalSpent > 0 ? Math.round((cat.total / totalSpent) * 1000) / 10 : 0;
+    const netCatTotal = Math.max(0, cat.total);
+    const pct = totalSpent > 0 ? Math.round((netCatTotal / totalSpent) * 1000) / 10 : 0;
     return {
       category: catName,
-      total: Math.round(cat.total),
+      total: Math.round(netCatTotal),
       tx_count: cat.count,
       percentage: Math.max(0, pct),
       icon: meta?.icon || 'Tag',
       color: meta?.color || '#6C47FF'
     };
-  }).sort((a, b) => b.total - a.total);
+  }).filter(c => c.total > 0 || c.tx_count > 0).sort((a, b) => b.total - a.total);
 
   // Donut slices: Group top categories + "Other" so slices always complete 100% of the circle
   const positiveCats = categoryBreakdown.filter(c => c.total > 0);
@@ -223,24 +248,26 @@ export function computeReportsFromTransactions(transactions = [], selectedMonth 
     }
   }
 
-  // Payment breakdown
+  // Payment breakdown (net of refunds)
   const paymentBreakdown = Object.keys(paymentMap).map(pm => {
     const p = paymentMap[pm];
-    const pct = totalSpent > 0 ? Math.round((p.total / totalSpent) * 1000) / 10 : 0;
+    const netPmTotal = Math.max(0, p.total);
+    const pct = totalSpent > 0 ? Math.round((netPmTotal / totalSpent) * 1000) / 10 : 0;
     return {
       payment_mode: pm,
-      total: Math.round(p.total),
+      total: Math.round(netPmTotal),
       tx_count: p.count,
       percentage: Math.max(0, pct)
     };
-  }).sort((a, b) => b.total - a.total);
+  }).filter(p => p.total > 0 || p.tx_count > 0).sort((a, b) => b.total - a.total);
 
-  // Monthly trend for last 6 months
+  // Monthly spending trend for last 6 months (expenses net of refunds; excludes income & transfers)
   const monthlyTotals = {};
   transactions.forEach(t => {
+    if (isTransferTransaction(t) || isIncomeTransaction(t)) return;
     const mk = t.month_key || (t.date ? t.date.slice(0, 7) : '');
     if (mk && mk.match(/^\d{4}-\d{2}$/)) {
-      monthlyTotals[mk] = (monthlyTotals[mk] || 0) + (parseFloat(t.amount) || 0);
+      monthlyTotals[mk] = (monthlyTotals[mk] || 0) + getNetExpenseAmount(t);
     }
   });
 
@@ -270,11 +297,17 @@ export function computeReportsFromTransactions(transactions = [], selectedMonth 
     });
   }
 
+  const roundedSpent = Math.round(totalSpent);
+  const roundedIncome = Math.round(totalIncome);
+  const netBalance = Math.round(totalIncome - totalSpent);
+  const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalSpent) / totalIncome) * 1000) / 10 : null;
+
   return {
     month: selectedMonth,
-    total_spent: Math.round(totalSpent),
-    total_income: Math.round(totalIncome),
-    net_balance: Math.round(totalIncome - totalSpent),
+    total_spent: roundedSpent,
+    total_income: roundedIncome,
+    net_balance: netBalance,
+    savings_rate: savingsRate,
     tx_count: monthTransactions.length,
     budget: budget,
     remaining_budget: Math.round(budget - totalSpent),
@@ -298,6 +331,7 @@ export function computeYearlyReportFromTransactions(transactions = [], selectedY
   });
 
   let totalSpent = 0;
+  let totalIncome = 0;
   const monthMap = {};
   const categoryMap = {};
   const paymentMap = {};
@@ -314,11 +348,14 @@ export function computeYearlyReportFromTransactions(transactions = [], selectedY
   });
 
   yearTransactions.forEach(t => {
-    if (t.is_transfer || t.type === 'transfer' || t.type === 'income') {
+    if (isTransferTransaction(t)) {
       return;
     }
-    let amt = parseFloat(t.amount) || 0;
-    if (t.is_refund && amt > 0) amt = -amt;
+    if (isIncomeTransaction(t)) {
+      totalIncome += Math.abs(parseFloat(t.amount) || 0);
+      return;
+    }
+    const amt = getNetExpenseAmount(t);
     totalSpent += amt;
 
     const mKey = (t.date ? t.date.slice(5, 7) : (t.month_key ? t.month_key.slice(5, 7) : '01'));
@@ -396,6 +433,8 @@ export function computeYearlyReportFromTransactions(transactions = [], selectedY
   return {
     year: yearStr,
     total_spent: Math.round(totalSpent),
+    total_income: Math.round(totalIncome),
+    net_savings: Math.round(totalIncome - totalSpent),
     tx_count: yearTransactions.length,
     monthly_average: Math.round(totalSpent / 12),
     highest_month: highestMonth,

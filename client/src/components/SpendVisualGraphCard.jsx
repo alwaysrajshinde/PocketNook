@@ -223,7 +223,7 @@ export default function SpendVisualGraphCard({
 
   const zoneMeta = {
     rest: { badge: 'Quiet Pause', cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30', icon: Wind },
-    calm: { badge: 'Calm Flow', cls: 'bg-violet-500/25 text-violet-200 border-violet-400/30', icon: Wind },
+    calm: { badge: 'Calm Flow', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/30', icon: Wind },
     warm: { badge: 'Active Day', cls: 'bg-amber-500/20 text-amber-200 border-amber-400/30', icon: Activity },
     peak: { badge: 'Peak Wave', cls: 'bg-rose-500/25 text-rose-200 border-rose-400/35', icon: Flame }
   }[activePoint?.zone || 'calm'];
@@ -232,13 +232,13 @@ export default function SpendVisualGraphCard({
   return (
     <section
       data-testid="spend-graph-card"
-      className="relative overflow-hidden rounded-3xl bg-[#110C24] text-white p-4 sm:p-5 border border-white/10 shadow-xl shadow-purple-950/25 select-none"
+      className="relative overflow-hidden rounded-3xl dark-matte-card text-white p-4 sm:p-5 border border-white/10 shadow-xl shadow-blue-950/25 select-none"
     >
       {/* Living Ambient Glow Background */}
       <div
         aria-hidden="true"
         className="aura-orb-primary pointer-events-none absolute -top-16 -left-14 w-56 h-56 rounded-full blur-3xl opacity-45"
-        style={{ background: 'radial-gradient(circle, #7C3AED, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, #1D72B8, transparent 70%)' }}
       />
       <div
         aria-hidden="true"
@@ -250,7 +250,7 @@ export default function SpendVisualGraphCard({
         {/* Header + Quick Snap Pills (Zero Numbers) */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="space-y-0.5 min-w-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-bold tracking-wide text-purple-100">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-bold tracking-wide text-sky-100">
               <Sparkles size={11} className="text-emerald-300" />
               <span>Liquid Spend Wave</span>
             </span>

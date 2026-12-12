@@ -177,6 +177,11 @@ export default function AuthGate({ children }) {
       setOnboardingStep(isRaj ? 'vault' : 'sync');
 
       const result = await actionFn();
+      if (!result) {
+        setOnboardingStep(null);
+        setSubmitting(false);
+        return null;
+      }
       await new Promise(r => setTimeout(r, 300));
 
       setOnboardingStep('ready');
@@ -237,9 +242,27 @@ export default function AuthGate({ children }) {
     await handleFlowTransition(() => registerWithEmail(resolvedRegEmail, regPassword, regName), resolvedRegEmail);
   };
 
-  // Submit Google Sign In
+  // Submit Google Sign In (call loginWithGoogle synchronously inside click event so browser never blocks popup)
   const handleGoogleSignIn = async () => {
-    await handleFlowTransition(() => loginWithGoogle());
+    setErrorMsg('');
+    setSubmitting(true);
+    setOnboardingStep('auth');
+    try {
+      const result = await loginWithGoogle();
+      if (!result) {
+        setOnboardingStep(null);
+        setSubmitting(false);
+        return;
+      }
+      setOnboardingStep('ready');
+      await new Promise(r => setTimeout(r, 200));
+      setOnboardingStep(null);
+      setSubmitting(false);
+    } catch (err) {
+      setErrorMsg(err.message || 'Google Sign-In failed. Please try again.');
+      setOnboardingStep(null);
+      setSubmitting(false);
+    }
   };
 
   // Submit Password Reset
@@ -483,7 +506,7 @@ export default function AuthGate({ children }) {
               <button
                 type="button"
                 onClick={() => { setActiveAuthTab('signin'); setErrorMsg(''); }}
-                className={`py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${activeAuthTab === 'signin'
+                className={`min-h-[38px] py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${activeAuthTab === 'signin'
                   ? 'bg-[#1D72B8] text-white shadow-xs'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                   }`}
@@ -493,7 +516,7 @@ export default function AuthGate({ children }) {
               <button
                 type="button"
                 onClick={() => { setActiveAuthTab('signup'); setErrorMsg(''); }}
-                className={`py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${activeAuthTab === 'signup'
+                className={`min-h-[38px] py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${activeAuthTab === 'signup'
                   ? 'bg-[#1D72B8] text-white shadow-xs'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                   }`}
@@ -517,7 +540,7 @@ export default function AuthGate({ children }) {
                       required
                       name="email"
                       autoComplete="email"
-                      placeholder="username (auto @gmail.com)"
+                      placeholder="username"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full pl-10 pr-24 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
@@ -538,7 +561,7 @@ export default function AuthGate({ children }) {
                     <button
                       type="button"
                       onClick={() => { setShowForgotModal(true); setForgotEmail(email); }}
-                      className="text-[11px] font-semibold text-[#1D72B8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      className="py-1 text-[11px] font-semibold text-[#1D72B8] dark:text-[#60A5FA] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -607,7 +630,7 @@ export default function AuthGate({ children }) {
                       required
                       name="email"
                       autoComplete="email"
-                      placeholder="username (auto @gmail.com)"
+                      placeholder="username"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       className="w-full pl-10 pr-24 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
@@ -727,7 +750,7 @@ export default function AuthGate({ children }) {
                 window.location.hash = '#privacy';
                 setCurrentHash('#privacy');
               }}
-              className="hover:text-[#1D72B8] dark:hover:text-[#60A5FA] transition-colors underline cursor-pointer"
+              className="py-1.5 hover:text-[#1D72B8] dark:hover:text-[#60A5FA] transition-colors underline cursor-pointer"
             >
               Privacy Policy
             </button>
@@ -738,7 +761,7 @@ export default function AuthGate({ children }) {
                 window.location.hash = '#terms';
                 setCurrentHash('#terms');
               }}
-              className="hover:text-[#1D72B8] dark:hover:text-[#60A5FA] transition-colors underline cursor-pointer"
+              className="py-1.5 hover:text-[#1D72B8] dark:hover:text-[#60A5FA] transition-colors underline cursor-pointer"
             >
               Terms of Service
             </button>

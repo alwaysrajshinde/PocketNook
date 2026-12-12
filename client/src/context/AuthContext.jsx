@@ -9,6 +9,8 @@ import {
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithCredential,
   confirmPasswordReset,
   applyActionCode,
@@ -24,9 +26,22 @@ import { clearAllTokens, getGoogleClientId } from '../services/googleSheetsServi
 const AuthContext = createContext();
 const STORAGE_KEY = 'expense_tracker_auth_session';
 
+function readSavedAuthSession() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+    const session = JSON.parse(saved);
+    if (session && (session.is_demo || (session.expires_at && session.expires_at > Date.now()))) {
+      return session;
+    }
+  } catch (e) {}
+  return null;
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState(() => readSavedAuthSession());
+  const [isLoading, setIsLoading] = useState(() => !readSavedAuthSession());
   const [authError, setAuthError] = useState(null);
 
   // Monitor Firebase Auth state or restore saved session
@@ -66,8 +81,15 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let unsubscribe = null;
+    const bootGuardTimer = setTimeout(() => setIsLoading(false), 2500);
 
     if (isFirebaseConfigured && auth) {
+      getRedirectResult(auth).catch((err) => {
+        if (err && err.code && err.code !== 'auth/popup-closed-by-user') {
+          setAuthError(err.message || 'Google Sign-In redirect failed.');
+        }
+      });
+
       unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         try {
           if (firebaseUser) {
@@ -91,7 +113,8 @@ export function AuthProvider({ children }) {
             };
             setUser(sessionData);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionData));
-            await ensureUserProfile(firebaseUser.uid, firebaseUser.email, sessionData.name);
+            setIsLoading(false);
+            ensureUserProfile(firebaseUser.uid, firebaseUser.email, sessionData.name).catch(() => {});
           } else {
             // Check if local demo session exists
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -139,6 +162,7 @@ export function AuthProvider({ children }) {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
+      clearTimeout(bootGuardTimer);
       if (unsubscribe) unsubscribe();
       window.removeEventListener('focus', checkVerificationStatus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -247,7 +271,18 @@ export function AuthProvider({ children }) {
         } else {
           const provider = new GoogleAuthProvider();
           provider.setCustomParameters({ prompt: 'select_account' });
-          result = await signInWithPopup(auth, provider);
+          try {
+            result = await signInWithPopup(auth, provider);
+          } catch (popupErr) {
+            if (
+              popupErr?.code === 'auth/popup-blocked' ||
+              popupErr?.code === 'auth/operation-not-supported-in-this-environment'
+            ) {
+              await signInWithRedirect(auth, provider);
+              return null;
+            }
+            throw popupErr;
+          }
         }
 
         const fbUser = result.user;
@@ -276,6 +311,9 @@ export function AuthProvider({ children }) {
         let msg = err.message;
         if (err.code === 'auth/account-exists-with-different-credential') {
           msg = 'An account already exists with this email using a different sign-in method. Please use email & password.';
+        } else if (err.code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+          msg = `Domain "${host}" is not authorized in Firebase Console > Authentication > Settings > Authorized domains.`;
         }
         setAuthError(msg);
         throw new Error(msg);

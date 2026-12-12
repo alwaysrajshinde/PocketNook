@@ -4,6 +4,7 @@ import CategoryIcon from '../components/CategoryIcon';
 import CustomDropdown from '../components/CustomDropdown';
 import { getYearlyReports } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import { getLocalMonthKey } from '../utils/localDate';
 
 export default function Reports({
   reportsData,
@@ -67,7 +68,7 @@ export default function Reports({
     monthly_trend = []
   } = reportsData;
 
-  const currentCalendarMonth = new Date().toISOString().slice(0, 7);
+  const currentCalendarMonth = getLocalMonthKey();
   const currentIdx = availableMonths.indexOf(selectedMonth);
 
   // Future months are strictly disabled; past months only enabled if historical data exists
@@ -389,45 +390,60 @@ export default function Reports({
       {/* 4 Summary Stat Cards (Reference Screen 3 Icon-Badge Card Style) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Spend */}
-        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
-            <BarChart2 size={18} strokeWidth={1.9} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3 transition-colors min-w-0">
+          <div className="flex items-center gap-2 lg:contents">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+              <BarChart2 size={16} strokeWidth={1.9} />
+            </div>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight lg:hidden">
               {t('totalSpent', 'Total Spend')}
             </span>
-            <span className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums truncate block">
+          </div>
+          <div className="min-w-0">
+            <span className="hidden lg:block text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              {t('totalSpent', 'Total Spend')}
+            </span>
+            <span className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums block">
               {formatCurrency(total_spent)}
             </span>
           </div>
         </div>
 
         {/* Total Income / Refunds */}
-        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-            <TrendingUp size={18} strokeWidth={1.9} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3 transition-colors min-w-0">
+          <div className="flex items-center gap-2 lg:contents">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+              <TrendingUp size={16} strokeWidth={1.9} />
+            </div>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight lg:hidden">
               {t('incomeCredits', 'Income & Credits')}
             </span>
-            <span className="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums truncate block">
+          </div>
+          <div className="min-w-0">
+            <span className="hidden lg:block text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              {t('incomeCredits', 'Income & Credits')}
+            </span>
+            <span className="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums block">
               {formatCurrency(total_income || 0)}
             </span>
           </div>
         </div>
 
         {/* Net Balance */}
-        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center flex-shrink-0">
-            <Layers size={18} strokeWidth={1.9} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3 transition-colors min-w-0">
+          <div className="flex items-center gap-2 lg:contents">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center flex-shrink-0">
+              <Layers size={16} strokeWidth={1.9} />
+            </div>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight lg:hidden">
               {t('netCashflow', 'Net Cashflow')}
             </span>
-            <span className={`text-base sm:text-lg font-extrabold tracking-tight tabular-nums truncate block ${
+          </div>
+          <div className="min-w-0">
+            <span className="hidden lg:block text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              {t('netCashflow', 'Net Cashflow')}
+            </span>
+            <span className={`text-base sm:text-lg font-extrabold tracking-tight tabular-nums block ${
               (net_balance !== undefined ? net_balance : (total_income - total_spent)) >= 0
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : 'text-slate-900 dark:text-white'
@@ -439,15 +455,20 @@ export default function Reports({
         </div>
 
         {/* Remaining Budget */}
-        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center gap-3 transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
-            <PieChart size={18} strokeWidth={1.9} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3 transition-colors min-w-0">
+          <div className="flex items-center gap-2 lg:contents">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+              <PieChart size={16} strokeWidth={1.9} />
+            </div>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight lg:hidden">
               {t('remainingBudget', 'Remaining Budget')}
             </span>
-            <span className={`text-base sm:text-lg font-extrabold tracking-tight tabular-nums truncate block ${
+          </div>
+          <div className="min-w-0">
+            <span className="hidden lg:block text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              {t('remainingBudget', 'Remaining Budget')}
+            </span>
+            <span className={`text-base sm:text-lg font-extrabold tracking-tight tabular-nums block ${
               remaining_budget >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
             }`}>
               {formatCurrency(remaining_budget)}

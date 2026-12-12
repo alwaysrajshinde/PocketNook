@@ -6,6 +6,13 @@ import { recordBackupCompleted } from './notificationService';
  * Generates and downloads Excel (.xlsx), CSV, and JSON files directly in the browser.
  */
 
+function getExportTxType(t) {
+  if (t.is_transfer || t.type === 'transfer') return 'Transfer';
+  if (t.type === 'income') return 'Income';
+  if (t.is_refund || t.type === 'refund' || (parseFloat(t.amount) || 0) < 0) return 'Refund / Return';
+  return 'Expense';
+}
+
 export function exportTransactionsToExcel(transactions = [], filename = 'Daily_Expenses_Export.xlsx') {
   const rows = transactions.map((t, idx) => ({
     'Sr No': idx + 1,
@@ -14,7 +21,7 @@ export function exportTransactionsToExcel(transactions = [], filename = 'Daily_E
     'Payment Mode': t.payment_mode || '',
     'Description': t.description || '',
     'Amount (₹)': parseFloat(t.amount) || 0,
-    'Type': (t.is_refund || t.amount < 0) ? 'Refund / Return' : 'Expense'
+    'Type': getExportTxType(t)
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(rows);
@@ -45,7 +52,7 @@ export function exportTransactionsToCsv(transactions = [], filename = 'Daily_Exp
     'Payment Mode': t.payment_mode || '',
     'Description': t.description || '',
     'Amount': parseFloat(t.amount) || 0,
-    'Type': (t.is_refund || t.amount < 0) ? 'Refund' : 'Expense'
+    'Type': getExportTxType(t)
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(rows);

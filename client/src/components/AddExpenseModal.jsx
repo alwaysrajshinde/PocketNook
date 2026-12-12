@@ -6,8 +6,17 @@ import {
 } from 'lucide-react';
 import CategoryIcon from './CategoryIcon';
 import { useLanguage } from '../context/LanguageContext';
+import { getLocalDateStr } from '../utils/localDate';
 import { getLocalTransactions } from '../services/api';
 import { detectDuplicateExpense } from '../services/shareDuplicateService';
+
+function resolveTxMode(tx) {
+  if (!tx) return 'expense';
+  if (tx.is_transfer || tx.type === 'transfer') return 'transfer';
+  if (tx.type === 'income') return 'income';
+  if (tx.is_refund || tx.type === 'refund' || (parseFloat(tx.amount) || 0) < 0) return 'refund';
+  return 'expense';
+}
 
 export default function AddExpenseModal({
   isOpen,
@@ -16,13 +25,16 @@ export default function AddExpenseModal({
   categories = [],
   editingTransaction = null,
   currency = '₹',
-  initialDate = new Date().toISOString().slice(0, 10),
+  initialDate = getLocalDateStr(),
   initialPrefill = null,
   onSaveAnotherSuccess
 }) {
   const { t } = useLanguage();
 
-  const [isRefund, setIsRefund] = useState(editingTransaction ? Boolean(editingTransaction.is_refund) : false);
+  const [txMode, setTxMode] = useState(() => resolveTxMode(editingTransaction));
+  const isRefund = txMode === 'refund';
+  const isIncome = txMode === 'income';
+  const isTransfer = txMode === 'transfer';
   const [amount, setAmount] = useState(editingTransaction ? String(Math.abs(editingTransaction.amount)) : '');
   const [category, setCategory] = useState(editingTransaction ? editingTransaction.category : 'Food');
   const [searchCat, setSearchCat] = useState('');
@@ -40,21 +52,21 @@ export default function AddExpenseModal({
   useEffect(() => {
     if (!isOpen) return;
     if (editingTransaction) {
-      setIsRefund(Boolean(editingTransaction.is_refund));
+      setTxMode(resolveTxMode(editingTransaction));
       setAmount(String(Math.abs(editingTransaction.amount)));
       setCategory(editingTransaction.category || 'Food');
       setPaymentMode(editingTransaction.payment_mode || 'UPI');
       setDate(editingTransaction.date || initialDate);
       setDescription(editingTransaction.description || '');
     } else if (initialPrefill) {
-      setIsRefund(Boolean(initialPrefill.is_refund));
+      setTxMode(resolveTxMode(initialPrefill));
       setAmount(initialPrefill.amount ? String(initialPrefill.amount) : '');
       setCategory(initialPrefill.category || 'Food');
       setPaymentMode(initialPrefill.payment_mode || initialPrefill.paymentMode || 'UPI');
       setDate(initialPrefill.date || initialDate);
       setDescription(initialPrefill.description || initialPrefill.label || '');
     } else {
-      setIsRefund(false);
+      setTxMode('expense');
       setAmount('');
       setCategory('Food');
       setPaymentMode('UPI');
@@ -68,7 +80,6 @@ export default function AddExpenseModal({
     setError('');
   }, [isOpen, editingTransaction, initialDate, initialPrefill]);
 
-  const [viewportBox, setViewportBox] = useState(null);
   const [addAnotherFlash, setAddAnotherFlash] = useState(null);
   const [batchAddedCount, setBatchAddedCount] = useState(0);
 
@@ -80,35 +91,6 @@ export default function AddExpenseModal({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
-
-  // Handle mobile virtual keyboard open/close cleanly via visualViewport
-  useEffect(() => {
-    if (!isOpen || typeof window === 'undefined') {
-      setViewportBox(null);
-      return undefined;
-    }
-    const vv = window.visualViewport;
-    if (!vv) return undefined;
-
-    const syncViewport = () => {
-      const nextHeight = Math.round(vv.height);
-      const nextTop = Math.round(vv.offsetTop);
-      setViewportBox({ height: `${nextHeight}px`, top: `${nextTop}px` });
-      // Reset any stray document scroll when keyboard closes
-      if (nextHeight >= window.innerHeight - 40 && window.scrollY !== 0) {
-        window.scrollTo(0, 0);
-      }
-    };
-
-    syncViewport();
-    vv.addEventListener('resize', syncViewport);
-    vv.addEventListener('scroll', syncViewport);
-    return () => {
-      vv.removeEventListener('resize', syncViewport);
-      vv.removeEventListener('scroll', syncViewport);
-      setViewportBox(null);
-    };
-  }, [isOpen]);
 
   const activeCategories = useMemo(() => {
     return (categories || []).filter((c) => !c.archived);
@@ -164,10 +146,10 @@ export default function AddExpenseModal({
 
   if (!isOpen) return null;
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalDateStr();
   const yesterdayDate = new Date();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterdayStr = yesterdayDate.toISOString().slice(0, 10);
+  const yesterdayStr = getLocalDateStr(yesterdayDate);
 
   const handleQuickAddAmount = (addVal) => {
     const current = parseFloat(amount) || 0;
@@ -177,7 +159,7 @@ export default function AddExpenseModal({
   const handleSetQuickDate = (offsetDays) => {
     const target = new Date();
     target.setDate(target.getDate() - offsetDays);
-    setDate(target.toISOString().slice(0, 10));
+    setDate(getLocalDateStr(target));
   };
 
   const handleSubmit = async (e, keepOpen = false) => {
@@ -211,7 +193,9 @@ export default function AddExpenseModal({
         payment_mode: paymentMode,
         date,
         description,
+        type: isIncome ? 'income' : isTransfer ? 'transfer' : 'expense',
         is_refund: isRefund,
+        is_transfer: isTransfer,
         skipCelebration: keepOpen
       });
 
@@ -244,10 +228,7 @@ export default function AddExpenseModal({
 
   return createPortal(
     <div
-      className={`fixed left-0 right-0 z-50 flex justify-center px-3.5 pt-4 sm:p-4 bg-slate-900/55 backdrop-blur-sm animate-fade-in ${
-        viewportBox ? 'items-end pb-2 sm:items-center' : 'items-end pb-16 sm:items-center'
-      }`}
-      style={viewportBox ? { top: viewportBox.top, height: viewportBox.height, touchAction: 'none' } : { top: 0, bottom: 0, touchAction: 'none' }}
+      className="fixed inset-0 z-50 flex items-end pb-4 sm:items-center justify-center px-3.5 pt-4 sm:p-4 bg-slate-950/60 animate-fade-in"
     >
       {/* Backdrop */}
       <div className="fixed inset-0" onClick={onClose} />
@@ -257,7 +238,7 @@ export default function AddExpenseModal({
         role="dialog"
         aria-modal="true"
         aria-label={editingTransaction ? 'Edit Transaction' : 'Add Transaction'}
-        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-3xl shadow-2xl max-h-[76dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden border transition-all ${
+        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-3xl shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border transition-all ${
           addAnotherFlash
             ? 'border-emerald-400/75 ring-2 ring-emerald-400/35 animate-add-another-pulse'
             : 'border-white/60 dark:border-white/10 animate-slide-up'
@@ -296,45 +277,39 @@ export default function AddExpenseModal({
         )}
 
         {/* Atmospheric Top Bar */}
-        <div className="flex items-center justify-between px-4 pt-3 pb-1 flex-shrink-0">
+        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 pt-3 pb-1 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-9 h-9 rounded-full bg-white/90 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 backdrop-blur-md border border-white/70 dark:border-white/10 flex items-center justify-center text-[#0B1220] dark:text-white shadow-xs transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white/90 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 backdrop-blur-md border border-white/70 dark:border-white/10 flex items-center justify-center text-[#0B1220] dark:text-white shadow-xs transition-colors cursor-pointer shrink-0"
           >
             <X size={16} strokeWidth={2} />
           </button>
 
-          {/* Compact Type Pill right in the header */}
-          <div className="inline-flex items-center bg-white/85 dark:bg-[#111B2E] p-0.5 rounded-full border border-white/80 dark:border-white/10 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setIsRefund(false)}
-              className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                !isRefund
-                  ? 'bg-[#1D72B8] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Receipt size={11} />
-              <span>{t('expense', 'Expense')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsRefund(true)}
-              className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                isRefund
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <RotateCcw size={11} />
-              <span>{t('incomeRefund', 'Income')}</span>
-            </button>
+          {/* Compact 4-Way Accounting Type Pill */}
+          <div className="flex-1 min-w-0 grid grid-cols-4 bg-white/85 dark:bg-[#111B2E] p-0.5 rounded-full border border-white/80 dark:border-white/10 shadow-xs">
+            {[
+              { id: 'expense', label: t('expense', 'Expense'), activeClass: 'bg-[#1D72B8] text-white shadow-xs' },
+              { id: 'income', label: t('income', 'Income'), activeClass: 'bg-emerald-600 text-white shadow-xs' },
+              { id: 'refund', label: t('refund', 'Refund'), activeClass: 'bg-teal-600 text-white shadow-xs' },
+              { id: 'transfer', label: t('transfer', 'Transfer'), activeClass: 'bg-slate-700 dark:bg-slate-200 text-white dark:text-[#0B1220] shadow-xs' }
+            ].map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                data-testid={`tx-mode-${mode.id}`}
+                onClick={() => setTxMode(mode.id)}
+                className={`px-1 sm:px-2.5 py-1.5 min-h-[32px] rounded-full text-[10.5px] sm:text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
+                  txMode === mode.id ? mode.activeClass : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
           </div>
 
-          <div className="w-9 flex justify-end">
+          <div className="w-7 sm:w-9 flex justify-end shrink-0">
             {miniSuccess && (
               <span className="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center animate-fade-in" title="Saved">
                 <Check size={14} strokeWidth={3} />
@@ -373,7 +348,15 @@ export default function AddExpenseModal({
           {/* STEP 1: HOW MUCH? */}
           <div className="pt-1 pb-1 text-center space-y-2">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block">
-              {editingTransaction ? 'Edit amount' : isRefund ? 'How much did you receive?' : 'How much did you spend?'}
+              {editingTransaction
+                ? 'Edit amount'
+                : isIncome
+                  ? 'How much did you earn?'
+                  : isRefund
+                    ? 'How much was refunded?'
+                    : isTransfer
+                      ? 'How much did you transfer?'
+                      : 'How much did you spend?'}
             </span>
 
             <div className="relative flex items-baseline justify-center gap-1">
@@ -407,13 +390,13 @@ export default function AddExpenseModal({
               )}
             </div>
 
-            <div className="flex items-center justify-center gap-1.5 flex-nowrap overflow-x-auto scrollbar-none">
+            <div className="grid grid-cols-4 gap-1.5 w-full">
               {[50, 100, 500, 1000].map((quickVal) => (
                 <button
                   key={quickVal}
                   type="button"
                   onClick={() => handleQuickAddAmount(quickVal)}
-                  className="px-3.5 min-h-[34px] rounded-full text-xs font-semibold bg-white/90 dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 hover:border-[#1D72B8] text-[#0B1220] dark:text-slate-200 shadow-xs transition-colors cursor-pointer active:scale-95 tabular-nums flex-shrink-0"
+                  className="px-1.5 sm:px-3 min-h-[36px] rounded-full text-[11px] sm:text-xs font-semibold bg-white/90 dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 hover:border-[#1D72B8] text-[#0B1220] dark:text-slate-200 shadow-xs transition-colors cursor-pointer active:scale-95 tabular-nums text-center whitespace-nowrap"
                 >
                   +{currency}{quickVal.toLocaleString('en-IN')}
                 </button>
@@ -574,10 +557,13 @@ export default function AddExpenseModal({
               </span>
               <input
                 type="text"
+                autoCorrect="on"
+                autoCapitalize="sentences"
+                spellCheck
                 placeholder={t('notesPlaceholder', 'Add a short note (optional)...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                onFocus={(e) => setTimeout(() => e.target?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 120)}
+                onFocus={(e) => setTimeout(() => e.target?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 150)}
                 className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs font-medium text-[#0B1220] dark:text-white placeholder:text-slate-400 focus:outline-none"
               />
             </div>
@@ -585,11 +571,11 @@ export default function AddExpenseModal({
 
           {/* STEP 3: HOW & WHEN? (Pre-filled defaults: UPI + Today) */}
           <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
-            <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex-shrink-0">
                 Paid via
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
                 {[
                   { id: 'UPI', label: 'UPI', icon: Send },
                   { id: 'Cash', label: 'Cash', icon: Banknote },
@@ -617,17 +603,17 @@ export default function AddExpenseModal({
               </div>
             </div>
 
-            <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Calendar size={13} className="text-[#1D72B8] dark:text-[#60A5FA]" />
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{t('date', 'When')}</span>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleSetQuickDate(0)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-2.5 min-h-[32px] py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                     date === todayStr
                       ? 'bg-[#1D72B8] text-white'
                       : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300'
@@ -638,7 +624,7 @@ export default function AddExpenseModal({
                 <button
                   type="button"
                   onClick={() => handleSetQuickDate(1)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-2.5 min-h-[32px] py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                     date === yesterdayStr
                       ? 'bg-[#1D72B8] text-white'
                       : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300'
@@ -651,7 +637,7 @@ export default function AddExpenseModal({
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="h-7 px-2 bg-slate-100 dark:bg-[#0B1220] border border-slate-200/80 dark:border-white/10 rounded-full text-[11px] font-semibold text-[#0B1220] dark:text-slate-200 focus:outline-none cursor-pointer"
+                  className="h-8 px-2 max-w-full bg-slate-100 dark:bg-[#0B1220] border border-slate-200/80 dark:border-white/10 rounded-full text-[11px] font-semibold text-[#0B1220] dark:text-slate-200 focus:outline-none cursor-pointer"
                 />
               </div>
             </div>
@@ -659,13 +645,13 @@ export default function AddExpenseModal({
         </form>
 
         {/* One-Handed Thumb-Friendly Action Footer */}
-        <div className="px-4 py-3 bg-white/95 dark:bg-[#0B1220]/95 border-t border-slate-200/70 dark:border-white/10 flex items-center gap-2 flex-shrink-0">
+        <div className="px-3.5 sm:px-4 py-3 bg-white/95 dark:bg-[#0B1220]/95 border-t border-slate-200/70 dark:border-white/10 flex items-center gap-2 flex-shrink-0">
           {!editingTransaction && (
             <button
               type="button"
               disabled={saving}
               onClick={(e) => handleSubmit(e, true)}
-              className="min-h-[44px] py-2.5 px-3.5 bg-slate-100 hover:bg-slate-200/80 dark:bg-white/10 dark:hover:bg-white/15 text-[#0B1220] dark:text-white rounded-full font-semibold text-xs transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
+              className="min-h-[44px] py-2.5 px-3 sm:px-3.5 bg-slate-100 hover:bg-slate-200/80 dark:bg-white/10 dark:hover:bg-white/15 text-[#0B1220] dark:text-white rounded-full font-semibold text-[11.5px] sm:text-xs transition-all flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap"
             >
               <Plus size={14} strokeWidth={2.5} />
               <span>{t('addAnother', 'Add Another')}</span>
@@ -676,7 +662,7 @@ export default function AddExpenseModal({
             type="submit"
             form="add-expense-form"
             disabled={saving}
-            className={`min-h-[44px] py-2.5 px-5 rounded-full font-bold text-xs text-white shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] ${
+            className={`min-h-[44px] py-2.5 px-4 sm:px-5 rounded-full font-bold text-[11.5px] sm:text-xs text-white shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] whitespace-nowrap ${
               isRefund
                 ? 'bg-emerald-600 hover:bg-emerald-500'
                 : 'bg-[#1D72B8] hover:bg-[#165C96]'

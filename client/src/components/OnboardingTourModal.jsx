@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Sparkles, Target, Tag, Zap, ArrowRight, ArrowLeft, Check, 
   Utensils, ShoppingBag, Car, Shirt, X, ShieldCheck
@@ -47,9 +48,12 @@ export default function OnboardingTourModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl border border-slate-200/80 p-6 border border-slate-100 dark:border-white/10 space-y-5 animate-scale-in transition-colors">
+  return createPortal(
+    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
+      <div
+        className="relative w-full max-w-md bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl p-6 border border-slate-200/80 dark:border-white/10 space-y-5 animate-scale-in transition-colors max-h-[90dvh] overflow-y-auto"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         
         {/* Header / Stepper indicators */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
@@ -112,13 +116,13 @@ export default function OnboardingTourModal({
               <span className="text-[11px] font-semibold text-slate-400 block">
                 Quick Presets:
               </span>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {presets.map((amt) => (
                   <button
                     key={amt}
                     type="button"
                     onClick={() => setBudgetVal(String(amt))}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                    className={`min-h-[38px] py-2 px-2 rounded-xl text-xs font-bold border transition-all tabular-nums ${
                       budgetVal === String(amt)
                         ? 'border-[#1D72B8] bg-blue-50 dark:bg-blue-900/40 text-[#1D72B8] dark:text-[#60A5FA] shadow-xs'
                         : 'border-slate-200 dark:border-white/10 hover:border-slate-300 text-slate-700 dark:text-slate-300 bg-white dark:bg-white/5'
@@ -238,7 +242,7 @@ export default function OnboardingTourModal({
               type="button"
               disabled={isSaving}
               onClick={handleFinish}
-              className="py-2.5 px-5 bg-gradient-to-r from-[#1D72B8] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#7A4BE5] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/25 flex items-center gap-1.5 transition-all"
+              className="py-2.5 px-5 bg-[#1D72B8] hover:bg-[#165C96] text-white rounded-xl text-xs font-bold shadow-md shadow-blue-900/25 flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Check size={15} strokeWidth={2.5} />
               <span>{isSaving ? 'Saving...' : 'Start Tracking'}</span>
@@ -247,6 +251,7 @@ export default function OnboardingTourModal({
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

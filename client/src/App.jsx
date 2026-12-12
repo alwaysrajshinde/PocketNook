@@ -25,7 +25,6 @@ const DailyCheckinModal = lazy(() => import('./components/DailyCheckinModal'));
 const WeeklyRecapModal = lazy(() => import('./components/WeeklyRecapModal'));
 const ExpenseCalendarModal = lazy(() => import('./components/ExpenseCalendarModal'));
 const SavingsGoalsModal = lazy(() => import('./components/SavingsGoalsModal'));
-import WelcomeGreetingOverlay from './components/WelcomeGreetingOverlay';
 import SyncProgressIndicator from './components/SyncProgressIndicator';
 import AuthGate from './components/AuthGate';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -40,17 +39,19 @@ import notificationService from './services/notificationService';
 import shareBridgeService from './services/shareBridgeService';
 import { hydrateReviewedDatesFromSettings } from './services/habitAnalyticsService';
 import { hydrateSavingsGoalsFromSettings } from './services/savingsGoalsService';
+import { hydrateSpeedChipsFromSettings } from './services/speedChipsService';
+import { hydrateRecurringFromSettings } from './services/recurringExpensesService';
+import { hydrateHomeCustomizationFromSettings } from './services/homeCustomizationService';
 import { APP_VERSION, APP_CHANGELOG_SUMMARY, APP_SHORT_DATE, APP_RELEASE_TIME } from './constants/version';
 import { exportTransactionsToExcel, exportDataToJson } from './services/exportService';
 import * as routeService from './services/routeService';
+import { getLocalDateStr, getLocalMonthKey } from './utils/localDate';
 import { checkForAppUpdates } from './services/appUpdateService';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import {
-  shouldShowWelcomeGreeting,
-  markWelcomeGreetingShown,
   resetSessionGreeting,
   recordSessionActivity
 } from './services/welcomeSessionService';
@@ -99,12 +100,12 @@ function MainApp() {
     const r = routeService.parseRoute();
     return r.section || null;
   });
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
-  const [availableMonths, setAvailableMonths] = useState([new Date().toISOString().slice(0, 7)]);
+  const [selectedMonth, setSelectedMonth] = useState(() => getLocalMonthKey());
+  const [availableMonths, setAvailableMonths] = useState(() => [getLocalMonthKey()]);
   const [dashboardData, setDashboardData] = useState(null);
   const [reportsData, setReportsData] = useState(null);
   const [categories, setCategories] = useState([]);
-  const [showWelcomeOverlay, setShowWelcomeOverlay] = useState(() => shouldShowWelcomeGreeting(user?.uid));
+  const [showWelcomeOverlay] = useState(false);
   const [hasUnreadNotifs, setHasUnreadNotifs] = useState(() => {
     return notificationService.getUnreadCount() > 0;
   });
@@ -392,14 +393,17 @@ function MainApp() {
 
   useEffect(() => {
     if (!dashboardData) return;
+    const currentMonthKey = getLocalMonthKey();
+    if (selectedMonth !== currentMonthKey) return;
+    if (dashboardData.month && dashboardData.month !== currentMonthKey) return;
     notificationService.evaluateBudgetAlerts({
       totalSpent: dashboardData.total_spent,
       budget: dashboardData.budget,
       percentSpent: dashboardData.percent_spent,
-      month: selectedMonth,
+      month: currentMonthKey,
       formatCurrency
     }).catch(() => {});
-  }, [dashboardData?.total_spent, dashboardData?.budget, dashboardData?.percent_spent, selectedMonth]);
+  }, [dashboardData?.total_spent, dashboardData?.budget, dashboardData?.percent_spent, dashboardData?.month, selectedMonth]);
 
   useEffect(() => {
     if (syncState?.pendingCount > 0) {
@@ -539,7 +543,7 @@ function MainApp() {
 
     const nowMs = Date.now();
     if (nowMs - lastBackExitAttemptRef.current < 2000) {
-      import('@capacitor/app').then(({ App: CapApp }) => CapApp.exitApp()).catch(() => {});
+      CapacitorApp.exitApp().catch(() => {});
     } else {
       lastBackExitAttemptRef.current = nowMs;
       showToast('Press back again to exit', 'info', 1800);
@@ -550,12 +554,14 @@ function MainApp() {
     let listenerHandle = null;
     let active = true;
     if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) {
-      import('@capacitor/app')
-        .then(async ({ App: CapApp }) => {
-          if (!active) return;
-          listenerHandle = await CapApp.addListener('backButton', () => {
-            if (backHandlerRef.current) backHandlerRef.current();
-          });
+      Promise.resolve(
+        CapacitorApp.addListener('backButton', () => {
+          if (backHandlerRef.current) backHandlerRef.current();
+        })
+      )
+        .then((handle) => {
+          if (active) listenerHandle = handle;
+          else handle?.remove?.();
         })
         .catch(() => {});
     }
@@ -576,10 +582,10 @@ function MainApp() {
 
   const openNotificationsModal = () => {
     setIsNotificationsOpen(true);
-    setHasUnreadNotifs(false);
     try {
       localStorage.setItem('expense_tracker_last_seen_version', APP_VERSION);
     } catch (e) { }
+    setHasUnreadNotifs(notificationService.getUnreadCount() > 0);
     if (typeof window !== 'undefined' && window.history) {
       window.history.pushState({ modal: 'notifications' }, '');
     }
@@ -637,6 +643,9 @@ function MainApp() {
       setSettings(updatedSettings);
       hydrateReviewedDatesFromSettings(sett);
       hydrateSavingsGoalsFromSettings(sett);
+      hydrateSpeedChipsFromSettings(sett);
+      hydrateRecurringFromSettings(sett);
+      hydrateHomeCustomizationFromSettings(sett);
       if (sett.email_verify_dismissed === 'true') {
         setDismissedEmailBanner(true);
       }
@@ -667,19 +676,23 @@ function MainApp() {
     }
   };
 
-  // Load monthly dashboard & reports data
+  const monthLoadSeqRef = useRef(0);
+
+  // Load monthly dashboard & reports data (sequence-guarded against out-of-order month switches)
   const loadMonthData = async (month) => {
+    const seq = ++monthLoadSeqRef.current;
     try {
       const [dash, rep] = await Promise.all([
         api.getDashboard(month),
         api.getReports(month)
       ]);
+      if (seq !== monthLoadSeqRef.current) return;
       setDashboardData(dash);
       setReportsData(rep);
       if (dash.available_months && dash.available_months.length > 0) {
         setAvailableMonths(dash.available_months);
       }
-      if (dash && dash.budget !== undefined && Number(dash.budget) > 0) {
+      if (month === getLocalMonthKey() && dash && dash.budget !== undefined && Number(dash.budget) > 0) {
         setSettings(prev => ({
           ...prev,
           monthly_budget: String(dash.budget)
@@ -691,7 +704,41 @@ function MainApp() {
   };
 
   useEffect(() => {
+    if (user && navigator.onLine && syncService.triggerAutoSync) {
+      syncService.triggerAutoSync(user.uid || user.id).catch(() => {});
+    }
     loadInitialData();
+  }, [user]);
+
+  // Pull latest cloud feature settings (Speed Chips, Goals, Bills, Check-in) when returning to foreground
+  useEffect(() => {
+    if (!user) return undefined;
+    let lastSyncMs = 0;
+    const syncFeatureSettings = async () => {
+      if (!navigator.onLine) return;
+      const nowMs = Date.now();
+      if (nowMs - lastSyncMs < 8000) return;
+      lastSyncMs = nowMs;
+      try {
+        const sett = await api.getSettings();
+        if (sett) {
+          hydrateReviewedDatesFromSettings(sett);
+          hydrateSavingsGoalsFromSettings(sett);
+          hydrateSpeedChipsFromSettings(sett);
+          hydrateRecurringFromSettings(sett);
+          hydrateHomeCustomizationFromSettings(sett);
+        }
+      } catch {}
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncFeatureSettings();
+    };
+    window.addEventListener('focus', syncFeatureSettings);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', syncFeatureSettings);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [user]);
 
   useEffect(() => {
@@ -920,7 +967,7 @@ function MainApp() {
             availableMonths={availableMonths}
             onSelectMonth={setSelectedMonth}
             onOpenAddExpense={() => openAddModal(null)}
-            onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
+            onOpenWhatsAppAssistant={null}
             onOpenNotifications={openNotificationsModal}
             onOpenSettings={() => {
               setSettingsSection('account');
@@ -1065,9 +1112,11 @@ function MainApp() {
                     }}
                     onOpenTour={() => setIsOnboardingTourOpen(true)}
                     onOpenReleaseNotes={openReleaseNotesModal}
-                    onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
+                    onOpenWhatsAppAssistant={null}
                     onOpenSmsParser={() => setIsSmsParserOpen(true)}
                     onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
+                    onOpenSavingsGoals={() => setIsSavingsGoalsOpen(true)}
+                    onOpenRecurring={() => setIsRecurringModalOpen(true)}
                     onSectionChange={(sec) => setSettingsSection(sec)}
                     settingsSearch={settingsSearch}
                     setSettingsSearch={setSettingsSearch}
@@ -1252,12 +1301,12 @@ function MainApp() {
                   formatCurrency={formatCurrency}
                   categories={categories}
                   onOpenSmsParser={() => setIsSmsParserOpen(true)}
-                  onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
+                  onOpenWhatsAppAssistant={null}
                   onOpenReceiptScanner={() => setIsReceiptScannerOpen(true)}
                   onOpenRecurringModal={() => setIsRecurringModalOpen(true)}
                   onOpenRecurring={() => setIsRecurringModalOpen(true)}
                   onOpenDailyCheckin={() => {
-                    setCheckinDate(new Date().toISOString().slice(0, 10));
+                    setCheckinDate(getLocalDateStr());
                     setIsDailyCheckinOpen(true);
                   }}
                   onOpenWeeklyRecap={() => setIsWeeklyRecapOpen(true)}
@@ -1295,7 +1344,7 @@ function MainApp() {
                       onTabChange={handleReportsTabChange}
                       isMobileScreen={true}
                       onOpenDailyCheckin={() => {
-                        setCheckinDate(new Date().toISOString().slice(0, 10));
+                        setCheckinDate(getLocalDateStr());
                         setIsDailyCheckinOpen(true);
                       }}
                       onOpenWeeklyRecap={() => setIsWeeklyRecapOpen(true)}
@@ -1318,9 +1367,11 @@ function MainApp() {
                     onLogout={handleLogout}
                     onOpenTour={() => setIsOnboardingTourOpen(true)}
                     onOpenReleaseNotes={openReleaseNotesModal}
-                    onOpenWhatsAppAssistant={() => setIsWhatsAppChatOpen(true)}
+                    onOpenWhatsAppAssistant={null}
                     onOpenSmsParser={() => setIsSmsParserOpen(true)}
                     onOpenSpeedChips={() => setIsSpeedChipsOpen(true)}
+                    onOpenSavingsGoals={() => setIsSavingsGoalsOpen(true)}
+                    onOpenRecurring={() => setIsRecurringModalOpen(true)}
                     onSectionChange={(sec) => handleNavigate({ tab: 'settings', section: sec }, true)}
                     settingsSearch={settingsSearch}
                     setSettingsSearch={setSettingsSearch}
@@ -1391,7 +1442,7 @@ function MainApp() {
               )}
 
               {activeTab === 'not_found' && (
-                <div className="px-3">
+                <div className="px-4">
                   <NotFoundRoute
                     rawPath={currentRoute?.rawPath}
                     onGoHome={() => handleNavigate({ tab: 'home' })}
@@ -1401,9 +1452,9 @@ function MainApp() {
             </div>
           </main>
 
-          {/* Android Mobile Bottom Navigation Bar with Center FAB & Ask AI */}
+          {/* Android Mobile Bottom Navigation Bar with Center FAB & More */}
           <Navbar
-            activeTab={activeTab === 'not_found' ? 'home' : (activeTab === 'settings' && settingsSection === 'app-settings' ? 'app-settings' : activeTab)}
+            activeTab={activeTab === 'not_found' ? 'home' : activeTab}
             onTabChange={(tab) => {
               const curIdx = MOBILE_TAB_ORDER.indexOf(activeTab);
               const nextIdx = MOBILE_TAB_ORDER.indexOf(tab);
@@ -1413,11 +1464,9 @@ function MainApp() {
                 setTabSlideDir(null);
               }
               setSettingsSearch('');
-              handleNavigate({ tab, section: tab === 'settings' ? 'account' : null });
+              handleNavigate({ tab, section: null });
             }}
             onOpenAddExpense={() => openAddModal(null)}
-            onOpenAskAi={() => setIsWhatsAppChatOpen(true)}
-            isAiOpen={isWhatsAppChatOpen}
             introReady={!showWelcomeOverlay}
           />
         </div>
@@ -1435,7 +1484,7 @@ function MainApp() {
         onSave={handleSaveTransaction}
         categories={categories}
         editingTransaction={editingTransaction}
-        initialDate={prefillAddDate || dashboardData?.today_date || new Date().toISOString().slice(0, 10)}
+        initialDate={prefillAddDate || dashboardData?.today_date || getLocalDateStr()}
         initialPrefill={addExpensePrefill}
         onSaveAnotherSuccess={() => showToast('Expense saved! Ready for next.', 'success')}
         currency={settings?.currency || '₹'}
@@ -1502,7 +1551,7 @@ function MainApp() {
       <DailyCheckinModal
         isOpen={isDailyCheckinOpen}
         onClose={() => setIsDailyCheckinOpen(false)}
-        dateStr={checkinDate || new Date().toISOString().slice(0, 10)}
+        dateStr={checkinDate || getLocalDateStr()}
         transactions={api.getLocalTransactions()}
         formatCurrency={formatCurrency}
         onAddExpenseForDate={(d) => {
@@ -1595,16 +1644,6 @@ function MainApp() {
           showToast('Import batch reverted successfully!', 'info');
         }}
       />
-      {/* User's Custom Welcome Back Motivational Overlay */}
-      {showWelcomeOverlay && (
-        <WelcomeGreetingOverlay
-          userName={user?.displayName || user?.name || settings?.user_name || (user?.email ? user.email.split('@')[0] : 'Raj')}
-          onDismiss={() => {
-            markWelcomeGreetingShown();
-            setShowWelcomeOverlay(false);
-          }}
-        />
-      )}
 
       {/* Feature 1: SMS & UPI Smart Parser Modal */}
       <SmsParserModal

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, History, Trash2, CheckCircle2, RotateCcw, AlertTriangle, RefreshCw, FileText, Calendar } from 'lucide-react';
 import { getImportHistory, undoImportBatch } from '../../services/import/importService';
 import { useAuth } from '../../context/AuthContext';
@@ -51,11 +52,14 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
       
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[85vh] flex flex-col overflow-hidden border border-slate-100 dark:border-white/10 transition-colors animate-scale-in">
+      <div
+        className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[88dvh] flex flex-col overflow-hidden border border-slate-200/80 dark:border-white/10 transition-colors animate-scale-in"
+        style={{ overscrollBehavior: 'contain' }}
+      >
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0 bg-slate-50/50 dark:bg-white/[0.02]">
@@ -200,6 +204,7 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -164,7 +164,7 @@ export default function SpeedChips({
             <button
               type="submit"
               data-testid="save-speed-chip-btn"
-              className="w-full py-1.5 rounded-lg bg-[#132242] hover:bg-[#1E3A8A] dark:bg-blue-600 text-white font-semibold text-xs cursor-pointer"
+              className="w-full py-1.5 rounded-lg bg-[#1D72B8] hover:bg-[#165C96] text-white font-semibold text-xs cursor-pointer"
             >
               Add Chip
             </button>

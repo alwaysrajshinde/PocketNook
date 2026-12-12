@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import DOMPurify from 'dompurify';
+import PocketNookLogo from './PocketNookLogo';
+import CustomDropdown from './CustomDropdown';
 import {
   X, Send, CheckCheck, Mic, Sparkles,
   Trash2, ArrowLeft, ShieldCheck, Scale, Users,
@@ -157,31 +160,28 @@ function InlineExpenseEditor({ initialValues, categoryOptions, onSave, onCancel 
           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1">
             Category
           </label>
-          <select
+          <CustomDropdown
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            data-testid="inline-edit-category"
-            className="w-full px-2 py-2 rounded-lg bg-white dark:bg-[#1A1633] border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white font-medium text-[12px] focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
-          >
-            {categoryOptions.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+            onChange={setCategory}
+            searchable
+            ariaLabel="Transaction category"
+            className="w-full"
+            buttonClassName="rounded-lg bg-white dark:bg-[#1A1633] py-2 px-2.5"
+            options={categoryOptions}
+          />
         </div>
         <div>
           <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300 mb-1">
             Payment Mode
           </label>
-          <select
+          <CustomDropdown
             value={paymentMode}
-            onChange={(e) => setPaymentMode(e.target.value)}
-            data-testid="inline-edit-mode"
-            className="w-full px-2 py-2 rounded-lg bg-white dark:bg-[#1A1633] border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white font-medium text-[12px] focus:outline-none focus:ring-2 focus:ring-[#1D72B8]"
-          >
-            {PAYMENT_MODES.map(m => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
+            onChange={setPaymentMode}
+            ariaLabel="Transaction payment mode"
+            className="w-full"
+            buttonClassName="rounded-lg bg-white dark:bg-[#1A1633] py-2 px-2.5"
+            options={PAYMENT_MODES}
+          />
         </div>
       </div>
 
@@ -1279,9 +1279,9 @@ export default function WhatsAppChatboxModal({
       }
     : undefined;
 
-  return (
+  return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/70 dark:bg-black/75 backdrop-blur-md transition-opacity duration-250 ease-out motion-reduce:transition-none ${
+      className={`fixed inset-0 z-[10040] flex flex-col justify-end sm:justify-center sm:items-center bg-slate-950/70 dark:bg-black/75 backdrop-blur-md transition-opacity duration-250 ease-out motion-reduce:transition-none ${
         isAnimating ? 'opacity-100' : 'opacity-0 pointer-events-none'
       }`}
       data-testid="whatsapp-chatbox-modal"
@@ -1295,7 +1295,7 @@ export default function WhatsAppChatboxModal({
       <div
         ref={modalCardRef}
         onClick={(e) => e.stopPropagation()}
-        style={mobileDynamicStyle}
+        style={{ ...mobileDynamicStyle, overscrollBehavior: 'contain' }}
         className={`relative w-full sm:max-w-lg h-[100dvh] sm:h-[82vh] sm:max-h-[680px] soft-blue-atmosphere text-slate-900 dark:text-white rounded-none sm:rounded-[32px] overflow-hidden shadow-[0_-18px_55px_rgba(11,18,32,0.45)] dark:shadow-[0_-20px_60px_rgba(0,0,0,0.85)] flex flex-col sm:border border-white/50 dark:border-white/10 transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
           isAnimating ? 'translate-y-0 sm:scale-100' : 'translate-y-full sm:translate-y-8 sm:scale-95'
         }`}
@@ -1312,8 +1312,8 @@ export default function WhatsAppChatboxModal({
             </button>
 
             <div className="relative flex-shrink-0">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1D72B8] via-[#38BDF8] to-[#6366F1] flex items-center justify-center shadow-md shadow-sky-500/30 ring-2 ring-white/80 dark:ring-white/15">
-                <Sparkles size={16} className="text-white" />
+              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0B1220] via-[#1D72B8] to-[#38BDF8] flex items-center justify-center shadow-xs ring-1 ring-white/20">
+                <PocketNookLogo size={18} className="text-white" />
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-white dark:border-[#0B1220] rounded-full" />
             </div>
@@ -1707,6 +1707,7 @@ export default function WhatsAppChatboxModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

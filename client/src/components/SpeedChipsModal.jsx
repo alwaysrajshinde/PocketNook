@@ -9,6 +9,7 @@ import {
   CHIP_EMOJI_OPTIONS
 } from '../services/speedChipsService';
 import { useToast } from '../context/ToastContext';
+import CustomDropdown from './CustomDropdown';
 
 export default function SpeedChipsModal({
   isOpen,
@@ -246,28 +247,28 @@ export default function SpeedChipsModal({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <select
+              <CustomDropdown
                 value={editingChip.category}
-                onChange={(e) => setEditingChip((prev) => ({ ...prev, category: e.target.value }))}
-                className="px-3 py-2 rounded-xl bg-white dark:bg-[#0B1220] border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
-              >
-                {(categories.length > 0
-                  ? categories.filter((c) => !c.archived)
-                  : [{ name: 'Food & Dining' }, { name: 'Transportation' }, { name: 'Groceries' }, { name: 'Shopping' }, { name: 'Other' }]
-                ).map((c) => (
-                  <option key={c.name} value={c.name}>{c.name}</option>
-                ))}
-              </select>
+                onChange={(val) => setEditingChip((prev) => ({ ...prev, category: val }))}
+                ariaLabel="Chip category"
+                searchable
+                className="w-full"
+                buttonClassName="rounded-xl bg-white dark:bg-[#0B1220] py-2"
+                options={
+                  categories.length > 0
+                    ? categories.filter((c) => !c.archived).map((c) => ({ value: c.name, label: c.name, color: c.color }))
+                    : ['Food & Dining', 'Transportation', 'Groceries', 'Shopping', 'Other']
+                }
+              />
 
-              <select
+              <CustomDropdown
                 value={editingChip.paymentMode}
-                onChange={(e) => setEditingChip((prev) => ({ ...prev, paymentMode: e.target.value }))}
-                className="px-3 py-2 rounded-xl bg-white dark:bg-[#0B1220] border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
-              >
-                {['UPI', 'Cash', 'Credit Card', 'Debit Card', 'Net Banking'].map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+                onChange={(val) => setEditingChip((prev) => ({ ...prev, paymentMode: val }))}
+                ariaLabel="Chip payment mode"
+                className="w-full"
+                buttonClassName="rounded-xl bg-white dark:bg-[#0B1220] py-2"
+                options={['UPI', 'Cash', 'Credit Card', 'Debit Card', 'Net Banking']}
+              />
             </div>
 
             <button
