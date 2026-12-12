@@ -3,14 +3,14 @@
   "appName": "PocketNook",
   "packageId": "com.pocketnook.app",
   "channel": "stable",
-  "version": "2.4.17",
-  "versionCode": 31,
-  "downloadUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.4.17/PocketNook-v2.4.17-release.apk",
-  "releaseNotes": "v2.4.17: Fix cold-launch OTA activation, native Google Sign-In, Lotus branding & existing-user verify banner",
-  "releaseDate": "2026-12-06T15:43:51.370Z",
+  "version": "2.5.0",
+  "versionCode": 32,
+  "downloadUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.0/PocketNook-v2.5.0-release.apk",
+  "releaseNotes": "Stability, offline sync, and performance improvements.",
+  "releaseDate": "2026-12-12T18:23:24.831Z",
   "minimumAndroidVersion": "Android 7.0 (API 24)",
-  "fileSize": 51406623,
-  "sha256": "5a285d02a5fe218cf14b0e6353ead314506beff68022516b4d6256ff81907630",
+  "fileSize": 51399651,
+  "sha256": "14cb08737ba8dcb071a2826ebc8b808c9c0f39b6279ef64dace75f0f60129970",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "CJ6K7T32DXY3EwOYJMfecYVPEo+Z/40SvZHhRuropRRPqEMXndnVbM5PJvylUiU+7e9k85UFfMksf3WLrAfw2A=="
+  "signature": "ONSrh8aJ5qaKfm2oJxn3qwVzblkksRXelCNZU5zVGXzkQYXh1TOPUQwScSzQlYZDsg+Bd2s3X979s1Ylex3iMg=="
 }
