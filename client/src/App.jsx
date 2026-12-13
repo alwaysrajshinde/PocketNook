@@ -101,6 +101,7 @@ function MainApp() {
     return r.section || null;
   });
   const [selectedMonth, setSelectedMonth] = useState(() => getLocalMonthKey());
+  const [reportsMonth, setReportsMonth] = useState(() => getLocalMonthKey());
   const [availableMonths, setAvailableMonths] = useState(() => [getLocalMonthKey()]);
   const [dashboardData, setDashboardData] = useState(null);
   const [reportsData, setReportsData] = useState(null);
@@ -677,18 +678,15 @@ function MainApp() {
   };
 
   const monthLoadSeqRef = useRef(0);
+  const reportsLoadSeqRef = useRef(0);
 
-  // Load monthly dashboard & reports data (sequence-guarded against out-of-order month switches)
-  const loadMonthData = async (month) => {
+  // Load Overview dashboard data independently of Reports & Transactions filters
+  const loadOverviewMonthData = async (month) => {
     const seq = ++monthLoadSeqRef.current;
     try {
-      const [dash, rep] = await Promise.all([
-        api.getDashboard(month),
-        api.getReports(month)
-      ]);
+      const dash = await api.getDashboard(month);
       if (seq !== monthLoadSeqRef.current) return;
       setDashboardData(dash);
-      setReportsData(rep);
       if (dash.available_months && dash.available_months.length > 0) {
         setAvailableMonths(dash.available_months);
       }
@@ -699,8 +697,28 @@ function MainApp() {
         }));
       }
     } catch (err) {
-      console.error('Error loading month data:', err);
+      console.error('Error loading overview month data:', err);
     }
+  };
+
+  // Load Reports data independently of Overview & Transactions filters
+  const loadReportsMonthData = async (month) => {
+    const seq = ++reportsLoadSeqRef.current;
+    try {
+      const rep = await api.getReports(month);
+      if (seq !== reportsLoadSeqRef.current) return;
+      setReportsData(rep);
+    } catch (err) {
+      console.error('Error loading reports month data:', err);
+    }
+  };
+
+  // Refresh both Overview and Reports for their respective selected months
+  const loadMonthData = async (overviewMonth = selectedMonth, repMonth = reportsMonth) => {
+    await Promise.all([
+      loadOverviewMonthData(overviewMonth),
+      loadReportsMonthData(repMonth)
+    ]);
   };
 
   useEffect(() => {
@@ -742,12 +760,16 @@ function MainApp() {
   }, [user]);
 
   useEffect(() => {
-    loadMonthData(selectedMonth);
+    loadOverviewMonthData(selectedMonth);
   }, [selectedMonth]);
+
+  useEffect(() => {
+    loadReportsMonthData(reportsMonth);
+  }, [reportsMonth]);
 
   const handleRefreshAll = () => {
     loadInitialData();
-    loadMonthData(selectedMonth);
+    loadMonthData(selectedMonth, reportsMonth);
   };
 
   const handleSidebarTabChange = (tabId) => {
@@ -985,9 +1007,9 @@ function MainApp() {
                 <Suspense fallback={null}>
                   <Reports
                     reportsData={reportsData}
-                    selectedMonth={selectedMonth}
+                    selectedMonth={reportsMonth}
                     availableMonths={availableMonths}
-                    onSelectMonth={setSelectedMonth}
+                    onSelectMonth={setReportsMonth}
                     formatCurrency={formatCurrency}
                     activeTab={reportsActiveTab}
                     onTabChange={handleReportsTabChange}
@@ -1059,7 +1081,6 @@ function MainApp() {
                       onEditTransaction={(tx) => openAddModal(tx)}
                       onDeleteTransaction={handleDeleteTransaction}
                       formatCurrency={formatCurrency}
-                      onSelectMonth={setSelectedMonth}
                       onOpenImport={() => setIsImportModalOpen(true)}
                       hideHeader={true}
                     />
@@ -1324,7 +1345,6 @@ function MainApp() {
                     onEditTransaction={(tx) => openAddModal(tx)}
                     onDeleteTransaction={handleDeleteTransaction}
                     formatCurrency={formatCurrency}
-                    onSelectMonth={setSelectedMonth}
                     onOpenImport={() => setIsImportModalOpen(true)}
                     isMobileScreen={true}
                   />
@@ -1336,9 +1356,9 @@ function MainApp() {
                   <Suspense fallback={null}>
                     <Reports
                       reportsData={reportsData}
-                      selectedMonth={selectedMonth}
+                      selectedMonth={reportsMonth}
                       availableMonths={availableMonths}
-                      onSelectMonth={setSelectedMonth}
+                      onSelectMonth={setReportsMonth}
                       formatCurrency={formatCurrency}
                       activeTab={reportsActiveTab}
                       onTabChange={handleReportsTabChange}
