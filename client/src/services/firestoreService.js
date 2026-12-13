@@ -13,6 +13,7 @@ import {
   serverTimestamp 
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../firebase/config';
+import { compareTransactionsNewestFirst } from '../utils/txSort.js';
 import rajHistoricalData from '../data/rajHistoricalData.json';
 import { 
   computeDashboardFromTransactions, 
@@ -479,8 +480,8 @@ export async function getTransactions(userId, filters = {}) {
       );
     }
 
-    // Sort by date descending
-    rows.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+    // Sort by date descending, then newest created_at/timestamp first
+    rows.sort(compareTransactionsNewestFirst);
 
     // Calculate totals
     const totalCount = rows.length;

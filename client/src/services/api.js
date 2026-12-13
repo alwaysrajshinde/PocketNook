@@ -1,5 +1,6 @@
 import * as firestoreService from './firestoreService';
 import { runDeduplicatedCreate } from '../utils/txDedup.js';
+import { compareTransactionsNewestFirst } from '../utils/txSort.js';
 import { isFirebaseConfigured } from '../firebase/config';
 import rajHistoricalData from '../data/rajHistoricalData.json';
 import { 
@@ -172,8 +173,8 @@ export function queryLocalTransactions(filters = {}) {
     );
   }
 
-  // Sort by date descending
-  txs.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  // Sort by date descending, then newest created_at/timestamp first
+  txs.sort(compareTransactionsNewestFirst);
 
   const page = parseInt(filters.page) || 1;
   const limit = parseInt(filters.limit) || 40;
@@ -298,6 +299,7 @@ export async function createTransaction(data) {
       ...data,
       id: txId,
       month_key: data.month_key || (data.date ? data.date.slice(0, 7) : new Date().toISOString().slice(0, 7)),
+      created_at: data.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
 
