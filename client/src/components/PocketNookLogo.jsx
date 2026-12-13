@@ -1,19 +1,41 @@
 import React from 'react';
 
 /**
- * Official PocketNook Lotus Emblem matching the WelcomeGreetingOverlay animation.
+ * Official PocketNook Folded Rupee Mark.
  */
 export default function PocketNookLogo({ className = 'w-5 h-5', size }) {
   return (
     <svg
-      viewBox="0 0 32 32"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 200 200"
       width={size}
       height={size}
-      className={`fill-current ${className}`}
-      aria-hidden="true"
+      fill="none"
+      className={className}
+      role="img"
+      aria-label="PocketNook Icon"
     >
-      <path d="M16 4 C17 10 22 13 22 17 C22 21 19 24 16 26 C13 24 10 21 10 17 C10 13 15 10 16 4 Z" opacity="0.95" />
-      <path d="M16 26 C20 24 26 21 27 15 C28 10 24 8 20 10 C18 12 17 15 16 19 C15 15 14 12 12 10 C8 8 4 10 5 15 C6 21 12 24 16 26 Z" opacity="0.75" />
+      <polygon points="30,36 100,66 100,170 30,140" fill="#0F172A" />
+      <g transform="translate(65, 102) skewY(22)">
+        <text
+          x="0"
+          y="0"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#FFFFFF"
+          fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+          fontWeight="700"
+          fontSize="56"
+        >
+          ₹
+        </text>
+      </g>
+      <polygon points="100,66 170,36 170,140 100,170" fill="#0EA5E9" />
+      <g transform="translate(115, 92) skewY(-22)">
+        <rect x="0" y="-14" width="40" height="8.5" rx="1.5" fill="#FFFFFF" />
+        <rect x="0" y="4" width="30" height="8.5" rx="1.5" fill="#FFFFFF" />
+        <rect x="0" y="22" width="19" height="8.5" rx="1.5" fill="#FFFFFF" />
+      </g>
     </svg>
   );
 }
