@@ -1,5 +1,4 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
 import { Home, ReceiptText, Plus, BarChart2, LayoutGrid } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -18,8 +17,8 @@ export default function Navbar({
     { id: 'settings', label: t('more', 'More'), icon: LayoutGrid }
   ];
 
-  const navContent = (
-    <div className="fixed bottom-0 left-0 right-0 z-40 max-w-lg mx-auto px-4 pb-safe pointer-events-none lg:hidden">
+  return (
+    <div className="absolute bottom-0 left-0 right-0 z-40 px-4 pb-safe pointer-events-none lg:hidden">
       <nav
         aria-label="Mobile Navigation"
         className="relative overflow-hidden pointer-events-auto mb-2 bg-[#0B1220]/95 dark:bg-white/95 backdrop-blur-xl rounded-full px-2.5 py-2 shadow-[0_14px_34px_-6px_rgba(11,18,32,0.5)] dark:shadow-[0_14px_34px_-6px_rgba(0,0,0,0.65)] border border-white/10 dark:border-slate-200 flex items-center justify-between"
@@ -68,9 +67,4 @@ export default function Navbar({
       </nav>
     </div>
   );
-
-  if (typeof document !== 'undefined') {
-    return createPortal(navContent, document.body);
-  }
-  return navContent;
 }

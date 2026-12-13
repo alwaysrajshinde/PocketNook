@@ -130,6 +130,7 @@ function MainApp() {
   const [speedChipFlash, setSpeedChipFlash] = useState(null);
   const celebrationTimerRef = useRef(null);
   const speedChipTimerRef = useRef(null);
+  const mobileScrollRef = useRef(null);
 
   // Silent Production OTA update check on native Android startup
   useEffect(() => {
@@ -1214,7 +1215,7 @@ function MainApp() {
            2. ANDROID MOBILE EDITION (< 1024px)
            Strictly following Modern Purple Expense Tracker UI.png
            ======================================================== */
-        <div className="w-full max-w-lg mx-auto min-h-dvh soft-blue-atmosphere flex flex-col relative transition-colors pt-safe pb-safe">
+        <div className="fixed inset-0 w-full max-w-lg mx-auto soft-blue-atmosphere flex flex-col overflow-hidden transition-colors pt-safe">
           {/* Real-time Offline / Syncing Progress Indicator (Mobile) */}
           <SyncProgressIndicator syncState={syncState} isDesktop={false} />
 
@@ -1246,8 +1247,10 @@ function MainApp() {
             </div>
           )}
 
-          {/* Android Mobile Header */}
-          <Header
+          {/* Scrollable Mobile Content Area (keeps Navbar 100% static at bottom) */}
+          <div ref={mobileScrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
+            {/* Android Mobile Header */}
+            <Header
             userName={settings.user_name || user?.name || 'User'}
             userEmail={settings.user_email || user?.email || ''}
             selectedMonth={selectedMonth}
@@ -1283,7 +1286,7 @@ function MainApp() {
 
           {/* Android Mobile Main Tabs (with Left/Right Swipe Navigation) */}
           <main
-            className="flex-1 pb-24 overflow-x-hidden"
+            className="pb-28 overflow-x-hidden"
             onTouchStart={handleTabTouchStart}
             onTouchMove={handleTabTouchMove}
             onTouchEnd={handleTabTouchEnd}
@@ -1471,6 +1474,7 @@ function MainApp() {
               )}
             </div>
           </main>
+          </div>
 
           {/* Android Mobile Bottom Navigation Bar with Center FAB & More */}
           <Navbar
@@ -1484,6 +1488,7 @@ function MainApp() {
                 setTabSlideDir(null);
               }
               setSettingsSearch('');
+              if (mobileScrollRef.current) mobileScrollRef.current.scrollTop = 0;
               handleNavigate({ tab, section: null });
             }}
             onOpenAddExpense={() => openAddModal(null)}
