@@ -250,20 +250,20 @@ export default function AddExpenseModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-[#F4F7FB] dark:bg-[#0B1220] sm:bg-slate-950/60 sm:animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 animate-fade-in"
     >
-      {/* Desktop Backdrop */}
-      <div className="hidden sm:block fixed inset-0" onClick={onClose} />
+      {/* Backdrop */}
+      <div className="fixed inset-0" onClick={onClose} />
 
-      {/* Full-screen mobile surface (prevents Android IME resize sheet-jumping/lag); centered card on desktop */}
+      {/* Mobile Bottom Sheet / Desktop Card (percentage max-height + native IME fix avoids resize lag) */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label={editingTransaction ? 'Edit Transaction' : 'Add Transaction'}
-        className={`relative z-10 w-full h-full sm:h-auto sm:max-w-md bg-[#F4F7FB] dark:bg-[#0B1220] sm:soft-blue-atmosphere rounded-none sm:rounded-3xl sm:shadow-xl sm:max-h-[88%] flex flex-col overflow-hidden border-0 sm:border touch-manipulation ${
+        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl sm:shadow-xl max-h-[92%] sm:max-h-[88%] flex flex-col overflow-hidden border touch-manipulation ${
           addAnotherFlash
-            ? 'sm:border-emerald-400/75 sm:ring-2 sm:ring-emerald-400/35 animate-add-another-pulse'
-            : 'sm:border-white/60 sm:dark:border-white/10 sm:animate-slide-up'
+            ? 'border-emerald-400/75 ring-2 ring-emerald-400/35 animate-add-another-pulse'
+            : 'border-white/60 dark:border-white/10 animate-slide-up'
         }`}
         style={{ overscrollBehavior: 'contain' }}
       >
@@ -299,7 +299,7 @@ export default function AddExpenseModal({
         )}
 
         {/* Atmospheric Top Bar */}
-        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 pt-safe-header pb-1 flex-shrink-0">
+        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 pt-3 pb-1 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
