@@ -47,11 +47,17 @@ export default function AndroidHome({
   useEffect(() => {
     const syncChips = () => setSpeedChips(loadSpeedChips());
     const syncHomePrefs = () => setHomePrefs(loadHomeCustomization());
+    const syncAll = () => {
+      syncChips();
+      syncHomePrefs();
+    };
     window.addEventListener(SPEED_CHIPS_EVENT, syncChips);
     window.addEventListener(HOME_CUSTOMIZATION_EVENT, syncHomePrefs);
+    window.addEventListener('expense_tracker_logout', syncAll);
     return () => {
       window.removeEventListener(SPEED_CHIPS_EVENT, syncChips);
       window.removeEventListener(HOME_CUSTOMIZATION_EVENT, syncHomePrefs);
+      window.removeEventListener('expense_tracker_logout', syncAll);
     };
   }, []);
 

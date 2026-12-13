@@ -1,17 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Zap } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-
-const DEFAULT_SPEED_CHIPS = [
-  { id: 'sc_chai', label: 'Chai', icon: '☕', amount: 20, category: 'Food & Dining', paymentMode: 'UPI' },
-  { id: 'sc_lunch', label: 'Lunch', icon: '🍱', amount: 120, category: 'Food & Dining', paymentMode: 'UPI' },
-  { id: 'sc_auto', label: 'Auto', icon: '🛺', amount: 50, category: 'Transportation', paymentMode: 'Cash' },
-  { id: 'sc_milk', label: 'Milk', icon: '🥛', amount: 35, category: 'Groceries', paymentMode: 'UPI' },
-  { id: 'sc_petrol', label: 'Petrol', icon: '⛽', amount: 200, category: 'Transportation', paymentMode: 'UPI' },
-  { id: 'sc_snacks', label: 'Snacks', icon: '🥪', amount: 60, category: 'Food & Dining', paymentMode: 'UPI' }
-];
-
-const STORAGE_KEY = 'expense_tracker_speed_chips';
+import { loadSpeedChips, saveSpeedChips, SPEED_CHIPS_EVENT } from '../services/speedChipsService';
 
 export default function SpeedChips({
   onQuickAdd,
@@ -19,16 +9,7 @@ export default function SpeedChips({
   formatCurrency = (v) => `₹${Number(v || 0).toLocaleString('en-IN')}`
 }) {
   const { showToast } = useToast();
-  const [chips, setChips] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {}
-    return DEFAULT_SPEED_CHIPS;
-  });
+  const [chips, setChips] = useState(() => loadSpeedChips());
 
   const [loggingId, setLoggingId] = useState(null);
   const loggingRef = React.useRef(false);
@@ -41,10 +22,14 @@ export default function SpeedChips({
   const [newCategory] = useState(categories[0]?.name || 'Food & Dining');
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(chips));
-    } catch (e) {}
-  }, [chips]);
+    const sync = () => setChips(loadSpeedChips());
+    window.addEventListener(SPEED_CHIPS_EVENT, sync);
+    window.addEventListener('expense_tracker_logout', sync);
+    return () => {
+      window.removeEventListener(SPEED_CHIPS_EVENT, sync);
+      window.removeEventListener('expense_tracker_logout', sync);
+    };
+  }, []);
 
   const handleChipClick = async (chip) => {
     if (loggingRef.current || loggingId || !onQuickAdd) return;
@@ -93,7 +78,9 @@ export default function SpeedChips({
       paymentMode: 'UPI'
     };
 
-    setChips([...chips, newChip]);
+    const next = [...chips, newChip];
+    setChips(next);
+    saveSpeedChips(next);
     setNewLabel('');
     setNewAmount('');
     setIsAddingChip(false);
@@ -102,7 +89,9 @@ export default function SpeedChips({
 
   const handleDeleteChip = (chipId, e) => {
     e.stopPropagation();
-    setChips(chips.filter((c) => c.id !== chipId));
+    const next = chips.filter((c) => c.id !== chipId);
+    setChips(next);
+    saveSpeedChips(next);
   };
 
   return (
