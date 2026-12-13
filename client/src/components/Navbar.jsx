@@ -32,9 +32,12 @@ export default function Navbar({
               <button
                 key={item.id}
                 type="button"
-                onClick={onOpenAddExpense}
+                onClick={() => {
+                  try { navigator?.vibrate?.(10); } catch {}
+                  onOpenAddExpense();
+                }}
                 aria-label="Add Transaction"
-                className="w-11 h-11 rounded-full bg-[#1D72B8] hover:bg-[#19629E] text-white flex items-center justify-center shadow-md shadow-blue-900/40 active:scale-90 transition-all cursor-pointer"
+                className="w-11 h-11 rounded-full bg-[#1D72B8] hover:bg-[#19629E] text-white flex items-center justify-center shadow-md shadow-blue-900/40 active:scale-90 transition-transform duration-100 cursor-pointer touch-manipulation"
               >
                 <Icon size={21} strokeWidth={2.5} />
               </button>
@@ -45,10 +48,13 @@ export default function Navbar({
             <button
               key={item.id}
               type="button"
-              onClick={() => onTabChange(item.id)}
+              onClick={() => {
+                try { navigator?.vibrate?.(8); } catch {}
+                onTabChange(item.id);
+              }}
               aria-label={item.label}
               title={item.label}
-              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-90 touch-manipulation ${
                 isActive
                   ? 'bg-white text-[#0B1220] dark:bg-[#0B1220] dark:text-white shadow-sm'
                   : 'text-slate-400 hover:text-white dark:text-slate-500 dark:hover:text-[#0B1220]'

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import useKeyboardHeight from '../../hooks/useKeyboardHeight';
 
 /**
  * Unified PocketNook BottomSheet / Modal Shell
@@ -19,19 +20,50 @@ export default function BottomSheet({
   maxWidthClass = 'sm:max-w-md',
   zIndexClass = 'z-[10040]'
 }) {
+  const keyboardHeight = useKeyboardHeight(isOpen);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const dragStartYRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) setDragOffsetY(0);
+  }, [isOpen]);
+
   if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in`}>
+    <div
+      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 animate-fade-in`}
+      style={{ paddingBottom: keyboardHeight > 0 ? `${keyboardHeight}px` : undefined }}
+    >
       <div className="fixed inset-0" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : 'Dialog'}
-        className={`relative z-10 w-full ${maxWidthClass} soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/60 dark:border-white/10 overflow-hidden animate-slide-up max-h-[88dvh] flex flex-col`}
-        style={{ overscrollBehavior: 'contain' }}
+        className={`relative z-10 w-full ${maxWidthClass} soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl sm:shadow-2xl border border-white/60 dark:border-white/10 overflow-hidden animate-slide-up max-h-[90%] sm:max-h-[88dvh] flex flex-col`}
+        style={{
+          overscrollBehavior: 'contain',
+          transform: dragOffsetY > 0 ? `translateY(${dragOffsetY}px)` : undefined
+        }}
       >
-        <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+        <div
+          className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0 cursor-grab"
+          onTouchStart={(e) => { dragStartYRef.current = e.touches[0].clientY; }}
+          onTouchMove={(e) => {
+            if (dragStartYRef.current === null) return;
+            const dy = e.touches[0].clientY - dragStartYRef.current;
+            if (dy > 0) setDragOffsetY(dy);
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 85) {
+              setDragOffsetY(0);
+              onClose?.();
+            } else {
+              setDragOffsetY(0);
+            }
+            dragStartYRef.current = null;
+          }}
+        >
           <span className="w-10 h-1 rounded-full bg-slate-300/80 dark:bg-white/20" />
         </div>
 
