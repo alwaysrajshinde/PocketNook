@@ -139,17 +139,28 @@ export default function AddExpenseModal({
     );
   }, [isOpen, editingTransaction]);
 
+  const [debouncedDupCheck, setDebouncedDupCheck] = useState({ amount: '', description: '' });
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const timer = setTimeout(() => {
+      setDebouncedDupCheck({ amount, description });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [isOpen, amount, description]);
+
   const duplicateWarning = useMemo(() => {
     if (!isOpen || isRefund) return { isDuplicate: false };
-    const parsedAmt = parseFloat(amount);
-    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0 || !date || !description.trim()) {
+    const parsedAmt = parseFloat(debouncedDupCheck.amount);
+    const trimmedDesc = (debouncedDupCheck.description || '').trim();
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0 || !date || !trimmedDesc) {
       return { isDuplicate: false };
     }
     return detectDuplicateExpense(
-      { amount: parsedAmt, date, merchant: description.trim(), paymentMode },
+      { amount: parsedAmt, date, merchant: trimmedDesc, paymentMode },
       existingTransactionsForDupCheck
     );
-  }, [isOpen, isRefund, amount, date, description, paymentMode, existingTransactionsForDupCheck]);
+  }, [isOpen, isRefund, debouncedDupCheck, date, paymentMode, existingTransactionsForDupCheck]);
 
   useEffect(() => {
     setDuplicateConfirmed(false);
@@ -244,17 +255,17 @@ export default function AddExpenseModal({
       {/* Backdrop */}
       <div className="fixed inset-0" onClick={onClose} />
 
-      {/* Smooth Mobile BottomSheet / Desktop Card (no layout transition-all so Android IME resize is instant) */}
+      {/* Smooth Mobile BottomSheet / Desktop Card (percentage max-height avoids Android dvh IME resize lag) */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label={editingTransaction ? 'Edit Transaction' : 'Add Transaction'}
-        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden border transition-colors will-change-transform touch-manipulation ${
+        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl sm:shadow-xl max-h-[92%] sm:max-h-[88%] flex flex-col overflow-hidden border touch-manipulation ${
           addAnotherFlash
             ? 'border-emerald-400/75 ring-2 ring-emerald-400/35 animate-add-another-pulse'
             : 'border-white/60 dark:border-white/10 animate-slide-up'
         }`}
-        style={{ overscrollBehavior: 'contain', transform: 'translateZ(0)' }}
+        style={{ overscrollBehavior: 'contain' }}
       >
         {/* Top emerald shimmer progress sweep on Add Another */}
         {addAnotherFlash && (
