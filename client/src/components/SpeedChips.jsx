@@ -31,6 +31,7 @@ export default function SpeedChips({
   });
 
   const [loggingId, setLoggingId] = useState(null);
+  const loggingRef = React.useRef(false);
   const [justLoggedId, setJustLoggedId] = useState(null);
   const [isAddingChip, setIsAddingChip] = useState(false);
 
@@ -46,8 +47,9 @@ export default function SpeedChips({
   }, [chips]);
 
   const handleChipClick = async (chip) => {
-    if (loggingId || !onQuickAdd) return;
+    if (loggingRef.current || loggingId || !onQuickAdd) return;
     try {
+      loggingRef.current = true;
       setLoggingId(chip.id);
       await onQuickAdd({
         amount: chip.amount,
@@ -65,6 +67,7 @@ export default function SpeedChips({
     } catch (err) {
       showToast(err.message || 'Failed to log quick expense', 'error');
     } finally {
+      loggingRef.current = false;
       setLoggingId(null);
     }
   };

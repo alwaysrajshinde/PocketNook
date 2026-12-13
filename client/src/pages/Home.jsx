@@ -29,6 +29,7 @@ export default function Home({
   const animatedTotalSpent = useCountUp(dashboardData?.total_spent || 0, 520, animateNumbers);
   const animatedRemainingBudget = useCountUp(Math.abs(dashboardData?.remaining_budget || 0), 560, animateNumbers);
   const [loggingChipId, setLoggingChipId] = useState(null);
+  const loggingChipRef = React.useRef(false);
 
   const [hideAmounts, setHideAmounts] = useState(() => {
     try {
@@ -47,8 +48,9 @@ export default function Home({
   }, []);
 
   const handleQuickChip = async (chip) => {
-    if (loggingChipId || !onQuickAddExpense) return;
+    if (loggingChipRef.current || loggingChipId || !onQuickAddExpense) return;
     try {
+      loggingChipRef.current = true;
       setLoggingChipId(chip.id);
       await onQuickAddExpense({
         amount: chip.amount,
@@ -61,6 +63,7 @@ export default function Home({
     } catch (err) {
       showToast(err.message || 'Quick add failed', 'error');
     } finally {
+      loggingChipRef.current = false;
       setLoggingChipId(null);
     }
   };

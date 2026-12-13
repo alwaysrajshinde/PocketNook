@@ -54,6 +54,7 @@ export default function AddExpenseModal({
   const [duplicateConfirmed, setDuplicateConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const submittingRef = React.useRef(false);
   const [miniSuccess, setMiniSuccess] = useState(false);
 
   // Reset form state every time modal opens so previous values never linger
@@ -192,6 +193,7 @@ export default function AddExpenseModal({
 
   const handleSubmit = async (e, keepOpen = false) => {
     if (e && e.preventDefault) e.preventDefault();
+    if (submittingRef.current || saving) return;
     if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
       setError('Please enter a valid positive amount');
       return;
@@ -210,6 +212,7 @@ export default function AddExpenseModal({
     }
 
     try {
+      submittingRef.current = true;
       setSaving(true);
       setError('');
       const savedAmt = parseFloat(amount);
@@ -247,6 +250,7 @@ export default function AddExpenseModal({
     } catch (err) {
       setError(err.message || 'Failed to save transaction');
     } finally {
+      submittingRef.current = false;
       setSaving(false);
     }
   };
