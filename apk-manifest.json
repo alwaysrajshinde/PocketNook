@@ -3,14 +3,14 @@
   "appName": "PocketNook",
   "packageId": "com.pocketnook.app",
   "channel": "stable",
-  "version": "2.5.7",
-  "versionCode": 39,
-  "downloadUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.7/PocketNook-v2.5.7-release.apk",
+  "version": "2.5.9",
+  "versionCode": 41,
+  "downloadUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.9/PocketNook-v2.5.9-release.apk",
   "releaseNotes": "Stability, offline sync, and performance improvements.",
-  "releaseDate": "2026-12-13T12:31:08.878Z",
+  "releaseDate": "2026-12-13T13:13:37.522Z",
   "minimumAndroidVersion": "Android 7.0 (API 24)",
-  "fileSize": 51401591,
-  "sha256": "4858976f90ac6d1650f679d84dacd09cc51796eab54b8b3e8571aaf27378b646",
+  "fileSize": 51401115,
+  "sha256": "c851eaba5d31f967f13a733ddfb62e99a731087b647a10550ddc31628d674f15",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "GuHQWMR5niG/P+jpJMQnimOvTKC5wMhuPiMooYpk/7uXRIafHlvc/D+zME49LoRFjOuKmj3RCDOTufRKfDvBtQ=="
+  "signature": "7heYaqFD1fkRXO5v+YsKN9/eX9edFHLTswxilNbK0A5+AYxO0t2cbPKFxXHXJdgtDHnEmuiv+Vpl1f172UM3Pw=="
 }
