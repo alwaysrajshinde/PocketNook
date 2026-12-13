@@ -24,9 +24,8 @@ export const CHIP_EMOJI_OPTIONS = ['☕', '🍱', '🛺', '🥛', '🥪', '🚕'
 export function loadSpeedChips(userId = getCurrentUserId()) {
   try {
     const scoped = localStorage.getItem(getScopedSpeedChipsKey(userId));
-    const stored = scoped || localStorage.getItem(SPEED_CHIPS_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
+    if (scoped) {
+      const parsed = JSON.parse(scoped);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
   } catch (e) {}
@@ -39,7 +38,7 @@ export function saveSpeedChips(chips, userId = getCurrentUserId()) {
     const payload = JSON.stringify(chips);
     localStorage.setItem(getScopedSpeedChipsKey(userId), payload);
     localStorage.setItem(getScopedSpeedChipsTsKey(userId), String(now));
-    localStorage.setItem(SPEED_CHIPS_KEY, payload);
+    localStorage.removeItem(SPEED_CHIPS_KEY);
     window.dispatchEvent(new Event(SPEED_CHIPS_EVENT));
     updateSettings({
       speed_chips_json: payload,
@@ -64,7 +63,13 @@ export function resetSpeedChips(userId = getCurrentUserId()) {
 }
 
 export function hydrateSpeedChipsFromSettings(settings = {}, userId = getCurrentUserId()) {
-  if (!settings?.speed_chips_json || typeof localStorage === 'undefined') return;
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.removeItem(SPEED_CHIPS_KEY); } catch {}
+  }
+  if (!settings?.speed_chips_json || typeof localStorage === 'undefined') {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(SPEED_CHIPS_EVENT));
+    return;
+  }
   try {
     const cloudChips = JSON.parse(settings.speed_chips_json);
     if (!Array.isArray(cloudChips) || cloudChips.length === 0) return;
@@ -78,7 +83,6 @@ export function hydrateSpeedChipsFromSettings(settings = {}, userId = getCurrent
       const payload = JSON.stringify(cloudChips);
       localStorage.setItem(key, payload);
       if (cloudTs > 0) localStorage.setItem(tsKey, String(cloudTs));
-      localStorage.setItem(SPEED_CHIPS_KEY, payload);
       window.dispatchEvent(new Event(SPEED_CHIPS_EVENT));
     } else if (localTs > cloudTs && hasLocal) {
       updateSettings({

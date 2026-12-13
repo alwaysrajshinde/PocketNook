@@ -5,8 +5,12 @@
 
 import * as api from './api';
 
-const STORAGE_KEY = 'pn_home_customization_v1';
+const STORAGE_KEY_PREFIX = 'pn_home_customization_v1';
 export const HOME_CUSTOMIZATION_EVENT = 'pn_home_customization_changed';
+
+function getScopedHomeKey(userId = api.getCurrentUserId()) {
+  return `${STORAGE_KEY_PREFIX}_${userId || 'guest'}`;
+}
 
 export const DEFAULT_QUICK_TOOLS_ORDER = ['checkin', 'calendar', 'goals', 'bills'];
 export const DEFAULT_DATE_CYCLE_LANGUAGES = ['en', 'hi', 'mr', 'es'];
@@ -66,10 +70,10 @@ function sanitizePrefs(raw) {
   };
 }
 
-export function loadHomeCustomization() {
+export function loadHomeCustomization(userId = api.getCurrentUserId()) {
   if (typeof window === 'undefined') return { ...DEFAULT_HOME_CUSTOMIZATION };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getScopedHomeKey(userId));
     if (!raw) return { ...DEFAULT_HOME_CUSTOMIZATION };
     return sanitizePrefs(JSON.parse(raw));
   } catch {
@@ -77,8 +81,8 @@ export function loadHomeCustomization() {
   }
 }
 
-export function saveHomeCustomization(partialOrFull, { syncCloud = true } = {}) {
-  const current = loadHomeCustomization();
+export function saveHomeCustomization(partialOrFull, { syncCloud = true, userId = api.getCurrentUserId() } = {}) {
+  const current = loadHomeCustomization(userId);
   const merged = sanitizePrefs({
     ...current,
     ...partialOrFull,
@@ -91,7 +95,8 @@ export function saveHomeCustomization(partialOrFull, { syncCloud = true } = {}) 
 
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      localStorage.setItem(getScopedHomeKey(userId), JSON.stringify(merged));
+      localStorage.removeItem(STORAGE_KEY_PREFIX);
       window.dispatchEvent(new Event(HOME_CUSTOMIZATION_EVENT));
     } catch {}
   }
@@ -112,15 +117,21 @@ export function resetHomeCustomization() {
   });
 }
 
-export function hydrateHomeCustomizationFromSettings(settingsObj) {
-  if (!settingsObj || !settingsObj.home_customization_json) return loadHomeCustomization();
+export function hydrateHomeCustomizationFromSettings(settingsObj, userId = api.getCurrentUserId()) {
+  if (typeof window !== 'undefined') {
+    try { localStorage.removeItem(STORAGE_KEY_PREFIX); } catch {}
+  }
+  if (!settingsObj || !settingsObj.home_customization_json) {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(HOME_CUSTOMIZATION_EVENT));
+    return loadHomeCustomization(userId);
+  }
   try {
     const remote = typeof settingsObj.home_customization_json === 'string'
       ? JSON.parse(settingsObj.home_customization_json)
       : settingsObj.home_customization_json;
-    if (!remote || typeof remote !== 'object') return loadHomeCustomization();
+    if (!remote || typeof remote !== 'object') return loadHomeCustomization(userId);
 
-    const local = loadHomeCustomization();
+    const local = loadHomeCustomization(userId);
     const remoteTs = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
     const localTs = local.updatedAt ? Date.parse(local.updatedAt) : 0;
 
@@ -128,7 +139,7 @@ export function hydrateHomeCustomizationFromSettings(settingsObj) {
       const sanitized = sanitizePrefs(remote);
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+          localStorage.setItem(getScopedHomeKey(userId), JSON.stringify(sanitized));
           window.dispatchEvent(new Event(HOME_CUSTOMIZATION_EVENT));
         } catch {}
       }
@@ -136,6 +147,6 @@ export function hydrateHomeCustomizationFromSettings(settingsObj) {
     }
     return local;
   } catch {
-    return loadHomeCustomization();
+    return loadHomeCustomization(userId);
   }
 }

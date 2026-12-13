@@ -44,7 +44,11 @@ export default function Home({
   useEffect(() => {
     const syncChips = () => setSpeedChips(loadSpeedChips());
     window.addEventListener(SPEED_CHIPS_EVENT, syncChips);
-    return () => window.removeEventListener(SPEED_CHIPS_EVENT, syncChips);
+    window.addEventListener('expense_tracker_logout', syncChips);
+    return () => {
+      window.removeEventListener(SPEED_CHIPS_EVENT, syncChips);
+      window.removeEventListener('expense_tracker_logout', syncChips);
+    };
   }, []);
 
   const handleQuickChip = async (chip) => {

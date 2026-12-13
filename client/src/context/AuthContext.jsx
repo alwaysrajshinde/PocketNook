@@ -544,6 +544,10 @@ export function AuthProvider({ children }) {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem('expense_tracker_current_user_id');
+      localStorage.removeItem('expense_tracker_speed_chips');
+      localStorage.removeItem('expense_tracker_recurring_subs');
+      localStorage.removeItem('pn_home_customization_v1');
+      localStorage.removeItem('expense_tracker_categories');
       sessionStorage.removeItem('et_dismiss_verify_banner');
     } catch (e) {}
     resetSessionGreeting();

@@ -28,7 +28,7 @@ function persistRecurringSubscriptions(updated, userId = getCurrentUserId()) {
     const payload = JSON.stringify(updated);
     localStorage.setItem(getScopedRecurringKey(userId), payload);
     localStorage.setItem(getScopedRecurringTsKey(userId), String(now));
-    localStorage.setItem(STORAGE_KEY, payload);
+    localStorage.removeItem(STORAGE_KEY);
     window.dispatchEvent(new CustomEvent('recurring_subscriptions_updated', { detail: { subscriptions: updated } }));
     updateSettings({
       recurring_subs_json: payload,
@@ -161,8 +161,7 @@ export function calculateNextDueDate(frequency = 'monthly', billingDay = 1, from
 export function getRecurringSubscriptions(userId = getCurrentUserId()) {
   if (typeof window === 'undefined') return [];
   try {
-    const scopedRaw = localStorage.getItem(getScopedRecurringKey(userId));
-    const raw = scopedRaw || localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getScopedRecurringKey(userId));
     if (!raw) {
       // Seed with sample templates
       const seeded = DEFAULT_SAMPLE_SUBSCRIPTIONS.map(sub => ({
@@ -170,7 +169,6 @@ export function getRecurringSubscriptions(userId = getCurrentUserId()) {
         nextDueDate: calculateNextDueDate(sub.frequency, sub.billingDay)
       }));
       localStorage.setItem(getScopedRecurringKey(userId), JSON.stringify(seeded));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
       return seeded;
     }
     const parsed = JSON.parse(raw);
@@ -182,6 +180,9 @@ export function getRecurringSubscriptions(userId = getCurrentUserId()) {
 }
 
 export function hydrateRecurringFromSettings(settings = {}, userId = getCurrentUserId()) {
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  }
   if (!settings?.recurring_subs_json || typeof localStorage === 'undefined') return;
   try {
     const cloudSubs = JSON.parse(settings.recurring_subs_json);
@@ -203,7 +204,6 @@ export function hydrateRecurringFromSettings(settings = {}, userId = getCurrentU
       const payload = JSON.stringify(cloudSubs);
       localStorage.setItem(key, payload);
       if (cloudTs > 0) localStorage.setItem(tsKey, String(cloudTs));
-      localStorage.setItem(STORAGE_KEY, payload);
       window.dispatchEvent(new CustomEvent('recurring_subscriptions_updated', { detail: { subscriptions: cloudSubs } }));
     } else if (localTs > cloudTs && scopedRaw) {
       updateSettings({
