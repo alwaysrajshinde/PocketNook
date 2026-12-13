@@ -74,8 +74,8 @@ export default function ReleaseNotesModal({ isOpen, onClose }) {
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0B1220] via-[#1D72B8] to-[#38BDF8] text-white flex items-center justify-center shadow-xs">
-              <PocketNookLogo size={20} className="drop-shadow-[0_0_6px_rgba(96,165,250,0.75)]" />
+            <div className="w-10 h-10 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/15 flex items-center justify-center shadow-xs">
+              <PocketNookLogo size={26} />
             </div>
             <div>
               <div className="flex items-center gap-2">
