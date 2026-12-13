@@ -219,7 +219,7 @@ export default function AndroidHome({
             type="button"
             onClick={onOpenWeeklyRecap}
             data-testid="home-weekly-recap-card"
-            className="bg-white dark:bg-[#111B2E] rounded-2xl px-2.5 sm:px-3.5 py-2.5 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center justify-between gap-1 min-w-0 text-left hover:border-[#1D72B8]/50 transition-colors cursor-pointer"
+            className="bg-white dark:bg-[#111B2E] rounded-2xl px-2.5 sm:px-3.5 py-2.5 border border-slate-200/80 dark:border-white/10 shadow-xs flex items-center justify-between gap-1 min-w-0 text-left hover:border-[#1D72B8]/50 active:scale-[0.97] transition-all duration-100 cursor-pointer touch-manipulation"
           >
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">{t('thisWeek', 'This Week')}</span>
             <span className="text-xs font-bold text-[#0B1220] dark:text-white tabular-nums flex items-center gap-0.5 shrink-0">
@@ -338,7 +338,7 @@ export default function AndroidHome({
                   type="button"
                   onClick={tool.onClick}
                   data-testid={tool.testId}
-                  className="relative py-2.5 px-1.5 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col items-center justify-center gap-1.5 hover:border-[#1D72B8]/50 active:scale-[0.97] transition-all cursor-pointer"
+                  className="relative py-2.5 px-1.5 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs flex flex-col items-center justify-center gap-1.5 hover:border-[#1D72B8]/50 active:scale-[0.96] transition-all duration-100 cursor-pointer touch-manipulation"
                 >
                   {tool.dot && (
                     <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#1D72B8] dark:bg-[#60A5FA]" />

@@ -41,7 +41,7 @@ export function MenuItem({
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
-      className={`w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer disabled:opacity-60 ${
+      className={`w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.985] cursor-pointer touch-manipulation disabled:opacity-60 ${
         danger
           ? 'hover:bg-rose-50/70 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400'
           : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
@@ -96,7 +96,7 @@ export function QuickActionTile({
       type="button"
       data-testid={testId}
       onClick={onClick}
-      className="p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs text-left hover:border-[#1D72B8]/40 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-2.5 sm:gap-3 min-w-0"
+      className="p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs text-left hover:border-[#1D72B8]/40 active:scale-[0.97] transition-all duration-100 cursor-pointer touch-manipulation flex items-center gap-2.5 sm:gap-3 min-w-0"
     >
       <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBgClass}`}>
         <Icon size={16} />

@@ -9,6 +9,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getLocalDateStr } from '../utils/localDate';
 import { getLocalTransactions } from '../services/api';
 import { detectDuplicateExpense } from '../services/shareDuplicateService';
+import useKeyboardHeight from '../hooks/useKeyboardHeight';
 
 function resolveTxMode(tx) {
   if (!tx) return 'expense';
@@ -30,6 +31,9 @@ export default function AddExpenseModal({
   onSaveAnotherSuccess
 }) {
   const { t } = useLanguage();
+  const keyboardHeight = useKeyboardHeight(isOpen);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const dragStartYRef = React.useRef(null);
 
   const [txMode, setTxMode] = useState(() => resolveTxMode(editingTransaction));
   const isRefund = txMode === 'refund';
@@ -83,6 +87,8 @@ export default function AddExpenseModal({
     const resolved = resolveTxMode(editingTransaction || initialPrefill);
     setShowAdvancedType(resolved === 'refund' || resolved === 'transfer');
     setDuplicateConfirmed(false);
+    setDragOffsetY(0);
+    dragStartYRef.current = null;
     setError('');
   }, [isOpen, editingTransaction, initialDate, initialPrefill]);
 
@@ -251,11 +257,12 @@ export default function AddExpenseModal({
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 animate-fade-in"
+      style={{ paddingBottom: keyboardHeight > 0 ? `${keyboardHeight}px` : undefined }}
     >
       {/* Backdrop */}
       <div className="fixed inset-0" onClick={onClose} />
 
-      {/* Mobile Bottom Sheet / Desktop Card (percentage max-height + native IME fix avoids resize lag) */}
+      {/* Mobile Bottom Sheet / Desktop Card (adjustNothing + keyboardHeight avoids Android IME resize lag) */}
       <div
         role="dialog"
         aria-modal="true"
@@ -265,7 +272,11 @@ export default function AddExpenseModal({
             ? 'border-emerald-400/75 ring-2 ring-emerald-400/35 animate-add-another-pulse'
             : 'border-white/60 dark:border-white/10 animate-slide-up'
         }`}
-        style={{ overscrollBehavior: 'contain' }}
+        style={{
+          overscrollBehavior: 'contain',
+          transform: dragOffsetY > 0 ? `translateY(${dragOffsetY}px)` : undefined,
+          transition: dragOffsetY > 0 ? 'none' : undefined
+        }}
       >
         {/* Top emerald shimmer progress sweep on Add Another */}
         {addAnotherFlash && (
@@ -298,8 +309,28 @@ export default function AddExpenseModal({
           </div>
         )}
 
-        {/* Atmospheric Top Bar */}
-        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 pt-3 pb-1 flex-shrink-0">
+        {/* Swipe-to-dismiss drag handle + Atmospheric Top Bar */}
+        <div
+          className="sm:hidden flex justify-center pt-2 pb-0.5 flex-shrink-0 cursor-grab"
+          onTouchStart={(e) => { dragStartYRef.current = e.touches[0].clientY; }}
+          onTouchMove={(e) => {
+            if (dragStartYRef.current === null) return;
+            const dy = e.touches[0].clientY - dragStartYRef.current;
+            if (dy > 0) setDragOffsetY(dy);
+          }}
+          onTouchEnd={() => {
+            if (dragOffsetY > 85) {
+              setDragOffsetY(0);
+              onClose();
+            } else {
+              setDragOffsetY(0);
+            }
+            dragStartYRef.current = null;
+          }}
+        >
+          <span className="w-10 h-1 rounded-full bg-slate-400/50 dark:bg-white/25" />
+        </div>
+        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-4 pt-1.5 sm:pt-3 pb-1 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
