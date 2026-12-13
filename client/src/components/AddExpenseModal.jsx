@@ -43,6 +43,10 @@ export default function AddExpenseModal({
   const [description, setDescription] = useState(editingTransaction ? (editingTransaction.description || '') : '');
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showCatSearch, setShowCatSearch] = useState(false);
+  const [showAdvancedType, setShowAdvancedType] = useState(() => {
+    const m = resolveTxMode(editingTransaction || initialPrefill);
+    return m === 'refund' || m === 'transfer';
+  });
   const [duplicateConfirmed, setDuplicateConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -76,6 +80,8 @@ export default function AddExpenseModal({
     setSearchCat('');
     setShowAllCategories(false);
     setShowCatSearch(false);
+    const resolved = resolveTxMode(editingTransaction || initialPrefill);
+    setShowAdvancedType(resolved === 'refund' || resolved === 'transfer');
     setDuplicateConfirmed(false);
     setError('');
   }, [isOpen, editingTransaction, initialDate, initialPrefill]);
@@ -243,12 +249,12 @@ export default function AddExpenseModal({
         role="dialog"
         aria-modal="true"
         aria-label={editingTransaction ? 'Edit Transaction' : 'Add Transaction'}
-        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden border transition-colors ${
+        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden border transition-colors will-change-transform touch-manipulation ${
           addAnotherFlash
             ? 'border-emerald-400/75 ring-2 ring-emerald-400/35 animate-add-another-pulse'
             : 'border-white/60 dark:border-white/10 animate-slide-up'
         }`}
-        style={{ overscrollBehavior: 'contain' }}
+        style={{ overscrollBehavior: 'contain', transform: 'translateZ(0)' }}
       >
         {/* Top emerald shimmer progress sweep on Add Another */}
         {addAnotherFlash && (
@@ -292,26 +298,34 @@ export default function AddExpenseModal({
             <X size={16} strokeWidth={2} />
           </button>
 
-          {/* Compact 4-Way Accounting Type Pill */}
-          <div className="flex-1 min-w-0 grid grid-cols-4 bg-white/85 dark:bg-[#111B2E] p-0.5 rounded-full border border-white/80 dark:border-white/10 shadow-xs">
+          {/* Clean 2-Way Primary Switcher (Expense | Income) */}
+          <div className="flex-1 max-w-[220px] mx-auto grid grid-cols-2 bg-white/85 dark:bg-[#111B2E] p-0.5 rounded-full border border-white/80 dark:border-white/10 shadow-xs">
             {[
               { id: 'expense', label: t('expense', 'Expense'), activeClass: 'bg-[#1D72B8] text-white shadow-xs' },
-              { id: 'income', label: t('income', 'Income'), activeClass: 'bg-emerald-600 text-white shadow-xs' },
-              { id: 'refund', label: t('refund', 'Refund'), activeClass: 'bg-teal-600 text-white shadow-xs' },
-              { id: 'transfer', label: t('transfer', 'Transfer'), activeClass: 'bg-slate-700 dark:bg-slate-200 text-white dark:text-[#0B1220] shadow-xs' }
-            ].map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                data-testid={`tx-mode-${mode.id}`}
-                onClick={() => setTxMode(mode.id)}
-                className={`px-1 sm:px-2.5 py-1.5 min-h-[32px] rounded-full text-[10.5px] sm:text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap text-center ${
-                  txMode === mode.id ? mode.activeClass : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {mode.label}
-              </button>
-            ))}
+              { id: 'income', label: t('income', 'Income'), activeClass: 'bg-emerald-600 text-white shadow-xs' }
+            ].map((mode) => {
+              const isActive = txMode === mode.id || (mode.id === 'expense' && (isRefund || isTransfer));
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  data-testid={`tx-mode-${mode.id}`}
+                  onClick={() => {
+                    setTxMode(mode.id);
+                    if (mode.id === 'income') setShowAdvancedType(false);
+                  }}
+                  className={`px-3 py-1.5 min-h-[34px] rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap text-center touch-manipulation ${
+                    isActive && !isRefund && !isTransfer
+                      ? mode.activeClass
+                      : isActive && mode.id === 'expense'
+                        ? 'bg-slate-700 dark:bg-slate-200 text-white dark:text-[#0B1220] shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="w-7 sm:w-9 flex justify-end shrink-0">
@@ -513,7 +527,7 @@ export default function AddExpenseModal({
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
+                <div className="flex items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-none pb-0.5">
                   {(searchCat.trim() ? filteredCategories : quickCategories).length > 0 ? (
                     (searchCat.trim() ? filteredCategories : quickCategories).map((cat) => {
                       const isSelected = category === cat.name;
@@ -576,11 +590,7 @@ export default function AddExpenseModal({
                 placeholder={t('notesPlaceholder', 'Add a short note (optional)...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                onFocus={(e) => {
-                  const target = e.target;
-                  setTimeout(() => target?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' }), 260);
-                }}
-                className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs font-medium text-[#0B1220] dark:text-white placeholder:text-slate-400 focus:outline-none"
+                className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs font-medium text-[#0B1220] dark:text-white placeholder:text-slate-400 focus:outline-none scroll-mb-4"
               />
             </div>
           </div>
@@ -656,6 +666,46 @@ export default function AddExpenseModal({
                   className="h-8 px-2 max-w-full bg-slate-100 dark:bg-[#0B1220] border border-slate-200/80 dark:border-white/10 rounded-full text-[11px] font-semibold text-[#0B1220] dark:text-slate-200 focus:outline-none cursor-pointer"
                 />
               </div>
+            </div>
+
+            {/* Optional Refund / Transfer toggle (keeps top header clean with 2 tabs) */}
+            <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedType((v) => !v)}
+                className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1D72B8] dark:hover:text-[#60A5FA] flex items-center gap-1 cursor-pointer touch-manipulation"
+              >
+                <RotateCcw size={11} />
+                <span>{isRefund ? 'Marked as Refund' : isTransfer ? 'Marked as Transfer' : 'Refund or Transfer?'}</span>
+              </button>
+              {(showAdvancedType || isRefund || isTransfer) && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="tx-mode-refund"
+                    onClick={() => setTxMode(isRefund ? 'expense' : 'refund')}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                      isRefund
+                        ? 'bg-teal-600 border-teal-600 text-white'
+                        : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {t('refund', 'Refund')}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="tx-mode-transfer"
+                    onClick={() => setTxMode(isTransfer ? 'expense' : 'transfer')}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer touch-manipulation ${
+                      isTransfer
+                        ? 'bg-slate-700 dark:bg-slate-200 border-slate-700 dark:border-slate-200 text-white dark:text-[#0B1220]'
+                        : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {t('transfer', 'Transfer')}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </form>
