@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2.5.16",
+  "webVersion": "2.5.17",
   "minNativeVersionCode": 1,
-  "nativeVersionCode": 44,
-  "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.16/pocketnook-web-v2.5.16.zip",
-  "sha256": "c356031b8ff5a3c042a53515ccfdacff7654952a8d80a2e70da203ef9d107ef8",
-  "sizeBytes": 1434001,
-  "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.16/PocketNook-v2.5.16-release.apk",
+  "nativeVersionCode": 45,
+  "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.17/pocketnook-web-v2.5.17.zip",
+  "sha256": "12bb3d3b8ddedc0b1abb4eac7a637504476e6199c470f3b1c3f50ce4b5567650",
+  "sizeBytes": 1434378,
+  "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.17/PocketNook-v2.5.17-release.apk",
   "releaseNotes": "Stability, offline sync, and performance improvements.",
-  "publishedAt": "2026-12-13T16:27:47.629Z",
+  "publishedAt": "2026-12-13T17:05:47.285Z",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "JkKBHk4XgaTDUYcZez7ivmYpK1nG0Yu4Qt3Onu537IjgitF5WJW1SD8QGhgmGT3++VS9fJFB8lTYJEvFUFrz1g=="
+  "signature": "ZWWHrs7/y+clWJkvx4cf3amnSqYG7Hr9sIrztKJwnAgdZZfSnJ81c2pHZoX43FJHFZiqMYNwgLE3MLv4Xkvkyg=="
 }
