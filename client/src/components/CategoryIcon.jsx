@@ -1,7 +1,7 @@
 import React from 'react';
 import * as Icons from 'lucide-react';
 
-export default function CategoryIcon({ name, icon, color, size = 18, className = "" }) {
+const CategoryIcon = React.memo(function CategoryIcon({ name, icon, color, size = 18, className = "" }) {
   // If icon is provided directly, try to match Lucide icon
   let IconComponent = Icons.Tag;
   
@@ -50,4 +50,6 @@ export default function CategoryIcon({ name, icon, color, size = 18, className =
       className={className}
     />
   );
-}
+});
+
+export default CategoryIcon;
