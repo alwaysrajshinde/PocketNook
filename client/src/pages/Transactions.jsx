@@ -9,6 +9,7 @@ import CustomDropdown from '../components/CustomDropdown';
 import { getTransactions } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
+import { getLocalMonthKey } from '../utils/localDate';
 
 export default function Transactions({
   selectedMonth,
@@ -28,7 +29,8 @@ export default function Transactions({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [monthFilter, setMonthFilter] = useState(selectedMonth || 'all');
+  const defaultMonth = getLocalMonthKey();
+  const [monthFilter, setMonthFilter] = useState(() => selectedMonth || defaultMonth);
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'expense' | 'income'
@@ -78,13 +80,6 @@ export default function Transactions({
   };
 
   useEffect(() => {
-    if (selectedMonth && selectedMonth !== monthFilter) {
-      setMonthFilter(selectedMonth);
-      setPage(1);
-    }
-  }, [selectedMonth]);
-
-  useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
     }, 300);
@@ -123,11 +118,6 @@ export default function Transactions({
       if (!background) setLoading(false);
     }
   };
-
-  useEffect(() => {
-    setMonthFilter(selectedMonth || 'all');
-    setPage(1);
-  }, [selectedMonth]);
 
   useEffect(() => {
     loadTransactions();
@@ -402,7 +392,7 @@ export default function Transactions({
             type="button"
             onClick={() => setShowFilters(!showFilters)}
             className={`lg:hidden h-11 px-3.5 rounded-2xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer flex-shrink-0 shadow-xs ${
-              showFilters || categoryFilter !== 'all' || paymentFilter !== 'all' || (monthFilter !== 'all' && monthFilter !== selectedMonth)
+              showFilters || categoryFilter !== 'all' || paymentFilter !== 'all' || monthFilter !== defaultMonth
                 ? 'bg-[#1D72B8] border-[#1D72B8] text-white'
                 : 'bg-white dark:bg-[#111B2E] border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200'
             }`}
@@ -419,9 +409,6 @@ export default function Transactions({
             onChange={(val) => {
               setMonthFilter(val);
               setPage(1);
-              if (val !== 'all' && onSelectMonth) {
-                onSelectMonth(val);
-              }
             }}
             options={[
               { value: 'all', label: t('allMonths', 'All Months') },
@@ -471,7 +458,7 @@ export default function Transactions({
         </div>
 
         {/* 1-Tap Active Filters Reset */}
-        {(search || categoryFilter !== 'all' || paymentFilter !== 'all' || (monthFilter !== 'all' && monthFilter !== selectedMonth)) && (
+        {(search || categoryFilter !== 'all' || paymentFilter !== 'all' || monthFilter !== defaultMonth) && (
           <div className="flex items-center justify-between px-1 text-xs animate-fade-in">
             <span className="text-[11px] font-semibold text-[#1D72B8] dark:text-blue-400">
               Active filters applied
@@ -482,7 +469,7 @@ export default function Transactions({
                 setSearch('');
                 setCategoryFilter('all');
                 setPaymentFilter('all');
-                setMonthFilter(selectedMonth || 'all');
+                setMonthFilter(defaultMonth);
                 setPage(1);
               }}
               className="text-[11px] font-bold text-[#1D72B8] dark:text-blue-400 hover:underline cursor-pointer"

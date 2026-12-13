@@ -125,20 +125,25 @@ export default function AddExpenseModal({
     );
   }, [activeCategories, searchCat]);
 
+  const existingTransactionsForDupCheck = useMemo(() => {
+    if (!isOpen) return [];
+    const editId = editingTransaction ? String(editingTransaction.id) : null;
+    return getLocalTransactions().filter(
+      (tx) => !editId || String(tx.id) !== editId
+    );
+  }, [isOpen, editingTransaction]);
+
   const duplicateWarning = useMemo(() => {
     if (!isOpen || isRefund) return { isDuplicate: false };
     const parsedAmt = parseFloat(amount);
     if (!Number.isFinite(parsedAmt) || parsedAmt <= 0 || !date || !description.trim()) {
       return { isDuplicate: false };
     }
-    const existing = getLocalTransactions().filter(
-      (tx) => !editingTransaction || String(tx.id) !== String(editingTransaction.id)
-    );
     return detectDuplicateExpense(
       { amount: parsedAmt, date, merchant: description.trim(), paymentMode },
-      existing
+      existingTransactionsForDupCheck
     );
-  }, [isOpen, isRefund, amount, date, description, paymentMode, editingTransaction]);
+  }, [isOpen, isRefund, amount, date, description, paymentMode, existingTransactionsForDupCheck]);
 
   useEffect(() => {
     setDuplicateConfirmed(false);
@@ -228,17 +233,17 @@ export default function AddExpenseModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end pb-4 sm:items-center justify-center px-3.5 pt-4 sm:p-4 bg-slate-950/60 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 animate-fade-in"
     >
       {/* Backdrop */}
       <div className="fixed inset-0" onClick={onClose} />
 
-      {/* One-handed thumb-zone floating card matching PocketNook design */}
+      {/* Smooth Mobile BottomSheet / Desktop Card (no layout transition-all so Android IME resize is instant) */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label={editingTransaction ? 'Edit Transaction' : 'Add Transaction'}
-        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-3xl shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border transition-all ${
+        className={`relative z-10 w-full max-w-md soft-blue-atmosphere rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden border transition-colors ${
           addAnotherFlash
             ? 'border-emerald-400/75 ring-2 ring-emerald-400/35 animate-add-another-pulse'
             : 'border-white/60 dark:border-white/10 animate-slide-up'
@@ -282,7 +287,7 @@ export default function AddExpenseModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-9 h-9 rounded-full bg-white/90 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 backdrop-blur-md border border-white/70 dark:border-white/10 flex items-center justify-center text-[#0B1220] dark:text-white shadow-xs transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-white/95 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 border border-white/70 dark:border-white/10 flex items-center justify-center text-[#0B1220] dark:text-white shadow-xs transition-colors cursor-pointer shrink-0"
           >
             <X size={16} strokeWidth={2} />
           </button>
@@ -366,6 +371,7 @@ export default function AddExpenseModal({
               <input
                 type="number"
                 inputMode="decimal"
+                enterKeyHint="next"
                 step="any"
                 min="0.01"
                 required
@@ -449,6 +455,10 @@ export default function AddExpenseModal({
                   <input
                     type="text"
                     autoFocus
+                    autoComplete="on"
+                    autoCorrect="on"
+                    spellCheck={true}
+                    enterKeyHint="search"
                     data-testid="add-expense-category-search"
                     placeholder={t('searchCategories', 'Type to filter categories...')}
                     value={searchCat}
@@ -557,13 +567,19 @@ export default function AddExpenseModal({
               </span>
               <input
                 type="text"
+                name="expense_note"
+                autoComplete="on"
                 autoCorrect="on"
                 autoCapitalize="sentences"
-                spellCheck
+                spellCheck={true}
+                enterKeyHint="done"
                 placeholder={t('notesPlaceholder', 'Add a short note (optional)...')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                onFocus={(e) => setTimeout(() => e.target?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 150)}
+                onFocus={(e) => {
+                  const target = e.target;
+                  setTimeout(() => target?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' }), 260);
+                }}
                 className="flex-1 min-w-0 bg-transparent text-[16px] sm:text-xs font-medium text-[#0B1220] dark:text-white placeholder:text-slate-400 focus:outline-none"
               />
             </div>
@@ -645,7 +661,7 @@ export default function AddExpenseModal({
         </form>
 
         {/* One-Handed Thumb-Friendly Action Footer */}
-        <div className="px-3.5 sm:px-4 py-3 bg-white/95 dark:bg-[#0B1220]/95 border-t border-slate-200/70 dark:border-white/10 flex items-center gap-2 flex-shrink-0">
+        <div className="px-3.5 sm:px-4 py-3 pb-safe bg-white/95 dark:bg-[#0B1220]/95 border-t border-slate-200/70 dark:border-white/10 flex items-center gap-2 flex-shrink-0">
           {!editingTransaction && (
             <button
               type="button"
