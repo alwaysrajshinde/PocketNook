@@ -131,7 +131,9 @@ function MainApp() {
   const celebrationTimerRef = useRef(null);
   const speedChipTimerRef = useRef(null);
   const pullStartYRef = useRef(null);
-  const [pullDistance, setPullDistance] = useState(0);
+  const pullStartXRef = useRef(null);
+  const pullDistRef = useRef(0);
+  const pullPillRef = useRef(null);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
 
   // Silent Production OTA update check on native Android startup
@@ -1220,49 +1222,67 @@ function MainApp() {
         <div
           className="w-full max-w-lg mx-auto min-h-dvh soft-blue-atmosphere flex flex-col relative transition-colors pt-safe pb-safe"
           onTouchStart={(e) => {
-            if (isAddModalOpen || isBudgetModalOpen || isImportModalOpen || isNotificationsOpen) return;
-            if (window.scrollY <= 2 && !isPullRefreshing) {
+            if (isPullRefreshing || e.touches.length !== 1) return;
+            if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) return;
+            if (e.target?.closest?.('[role="dialog"], .overflow-y-auto, .overflow-x-auto, input, textarea, select')) return;
+            const scrollTop = (typeof document !== 'undefined' && document.scrollingElement?.scrollTop) || window.scrollY || 0;
+            if (scrollTop <= 1) {
               pullStartYRef.current = e.touches[0].clientY;
+              pullStartXRef.current = e.touches[0].clientX;
+              pullDistRef.current = 0;
             }
           }}
           onTouchMove={(e) => {
             if (pullStartYRef.current === null || isPullRefreshing) return;
-            if (window.scrollY > 2) {
+            const scrollTop = (typeof document !== 'undefined' && document.scrollingElement?.scrollTop) || window.scrollY || 0;
+            const dy = e.touches[0].clientY - pullStartYRef.current;
+            const dx = Math.abs(e.touches[0].clientX - (pullStartXRef.current || 0));
+            if (scrollTop > 1 || dy <= 0 || dx > 18) {
               pullStartYRef.current = null;
-              setPullDistance(0);
+              pullDistRef.current = 0;
+              if (pullPillRef.current) pullPillRef.current.style.opacity = '0';
               return;
             }
-            const dy = e.touches[0].clientY - pullStartYRef.current;
-            if (dy > 12) {
-              setPullDistance(Math.min(72, Math.round((dy - 12) * 0.45)));
+            if (dy > 28) {
+              const dist = Math.min(76, Math.round((dy - 28) * 0.42));
+              pullDistRef.current = dist;
+              if (pullPillRef.current) {
+                pullPillRef.current.style.opacity = '1';
+                pullPillRef.current.style.top = `calc(${Math.max(12, dist)}px + var(--pn-safe-top, 0px))`;
+              }
             }
           }}
           onTouchEnd={() => {
-            if (pullDistance >= 52 && !isPullRefreshing) {
+            const dist = pullDistRef.current;
+            pullStartYRef.current = null;
+            pullStartXRef.current = null;
+            pullDistRef.current = 0;
+            if (dist >= 64 && !isPullRefreshing) {
               try { navigator?.vibrate?.(12); } catch {}
               setIsPullRefreshing(true);
               Promise.resolve(handleRefreshAll()).finally(() => {
                 setTimeout(() => {
                   setIsPullRefreshing(false);
-                  setPullDistance(0);
+                  if (pullPillRef.current) pullPillRef.current.style.opacity = '0';
                 }, 450);
               });
-            } else {
-              setPullDistance(0);
+            } else if (pullPillRef.current) {
+              pullPillRef.current.style.opacity = '0';
             }
-            pullStartYRef.current = null;
           }}
         >
-          {(pullDistance > 0 || isPullRefreshing) && (
-            <div
-              className="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-150"
-              style={{ top: `calc(${isPullRefreshing ? 56 : Math.max(12, pullDistance)}px + var(--pn-safe-top, 0px))` }}
-            >
-              <div className="w-9 h-9 rounded-full bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-md flex items-center justify-center text-[#1D72B8] dark:text-[#60A5FA]">
-                <RefreshCw size={16} className={isPullRefreshing ? 'animate-spin' : ''} style={!isPullRefreshing ? { transform: `rotate(${pullDistance * 4}deg)` } : undefined} />
-              </div>
+          <div
+            ref={pullPillRef}
+            className="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-opacity duration-150"
+            style={{
+              opacity: isPullRefreshing ? 1 : 0,
+              top: `calc(${isPullRefreshing ? 56 : 12}px + var(--pn-safe-top, 0px))`
+            }}
+          >
+            <div className="w-9 h-9 rounded-full bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-md flex items-center justify-center text-[#1D72B8] dark:text-[#60A5FA]">
+              <RefreshCw size={16} className={isPullRefreshing ? 'animate-spin' : ''} />
             </div>
-          )}
+          </div>
           {/* Real-time Offline / Syncing Progress Indicator (Mobile) */}
           <SyncProgressIndicator syncState={syncState} isDesktop={false} />
 
