@@ -11,6 +11,7 @@ import { extractSharedExpense } from '../services/shareExtractionService';
 import CustomDropdown from './CustomDropdown';
 import { detectDuplicateExpense } from '../services/shareDuplicateService';
 import { IS_QA } from '../utils/appBrand';
+import useKeyboardHeight from '../hooks/useKeyboardHeight';
 
 const PAYMENT_MODES = ['UPI', 'Cash', 'Credit Card', 'Debit Card', 'Net Banking'];
 
@@ -41,6 +42,17 @@ export default function ShareToExpenseModal({
   const [saving, setSaving] = useState(false);
   const submittingRef = React.useRef(false);
   const [validationError, setValidationError] = useState('');
+  const keyboardHeight = useKeyboardHeight(isOpen);
+
+  const handleFieldFocusCapture = (e) => {
+    const target = e.target;
+    if (!target || typeof target.scrollIntoView !== 'function') return;
+    setTimeout(() => {
+      try {
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch {}
+    }, 120);
+  };
 
   useEffect(() => {
     if (!isOpen || !sharePayload) return;
@@ -131,10 +143,13 @@ export default function ShareToExpenseModal({
     <div
       className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 animate-fade-in"
       data-testid="share-to-expense-modal"
-      style={{ overscrollBehavior: 'contain' }}
+      style={{
+        overscrollBehavior: 'contain',
+        paddingBottom: keyboardHeight > 0 ? `${keyboardHeight}px` : undefined
+      }}
     >
       <div className="fixed inset-0" onClick={onCancel} />
-      <div className="relative w-full sm:max-w-md z-10 mt-8 sm:mt-0">
+      <div className={`relative w-full sm:max-w-md z-10 max-h-full flex flex-col ${keyboardHeight > 0 ? '' : 'mt-8 sm:mt-0'}`}>
         {/* Stacked Background Card Deck when multiple transactions are queued */}
         {queueLength > 2 && (
           <div
@@ -161,7 +176,8 @@ export default function ShareToExpenseModal({
         <form
           key={`${sharePayload?.receivedAt || ''}-${queueLength}`}
           onSubmit={handleSubmit}
-          className="relative w-full max-h-[88vh] flex flex-col bg-white dark:bg-[#0B1220] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden animate-slide-up"
+          onFocusCapture={handleFieldFocusCapture}
+          className="relative w-full max-h-full sm:max-h-[88vh] flex flex-col bg-white dark:bg-[#0B1220] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/10 overflow-hidden animate-slide-up"
         >
           {/* Drag Handle + Header */}
           <div className="px-5 pt-3 pb-3 border-b border-slate-100 dark:border-white/10">
