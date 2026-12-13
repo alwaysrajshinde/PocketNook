@@ -40,8 +40,8 @@ export default function WindowsSidebar({
       <div className="p-4 space-y-5">
         {/* Brand Header */}
         <div className="px-2 pt-1 flex items-center gap-3">
-          <div className={`relative w-9 h-9 rounded-2xl text-white flex items-center justify-center shadow-sm ${IS_QA ? 'bg-amber-600' : 'bg-gradient-to-br from-[#0B1220] via-[#1D72B8] to-[#38BDF8]'}`}>
-            <PocketNookLogo size={20} className="drop-shadow-[0_0_6px_rgba(96,165,250,0.75)]" />
+          <div className="relative w-9 h-9 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/15 flex items-center justify-center shadow-xs">
+            <PocketNookLogo size={24} />
             {IS_QA && (
               <span className="absolute -bottom-1 -right-1 px-1 bg-slate-900 text-amber-300 border border-amber-300 text-[8px] font-black rounded leading-tight">
                 QA
@@ -49,8 +49,8 @@ export default function WindowsSidebar({
             )}
           </div>
           <div className="min-w-0">
-            <span className="text-sm font-extrabold text-[#0B1220] dark:text-white tracking-tight block truncate">
-              {APP_DISPLAY_NAME}
+            <span className="text-sm font-extrabold text-[#0F172A] dark:text-white tracking-tight block truncate">
+              Pocket<span className="text-[#0EA5E9] dark:text-[#60A5FA]">Nook</span>{IS_QA ? ' QA' : ''}
             </span>
             <span className="text-[10px] font-medium text-slate-400 block truncate">
               {IS_QA ? 'QA Staging' : 'Personal Vault'}

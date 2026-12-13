@@ -319,13 +319,13 @@ export default function AuthGate({ children }) {
       {/* Top Floating Brand & Theme Toggle */}
       <div className="w-full max-w-md flex items-center justify-between mb-5 px-1">
         <div className="flex items-center gap-2.5">
-          <div className={`w-10 h-10 rounded-2xl text-white flex items-center justify-center shadow-md ${IS_QA ? 'bg-amber-600 shadow-amber-600/25' : 'bg-gradient-to-br from-[#0B1220] via-[#1D72B8] to-[#38BDF8] shadow-blue-900/20'}`}>
-            <PocketNookLogo size={22} className="drop-shadow-[0_0_6px_rgba(96,165,250,0.75)]" />
+          <div className="w-10 h-10 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/15 flex items-center justify-center shadow-sm">
+            <PocketNookLogo size={26} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-extrabold text-[#0B1220] dark:text-white tracking-tight leading-none">
-                {APP_DISPLAY_NAME}
+              <h1 className="text-lg font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-none">
+                Pocket<span className="text-[#0EA5E9] dark:text-[#60A5FA]">Nook</span>
               </h1>
               {IS_QA && (
                 <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase tracking-wider">
