@@ -135,7 +135,7 @@ export default function Header({
                   : 'opacity-0 -translate-y-3 pointer-events-none'
               }`}
             >
-              {t('welcomeBack', 'Welcome back')},{' '}
+              {greetingLabel},{' '}
               <span className="font-bold text-[#0B1220] dark:text-white">{displayFirstName}</span>
             </span>
             <span
