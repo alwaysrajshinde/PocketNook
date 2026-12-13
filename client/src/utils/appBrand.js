@@ -38,5 +38,5 @@ export function applyDocumentQaBranding() {
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.setAttribute('content', '#D97706');
   const iconLink = document.querySelector('link[rel="icon"]');
-  if (iconLink) iconLink.setAttribute('href', './icon-qa.svg');
+  if (iconLink) iconLink.setAttribute('href', './icon-qa.svg?v=2514');
 }
