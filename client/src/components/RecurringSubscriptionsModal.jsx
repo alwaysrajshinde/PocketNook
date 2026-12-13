@@ -41,6 +41,7 @@ export default function RecurringSubscriptionsModal({
   const [showForm, setShowForm] = useState(false);
   const [editingSub, setEditingSub] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = React.useRef(false);
 
   const [formName, setFormName] = useState('');
   const [formAmount, setFormAmount] = useState('');
@@ -144,7 +145,9 @@ export default function RecurringSubscriptionsModal({
   };
 
   const handleLogExpense = async (sub) => {
+    if (submittingRef.current || isSubmitting) return;
     try {
+      submittingRef.current = true;
       setIsSubmitting(true);
       await recordBillPaymentAsExpense(sub);
       showToast(`Logged ${formatCurrency(sub.amount)} for "${sub.name}"`, 'success');
@@ -152,6 +155,7 @@ export default function RecurringSubscriptionsModal({
     } catch {
       showToast('Failed to log bill payment', 'error');
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

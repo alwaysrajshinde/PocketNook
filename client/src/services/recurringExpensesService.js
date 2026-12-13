@@ -360,39 +360,53 @@ export function getUpcomingRenewals(subscriptions = null, withinDays = 7) {
  * @param {string} [customDate]
  * @returns {Promise<object>} Created transaction
  */
+const IN_FLIGHT_BILL_PAYMENTS = new Map();
+
 export async function recordBillPaymentAsExpense(subscription, customDate = null) {
-  const txDate = customDate || toLocalISODate(new Date());
-  const txData = {
-    description: `${subscription.name} (Recurring)`,
-    amount: Number(subscription.amount),
-    category: subscription.category || 'Subscription',
-    payment_method: subscription.paymentMethod || 'UPI',
-    type: 'expense',
-    date: txDate,
-    notes: `Recurring ${subscription.frequency} bill logged. Next cycle auto-calculated.`
-  };
+  const billKey = String(subscription?.id || subscription?.name || 'bill');
+  if (IN_FLIGHT_BILL_PAYMENTS.has(billKey)) {
+    return IN_FLIGHT_BILL_PAYMENTS.get(billKey);
+  }
 
-  const createdTx = await createTransaction(txData);
+  const run = (async () => {
+    const txDate = customDate || toLocalISODate(new Date());
+    const txData = {
+      description: `${subscription.name} (Recurring)`,
+      amount: Number(subscription.amount),
+      category: subscription.category || 'Subscription',
+      payment_method: subscription.paymentMethod || 'UPI',
+      type: 'expense',
+      date: txDate,
+      notes: `Recurring ${subscription.frequency} bill logged. Next cycle auto-calculated.`
+    };
 
-  // Advance from whichever is later: today or the current nextDueDate, so paying early moves to the next cycle
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const currentDue = parseLocalISODate(subscription.nextDueDate);
-  const baseDate = currentDue && currentDue > today ? currentDue : today;
+    const createdTx = await createTransaction(txData);
 
-  const advancedDate = calculateNextDueDate(
-    subscription.frequency || 'monthly',
-    subscription.billingDay || 1,
-    baseDate
-  );
+    // Advance from whichever is later: today or the current nextDueDate, so paying early moves to the next cycle
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const currentDue = parseLocalISODate(subscription.nextDueDate);
+    const baseDate = currentDue && currentDue > today ? currentDue : today;
 
-  saveRecurringSubscription({
-    ...subscription,
-    lastPaidDate: txDate,
-    nextDueDate: advancedDate
+    const advancedDate = calculateNextDueDate(
+      subscription.frequency || 'monthly',
+      subscription.billingDay || 1,
+      baseDate
+    );
+
+    saveRecurringSubscription({
+      ...subscription,
+      lastPaidDate: txDate,
+      nextDueDate: advancedDate
+    });
+
+    return createdTx;
+  })().finally(() => {
+    IN_FLIGHT_BILL_PAYMENTS.delete(billKey);
   });
 
-  return createdTx;
+  IN_FLIGHT_BILL_PAYMENTS.set(billKey, run);
+  return run;
 }
 
 const DISMISSED_PATTERNS_KEY = 'expense_tracker_dismissed_recurring_patterns';

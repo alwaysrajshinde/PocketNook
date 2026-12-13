@@ -38,6 +38,7 @@ export default function AndroidHome({
   });
 
   const [loggingChipId, setLoggingChipId] = useState(null);
+  const loggingChipRef = React.useRef(false);
   const [loggedChipId, setLoggedChipId] = useState(null);
 
   const [speedChips, setSpeedChips] = useState(() => loadSpeedChips());
@@ -55,8 +56,9 @@ export default function AndroidHome({
   }, []);
 
   const handleQuickChip = async (chip) => {
-    if (loggingChipId || !onQuickAddExpense) return;
+    if (loggingChipRef.current || loggingChipId || !onQuickAddExpense) return;
     try {
+      loggingChipRef.current = true;
       setLoggingChipId(chip.id);
       await onQuickAddExpense({
         amount: chip.amount,
@@ -74,6 +76,7 @@ export default function AndroidHome({
     } catch (err) {
       showToast(err.message || 'Failed to log expense', 'error');
     } finally {
+      loggingChipRef.current = false;
       setLoggingChipId(null);
     }
   };

@@ -39,6 +39,7 @@ export default function ShareToExpenseModal({
   const [showPreview, setShowPreview] = useState(false);
   const [showOcrDebug, setShowOcrDebug] = useState(false);
   const [saving, setSaving] = useState(false);
+  const submittingRef = React.useRef(false);
   const [validationError, setValidationError] = useState('');
 
   useEffect(() => {
@@ -82,6 +83,7 @@ export default function ShareToExpenseModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || saving) return;
     const numericAmount = parseFloat(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       setValidationError('Please enter a valid expense amount.');
@@ -92,6 +94,7 @@ export default function ShareToExpenseModal({
       return;
     }
 
+    submittingRef.current = true;
     setValidationError('');
     setSaving(true);
     try {
@@ -117,6 +120,7 @@ export default function ShareToExpenseModal({
         notes: notesParts.join(' · ')
       });
     } finally {
+      submittingRef.current = false;
       setSaving(false);
     }
   };

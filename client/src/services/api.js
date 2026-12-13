@@ -1,4 +1,5 @@
 import * as firestoreService from './firestoreService';
+import { runDeduplicatedCreate } from '../utils/txDedup.js';
 import { isFirebaseConfigured } from '../firebase/config';
 import rajHistoricalData from '../data/rajHistoricalData.json';
 import { 
@@ -289,44 +290,29 @@ export async function getTransactions(filters = {}) {
 }
 
 export async function createTransaction(data) {
-  let createdTx = null;
-  const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+  return runDeduplicatedCreate(getCurrentUserId(), data, async () => {
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
 
-  const txId = data.id || ('TX-' + Date.now() + '-' + Math.floor(Math.random() * 1000));
-  const newTx = {
-    ...data,
-    id: txId,
-    month_key: data.month_key || (data.date ? data.date.slice(0, 7) : new Date().toISOString().slice(0, 7)),
-    updated_at: new Date().toISOString()
-  };
+    const txId = data.id || ('TX-' + Date.now() + '-' + Math.floor(Math.random() * 1000));
+    const newTx = {
+      ...data,
+      id: txId,
+      month_key: data.month_key || (data.date ? data.date.slice(0, 7) : new Date().toISOString().slice(0, 7)),
+      updated_at: new Date().toISOString()
+    };
 
-  // Always update local storage cache immediately so UI reflects change with 0 latency
-  const local = getLocalTransactions();
-  const updatedLocal = [newTx, ...local.filter(t => String(t.id) !== String(newTx.id))];
-  saveLocalTransactions(updatedLocal);
-  addOfflineTransaction(getCurrentUserId(), newTx);
+    // Always update local storage cache immediately so UI reflects change with 0 latency
+    const local = getLocalTransactions();
+    const updatedLocal = [newTx, ...local.filter(t => String(t.id) !== String(newTx.id))];
+    saveLocalTransactions(updatedLocal);
+    addOfflineTransaction(getCurrentUserId(), newTx);
 
-  // Trigger instantaneous reactivity across all app listeners
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('expense_tracker_updated', { detail: { action: 'create', transaction: newTx } }));
-  }
+    // Trigger instantaneous reactivity across all app listeners
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('expense_tracker_updated', { detail: { action: 'create', transaction: newTx } }));
+    }
 
-  if (isOffline) {
-    enqueuePendingMutation(getCurrentUserId(), {
-      action: 'create',
-      targetId: newTx.id,
-      payload: newTx
-    });
-    return newTx;
-  }
-
-  // 1. Cloud Firestore Route
-  if (isFirebaseConfigured) {
-    try {
-      const fsTx = await firestoreService.addTransaction(getCurrentUserId(), newTx);
-      if (fsTx) return fsTx;
-    } catch (e) {
-      console.warn('Firestore addTransaction fallback:', e);
+    if (isOffline) {
       enqueuePendingMutation(getCurrentUserId(), {
         action: 'create',
         targetId: newTx.id,
@@ -334,31 +320,47 @@ export async function createTransaction(data) {
       });
       return newTx;
     }
-  }
 
-  // 2. Forward to local API server if running
-  try {
-    const res = await fetch(`${API_BASE}/transactions`, {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        ...getAuthHeaders()
-      },
-      body: JSON.stringify(newTx)
-    });
-    if (res.ok) {
-      const json = await res.json();
-      return json.data;
+    // 1. Cloud Firestore Route
+    if (isFirebaseConfigured) {
+      try {
+        const fsTx = await firestoreService.addTransaction(getCurrentUserId(), newTx);
+        if (fsTx) return fsTx;
+      } catch (e) {
+        console.warn('Firestore addTransaction fallback:', e);
+        enqueuePendingMutation(getCurrentUserId(), {
+          action: 'create',
+          targetId: newTx.id,
+          payload: newTx
+        });
+        return newTx;
+      }
     }
-  } catch (err) {
-    enqueuePendingMutation(getCurrentUserId(), {
-      action: 'create',
-      targetId: newTx.id,
-      payload: newTx
-    });
-  }
 
-  return newTx;
+    // 2. Forward to local API server if running
+    try {
+      const res = await fetch(`${API_BASE}/transactions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders()
+        },
+        body: JSON.stringify(newTx)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return json.data;
+      }
+    } catch (err) {
+      enqueuePendingMutation(getCurrentUserId(), {
+        action: 'create',
+        targetId: newTx.id,
+        payload: newTx
+      });
+    }
+
+    return newTx;
+  });
 }
 
 export async function updateTransaction(id, data) {
