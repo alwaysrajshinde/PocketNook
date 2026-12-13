@@ -3,6 +3,8 @@ package com.pocketnook.app;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import androidx.core.view.ViewCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginHandle;
@@ -16,6 +18,21 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ShareTargetPlugin.class);
         super.onCreate(savedInstanceState);
+
+        // Prevent Capacitor 8 SystemBars + WebView parent from double-applying IME keyboard padding,
+        // which causes stutter and layout jumps when opening the Android keyboard.
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().post(() -> {
+                View parent = (View) getBridge().getWebView().getParent();
+                if (parent != null) {
+                    ViewCompat.setOnApplyWindowInsetsListener(parent, (v, insets) -> {
+                        v.setPadding(0, 0, 0, 0);
+                        return insets;
+                    });
+                }
+                getBridge().getWebView().requestApplyInsets();
+            });
+        }
     }
 
     @Override
