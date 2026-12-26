@@ -1975,7 +1975,7 @@ export default function Settings({
                     Email: <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] dark:text-[#93C5FD] underline">raaajshinde@gmail.com</a>
                   </div>
                   <div className="text-slate-500 dark:text-slate-400">
-                    GitHub: <a href="https://github.com/Alwaysrajshinde/Expense-Tracker" target="_blank" rel="noreferrer" className="text-[#1D72B8] dark:text-[#93C5FD] underline">github.com/Alwaysrajshinde/Expense-Tracker</a>
+                    GitHub: <a href="https://github.com/alwaysrajshinde/PocketNook" target="_blank" rel="noreferrer" className="text-[#1D72B8] dark:text-[#93C5FD] underline">github.com/alwaysrajshinde/PocketNook</a>
                   </div>
                   <div className="text-[10px] text-slate-400 pt-1 font-mono flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-slate-600 dark:text-slate-300">PocketNook</span>
@@ -2736,7 +2736,7 @@ export default function Settings({
               Email: <a href="mailto:raaajshinde@gmail.com" className="text-[#1D72B8] dark:text-[#93C5FD] underline font-medium">raaajshinde@gmail.com</a>
             </div>
             <div className="text-slate-500 dark:text-slate-400">
-              Open Source GitHub: <a href="https://github.com/Alwaysrajshinde/Expense-Tracker" target="_blank" rel="noreferrer" className="text-[#1D72B8] dark:text-[#93C5FD] underline font-medium">Repository</a>
+              Open Source GitHub: <a href="https://github.com/alwaysrajshinde/PocketNook" target="_blank" rel="noreferrer" className="text-[#1D72B8] dark:text-[#93C5FD] underline font-medium">Repository</a>
             </div>
           </div>
         </div>
