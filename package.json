@@ -1,5 +1,5 @@
 {
-  "name": "expense-tracker",
+  "name": "pocketnook",
   "version": "2.4.5",
   "description": "PocketNook - Personal finance and expense tracker with modern UI and Excel reference migration",
   "main": "server/index.js",
