@@ -1,35 +1,227 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  MessageSquare, Sparkles, Check, X, Clipboard, ArrowRight, ShieldCheck, 
-  RotateCcw, DollarSign, Calendar, Tag, CreditCard 
+import {
+  MessageSquare,
+  Sparkles,
+  Check,
+  X,
+  Clipboard,
+  ShieldCheck,
+  Inbox,
+  RefreshCw,
+  CheckSquare,
+  Square,
+  AlertCircle
 } from 'lucide-react';
 import { parseSmsNotification } from '../services/smsParserService';
+import {
+  isNativeSmsScanSupported,
+  checkSmsPermission,
+  requestSmsPermission,
+  scanNativeSmsInbox,
+  splitPastedSmsBatch,
+  parseSmsBatch,
+  markSmsBatchImported
+} from '../services/smsInboxScannerService';
 import { useToast } from '../context/ToastContext';
 import CustomDropdown from './CustomDropdown';
+import useKeyboardHeight from '../hooks/useKeyboardHeight';
+
+const DEFAULT_CATEGORIES = [
+  'Food & Dining',
+  'Groceries',
+  'Transportation',
+  'Shopping',
+  'Entertainment',
+  'Bills & Utilities',
+  'Health & Medical',
+  'Miscellaneous'
+];
+
+const SAMPLE_BATCH_SMS = `Alert: Rs.450.00 debited from HDFC Bank A/c **1234 on 26-DEC-26 to ZOMATO. Avl bal: Rs.14,250.00
+Rs.185.00 spent on ICICI Credit Card XX8812 at BLINKIT on 26-DEC-26.
+Paid Rs.60.00 to Metro Station via Google Pay UPI Ref 631298451234`;
 
 export default function SmsParserModal({
   isOpen,
   onClose,
   onSaveExpense,
   formatCurrency = (v) => `₹${Number(v || 0).toLocaleString('en-IN')}`,
-  categories = []
+  categories = [],
+  existingTransactions = []
 }) {
   const { showToast } = useToast();
+  const keyboardHeight = useKeyboardHeight(isOpen);
+  const nativeSupported = isNativeSmsScanSupported();
+
+  const [activeTab, setActiveTab] = useState('scan'); // 'scan' | 'single'
+
+  // Batch / Inbox scan state
+  const [daysBack, setDaysBack] = useState(30);
+  const [batchPasteText, setBatchPasteText] = useState('');
+  const [scanItems, setScanItems] = useState([]);
+  const [hasScanned, setHasScanned] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [isSavingBatch, setIsSavingBatch] = useState(false);
+  const batchSubmittingRef = useRef(false);
+
+  // Single SMS state
   const [inputText, setInputText] = useState('');
   const [parsedData, setParsedData] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSavingSingle, setIsSavingSingle] = useState(false);
+  const singleSubmittingRef = useRef(false);
 
-  // Form override fields
   const [amount, setAmount] = useState('');
   const [merchant, setMerchant] = useState('');
   const [category, setCategory] = useState('Food & Dining');
   const [paymentMode, setPaymentMode] = useState('UPI');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
 
+  const categoryOptions = useMemo(() => {
+    if (categories.length > 0) {
+      return categories.map((c) => ({ value: c.name, label: c.name, color: c.color }));
+    }
+    return DEFAULT_CATEGORIES;
+  }, [categories]);
+
+  const selectedCount = useMemo(() => scanItems.filter((i) => i.selected).length, [scanItems]);
+  const newCount = useMemo(() => scanItems.filter((i) => !i.alreadyAdded).length, [scanItems]);
+  const alreadyAddedCount = useMemo(() => scanItems.filter((i) => i.alreadyAdded).length, [scanItems]);
+
   if (!isOpen) return null;
 
-  const handleParse = (text) => {
+  const handleFieldFocusCapture = (e) => {
+    const target = e.target;
+    if (!target || typeof target.scrollIntoView !== 'function') return;
+    setTimeout(() => {
+      try {
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch {}
+    }, 120);
+  };
+
+  // --- Batch / Native Inbox Scan Handlers ---
+  const handleScanNativeInbox = async () => {
+    if (isScanning) return;
+    setIsScanning(true);
+    setPermissionDenied(false);
+    try {
+      let granted = await checkSmsPermission();
+      if (!granted) {
+        granted = await requestSmsPermission();
+      }
+      if (!granted) {
+        setPermissionDenied(true);
+        showToast('SMS permission is required to scan your inbox automatically.', 'info');
+        return;
+      }
+
+      const rawMessages = await scanNativeSmsInbox({ daysBack, limit: 150 });
+      const parsed = parseSmsBatch(rawMessages, existingTransactions);
+      setScanItems(parsed);
+      setHasScanned(true);
+
+      const fresh = parsed.filter((i) => !i.alreadyAdded).length;
+      if (parsed.length === 0) {
+        showToast(`No bank or UPI SMS found in the last ${daysBack} days.`, 'info');
+      } else {
+        showToast(`Found ${fresh} new transaction${fresh === 1 ? '' : 's'} from SMS!`, 'success');
+      }
+    } catch (err) {
+      showToast(err?.message || 'Could not scan SMS inbox.', 'error');
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleScanBatchText = (textOverride) => {
+    const text = typeof textOverride === 'string' ? textOverride : batchPasteText;
+    const msgs = splitPastedSmsBatch(text);
+    const parsed = parseSmsBatch(msgs, existingTransactions);
+    setScanItems(parsed);
+    setHasScanned(true);
+    if (parsed.length === 0) {
+      showToast('No valid bank or UPI transactions found in pasted text.', 'info');
+    } else {
+      const fresh = parsed.filter((i) => !i.alreadyAdded).length;
+      showToast(`Detected ${fresh} new transaction${fresh === 1 ? '' : 's'}!`, 'success');
+    }
+  };
+
+  const toggleItemSelected = (fingerprint) => {
+    setScanItems((prev) =>
+      prev.map((item) =>
+        item.fingerprint === fingerprint ? { ...item, selected: !item.selected } : item
+      )
+    );
+  };
+
+  const updateScanItemField = (fingerprint, field, val) => {
+    setScanItems((prev) =>
+      prev.map((item) => (item.fingerprint === fingerprint ? { ...item, [field]: val } : item))
+    );
+  };
+
+  const handleToggleSelectAllNew = () => {
+    const allNewSelected = scanItems.filter((i) => !i.alreadyAdded).every((i) => i.selected);
+    setScanItems((prev) =>
+      prev.map((item) =>
+        item.alreadyAdded ? item : { ...item, selected: !allNewSelected }
+      )
+    );
+  };
+
+  const handleAddSelectedBatch = async () => {
+    if (batchSubmittingRef.current || isSavingBatch) return;
+    const toAdd = scanItems.filter((i) => i.selected && Number(i.amount) > 0);
+    if (toAdd.length === 0) {
+      showToast('Select at least one transaction to add.', 'info');
+      return;
+    }
+
+    batchSubmittingRef.current = true;
+    setIsSavingBatch(true);
+    let addedCount = 0;
+    const importedPrints = [];
+
+    try {
+      for (const item of toAdd) {
+        await onSaveExpense({
+          amount: Number(item.amount),
+          description: (item.description || item.category || 'SMS Expense').trim(),
+          category: item.category || 'Miscellaneous',
+          payment_mode: item.payment_mode || 'UPI',
+          date: item.date || new Date().toISOString().slice(0, 10),
+          type: item.type || 'expense',
+          is_refund: Boolean(item.is_refund),
+          skipCelebration: true,
+          notes: 'Auto-added from SMS Scan'
+        });
+        addedCount += 1;
+        importedPrints.push(item.fingerprint);
+      }
+
+      markSmsBatchImported(importedPrints);
+      showToast(
+        `Added ${addedCount} expense${addedCount === 1 ? '' : 's'} from SMS!`,
+        'success'
+      );
+      handleReset();
+      onClose();
+    } catch (err) {
+      if (importedPrints.length > 0) {
+        markSmsBatchImported(importedPrints);
+      }
+      showToast(err?.message || 'Failed while adding scanned SMS expenses.', 'error');
+    } finally {
+      batchSubmittingRef.current = false;
+      setIsSavingBatch(false);
+    }
+  };
+
+  // --- Single SMS Handlers ---
+  const handleParseSingle = (text) => {
     const res = parseSmsNotification(text);
     if (res.success) {
       setParsedData(res);
@@ -43,36 +235,29 @@ export default function SmsParserModal({
     }
   };
 
-  const handleTextChange = (e) => {
-    const val = e.target.value;
-    setInputText(val);
-    handleParse(val);
-  };
-
   const handlePasteClipboard = async () => {
     try {
       if (navigator?.clipboard?.readText) {
         const text = await navigator.clipboard.readText();
         if (text) {
-          setInputText(text);
-          handleParse(text);
+          if (activeTab === 'scan') {
+            setBatchPasteText(text);
+            handleScanBatchText(text);
+          } else {
+            setInputText(text);
+            handleParseSingle(text);
+          }
           showToast('Pasted from clipboard!', 'success');
           return;
         }
       }
-    } catch (e) {
-      // Browser permission blocked or not supported
-    }
+    } catch {}
     showToast('Please paste text manually into the box', 'info');
   };
 
-  const handleApplySample = (sampleText) => {
-    setInputText(sampleText);
-    handleParse(sampleText);
-  };
-
-  const handleSave = async (e) => {
+  const handleSaveSingle = async (e) => {
     if (e) e.preventDefault();
+    if (singleSubmittingRef.current || isSavingSingle) return;
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
       showToast('Please enter a valid amount', 'error');
@@ -84,14 +269,16 @@ export default function SmsParserModal({
     }
 
     try {
-      setIsSaving(true);
+      singleSubmittingRef.current = true;
+      setIsSavingSingle(true);
       await onSaveExpense({
         amount: numAmount,
         description: merchant.trim(),
         category,
         payment_mode: paymentMode,
         date: date || new Date().toISOString().slice(0, 10),
-        is_refund: parsedData?.type === 'income'
+        type: parsedData?.type === 'income' ? 'income' : 'expense',
+        is_refund: parsedData?.type === 'refund'
       });
       showToast(`Logged ₹${numAmount} for ${merchant}!`, 'success');
       handleReset();
@@ -99,11 +286,16 @@ export default function SmsParserModal({
     } catch (err) {
       showToast(err.message || 'Failed to save expense', 'error');
     } finally {
-      setIsSaving(false);
+      singleSubmittingRef.current = false;
+      setIsSavingSingle(false);
     }
   };
 
   const handleReset = () => {
+    setBatchPasteText('');
+    setScanItems([]);
+    setHasScanned(false);
+    setPermissionDenied(false);
     setInputText('');
     setParsedData(null);
     setAmount('');
@@ -114,202 +306,380 @@ export default function SmsParserModal({
   };
 
   return createPortal(
-    <div 
-      className="fixed inset-0 z-[10040] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
+    <div
+      className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
       data-testid="sms-parser-modal"
+      style={{
+        overscrollBehavior: 'contain',
+        paddingBottom: keyboardHeight > 0 ? `${keyboardHeight}px` : undefined
+      }}
     >
+      <div className="fixed inset-0" onClick={onClose} />
       <div
-        className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] animate-scale-in"
+        onFocusCapture={handleFieldFocusCapture}
+        className="relative z-10 w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-full sm:max-h-[90dvh] animate-slide-up"
         style={{ overscrollBehavior: 'contain' }}
       >
-        
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-white/10 flex items-center justify-between bg-blue-50/40 dark:bg-white/[0.02]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#1D72B8] text-white flex items-center justify-center shadow-md shadow-blue-900/20">
-              <MessageSquare size={20} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                  SMS &amp; UPI 1-Tap Smart Parser
-                </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
-                  Instant Auto-Fill
-                </span>
+        {/* Drag Handle + Header */}
+        <div className="px-5 pt-3 pb-3 border-b border-slate-100 dark:border-white/10 bg-blue-50/40 dark:bg-white/[0.02]">
+          <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-white/15 mx-auto mb-2.5 sm:hidden" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-2xl bg-[#1D72B8] text-white flex items-center justify-center shadow-sm shrink-0">
+                <MessageSquare size={18} />
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                100% On-Device · Zero Cloud Requests · HDFC, SBI, ICICI, GPay, PhonePe, Paytm
-              </p>
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
+                  SMS Scan &amp; Auto-Add
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  100% On-Device · Ignores OTPs &amp; duplicates
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                handleReset();
+                onClose();
+              }}
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button
-            onClick={() => { handleReset(); onClose(); }}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
-            aria-label="Close"
-          >
-            <X size={20} />
-          </button>
+
+          {/* 2-Tab Switcher */}
+          <div className="mt-3 grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-white/5">
+            <button
+              type="button"
+              data-testid="sms-tab-scan"
+              onClick={() => setActiveTab('scan')}
+              className={`py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                activeTab === 'scan'
+                  ? 'bg-white dark:bg-[#0B1220] text-[#1D72B8] dark:text-[#60A5FA] shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Inbox size={13} />
+              <span>{nativeSupported ? 'Scan Inbox' : 'Batch Scan'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="sms-tab-single"
+              onClick={() => setActiveTab('single')}
+              className={`py-1.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                activeTab === 'single'
+                  ? 'bg-white dark:bg-[#0B1220] text-[#1D72B8] dark:text-[#60A5FA] shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Sparkles size={13} />
+              <span>Single SMS</span>
+            </button>
+          </div>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          
-          {/* Paste Input Area */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Paste Bank SMS or UPI Notification Alert
-              </label>
-              <button
-                type="button"
-                onClick={handlePasteClipboard}
-                data-testid="sms-clipboard-paste-btn"
-                className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <Clipboard size={12} />
-                <span>Paste Clipboard</span>
-              </button>
-            </div>
-            <textarea
-              rows={3}
-              value={inputText}
-              onChange={handleTextChange}
-              data-testid="sms-input-textarea"
-              placeholder="e.g. Alert: Rs.450.00 debited from HDFC Bank A/c **1234 on 24-NOV-26 to ZOMATO. Avl bal: Rs.14,250.00&#10;or simply: Chai 20"
-              className="w-full rounded-2xl p-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none transition-all"
-            />
-          </div>
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          {activeTab === 'scan' ? (
+            <>
+              {nativeSupported ? (
+                <div className="rounded-2xl p-4 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      Scan recent bank &amp; UPI alerts
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {[7, 30, 90].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setDaysBack(d)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+                            daysBack === d
+                              ? 'bg-[#1D72B8] text-white'
+                              : 'bg-white dark:bg-white/10 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10'
+                          }`}
+                        >
+                          {d}d
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-          {/* Quick Samples Pill Strip */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-slate-400">
-              Try quick sample notifications:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleApplySample("Alert: Rs.450.00 debited from HDFC Bank A/c **1234 on 24-NOV-26 to ZOMATO. Avl bal: Rs.14,250.00")}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                HDFC Zomato ₹450
-              </button>
-              <button
-                type="button"
-                onClick={() => handleApplySample("You paid ₹150.00 to Starbucks India using Google Pay UPI Ref: 334455667788")}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                GPay Starbucks ₹150
-              </button>
-              <button
-                type="button"
-                onClick={() => handleApplySample("Dear SBI User, your A/c ending 4567 debited by Rs 1,200.00 on 24Nov26 transfer to SHELL PETROL. Bal Rs 25,400.")}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                SBI Shell Petrol ₹1,200
-              </button>
-              <button
-                type="button"
-                onClick={() => handleApplySample("Paid ₹35 at Chai Point using Paytm UPI")}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
-              >
-                Chai ₹35
-              </button>
-            </div>
-          </div>
+                  <button
+                    type="button"
+                    onClick={handleScanNativeInbox}
+                    disabled={isScanning}
+                    data-testid="sms-scan-inbox-btn"
+                    className="w-full py-3 px-4 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer transition-all"
+                  >
+                    <RefreshCw size={15} className={isScanning ? 'animate-spin' : ''} />
+                    <span>{isScanning ? 'Scanning SMS Inbox...' : `Scan Last ${daysBack} Days SMS`}</span>
+                  </button>
 
-          {/* Parsed Result Card */}
-          {parsedData && (
-            <div className="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-950/20 p-4 space-y-3 animate-fade-in">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
-                  <Sparkles size={14} />
-                  <span>Parsed Successfully ({parsedData.bankOrApp})</span>
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                  {parsedData.confidence}% Confidence
-                </span>
-              </div>
-
-              {/* Editable Fields Grid */}
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                    Amount (₹)
-                  </label>
-                  <input
-                    type="number"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    data-testid="sms-parsed-amount"
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black/30 text-slate-900 dark:text-white font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                    Merchant / Payee
-                  </label>
-                  <input
-                    type="text"
-                    value={merchant}
-                    onChange={(e) => setMerchant(e.target.value)}
-                    data-testid="sms-parsed-merchant"
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black/30 text-slate-900 dark:text-white font-medium"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                    Category
-                  </label>
-                  <CustomDropdown
-                    value={category}
-                    onChange={setCategory}
-                    searchable
-                    ariaLabel="SMS expense category"
-                    className="w-full"
-                    buttonClassName="rounded-xl bg-white dark:bg-black/30 py-1.5"
-                    options={
-                      categories.length > 0
-                        ? categories.map((c) => ({ value: c.name, label: c.name, color: c.color }))
-                        : ['Food & Dining', 'Groceries', 'Transportation', 'Shopping', 'Entertainment', 'Bills & Utilities', 'Healthcare', 'Other']
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                    Payment Mode
-                  </label>
-                  <CustomDropdown
-                    value={paymentMode}
-                    onChange={setPaymentMode}
-                    ariaLabel="SMS payment mode"
-                    className="w-full"
-                    buttonClassName="rounded-xl bg-white dark:bg-black/30 py-1.5"
-                    options={['UPI', 'Card', 'Net Banking', 'Cash']}
-                  />
-                </div>
-              </div>
-
-              {parsedData.accountLast4 && (
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Account ending in: <span className="font-semibold text-slate-700 dark:text-slate-300">**{parsedData.accountLast4}</span>
-                  {parsedData.balance !== null && (
-                    <span className="ml-3">Available Balance: <span className="font-semibold text-slate-700 dark:text-slate-300">{formatCurrency(parsedData.balance)}</span></span>
+                  {permissionDenied && (
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
+                      <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />
+                      <span>
+                        SMS permission was denied. Enable <strong>SMS</strong> in Android App Settings for PocketNook, or use the <strong>Single SMS</strong> tab to paste alerts manually.
+                      </span>
+                    </div>
                   )}
                 </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Paste Multiple Bank / UPI SMS Alerts
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBatchPasteText(SAMPLE_BATCH_SMS);
+                          handleScanBatchText(SAMPLE_BATCH_SMS);
+                        }}
+                        className="text-[11px] font-bold text-slate-500 hover:text-[#1D72B8] cursor-pointer"
+                      >
+                        Try Sample
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handlePasteClipboard}
+                        className="text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Clipboard size={12} />
+                        <span>Paste</span>
+                      </button>
+                    </div>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={batchPasteText}
+                    onChange={(e) => setBatchPasteText(e.target.value)}
+                    data-testid="sms-batch-textarea"
+                    placeholder="Paste one or more bank/UPI SMS alerts separated by new lines..."
+                    className="w-full rounded-2xl p-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleScanBatchText()}
+                    data-testid="sms-batch-scan-btn"
+                    className="w-full py-2.5 px-4 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles size={14} />
+                    <span>Detect Expenses</span>
+                  </button>
+                </div>
               )}
-            </div>
+
+              {/* Detected Transactions Checklist */}
+              {hasScanned && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700 dark:text-slate-200">
+                      {scanItems.length === 0
+                        ? 'No bank or UPI transactions detected'
+                        : `${newCount} new · ${alreadyAddedCount} already in ledger`}
+                    </span>
+                    {newCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleToggleSelectAllNew}
+                        className="text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      >
+                        {scanItems.filter((i) => !i.alreadyAdded).every((i) => i.selected)
+                          ? 'Deselect New'
+                          : 'Select All New'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    {scanItems.map((item) => (
+                      <div
+                        key={item.fingerprint}
+                        data-testid="sms-scan-item"
+                        className={`p-3 rounded-2xl border transition-all ${
+                          item.selected
+                            ? 'bg-blue-50/40 dark:bg-blue-950/20 border-[#1D72B8]/40'
+                            : 'bg-slate-50/70 dark:bg-white/[0.02] border-slate-200/70 dark:border-white/10 opacity-75'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleItemSelected(item.fingerprint)}
+                            aria-label="Toggle SMS transaction"
+                            className="mt-0.5 text-[#1D72B8] dark:text-[#60A5FA] cursor-pointer shrink-0"
+                          >
+                            {item.selected ? <CheckSquare size={18} /> : <Square size={18} className="text-slate-400" />}
+                          </button>
+
+                          <div className="flex-1 min-w-0 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <input
+                                type="text"
+                                value={item.description}
+                                onChange={(e) => updateScanItemField(item.fingerprint, 'description', e.target.value)}
+                                className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none border-b border-transparent focus:border-[#1D72B8]"
+                              />
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-xs font-extrabold text-slate-900 dark:text-white tabular-nums">
+                                  {formatCurrency(item.amount)}
+                                </span>
+                                {item.type === 'income' && (
+                                  <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                    Income
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <div className="w-36">
+                                <CustomDropdown
+                                  value={item.category}
+                                  onChange={(val) => updateScanItemField(item.fingerprint, 'category', val)}
+                                  searchable
+                                  ariaLabel="Scanned SMS category"
+                                  className="w-full"
+                                  buttonClassName="rounded-xl bg-white dark:bg-[#0B1220] py-1 px-2.5 text-[11px]"
+                                  options={categoryOptions}
+                                />
+                              </div>
+                              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                {item.payment_mode} · {item.date}
+                              </span>
+                              {item.alreadyAdded && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                                  Already added
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Single SMS Paste Input Area */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Paste Bank SMS or UPI Notification Alert
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handlePasteClipboard}
+                    data-testid="sms-clipboard-paste-btn"
+                    className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Clipboard size={12} />
+                    <span>Paste Clipboard</span>
+                  </button>
+                </div>
+                <textarea
+                  rows={3}
+                  value={inputText}
+                  onChange={(e) => {
+                    setInputText(e.target.value);
+                    handleParseSingle(e.target.value);
+                  }}
+                  data-testid="sms-input-textarea"
+                  placeholder="e.g. Alert: Rs.450.00 debited from HDFC Bank A/c **1234 on 24-NOV-26 to ZOMATO. Avl bal: Rs.14,250.00&#10;or simply: Chai 20"
+                  className="w-full rounded-2xl p-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none transition-all"
+                />
+              </div>
+
+              {parsedData && (
+                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-3 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Sparkles size={15} className="text-emerald-600 dark:text-emerald-400" />
+                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">
+                        Auto-Extracted Details
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                      {parsedData.confidence}% Confidence
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                        Amount (₹)
+                      </label>
+                      <input
+                        type="number"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        data-testid="sms-parsed-amount"
+                        className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black/30 text-slate-900 dark:text-white font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                        Merchant / Payee
+                      </label>
+                      <input
+                        type="text"
+                        value={merchant}
+                        onChange={(e) => setMerchant(e.target.value)}
+                        data-testid="sms-parsed-merchant"
+                        className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black/30 text-slate-900 dark:text-white font-medium"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                        Category
+                      </label>
+                      <CustomDropdown
+                        value={category}
+                        onChange={setCategory}
+                        searchable
+                        ariaLabel="SMS expense category"
+                        className="w-full"
+                        buttonClassName="rounded-xl bg-white dark:bg-black/30 py-1.5"
+                        options={categoryOptions}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                        Payment Mode
+                      </label>
+                      <CustomDropdown
+                        value={paymentMode}
+                        onChange={setPaymentMode}
+                        ariaLabel="SMS payment mode"
+                        className="w-full"
+                        buttonClassName="rounded-xl bg-white dark:bg-black/30 py-1.5"
+                        options={['UPI', 'Card', 'Net Banking', 'Cash']}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* Privacy Footnote */}
           <div className="flex items-center gap-2 text-[11px] text-slate-400 pt-1">
             <ShieldCheck size={14} className="text-emerald-500 flex-shrink-0" />
-            <span>Bank SMS never leaves your device. Parsed client-side with zero external tracking.</span>
+            <span>Bank SMS never leaves your device. Parsed 100% locally with zero tracking.</span>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-100 dark:border-white/10 flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02]">
+        {/* Sticky Footer */}
+        <div className="px-5 py-3.5 pb-safe border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-2 bg-white dark:bg-[#0B1220]">
           <button
             type="button"
             onClick={handleReset}
@@ -321,20 +691,37 @@ export default function SmsParserModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+              className="px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
             >
               Cancel
             </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!parsedData || isSaving}
-              data-testid="sms-confirm-save-btn"
-              className="px-5 py-2 rounded-xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all"
-            >
-              <Check size={14} />
-              <span>{isSaving ? 'Logging...' : 'Log Expense'}</span>
-            </button>
+            {activeTab === 'scan' ? (
+              <button
+                type="button"
+                onClick={handleAddSelectedBatch}
+                disabled={selectedCount === 0 || isSavingBatch}
+                data-testid="sms-batch-save-btn"
+                className="px-5 py-2.5 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all"
+              >
+                <Check size={14} />
+                <span>
+                  {isSavingBatch
+                    ? 'Adding...'
+                    : `Add ${selectedCount} Expense${selectedCount === 1 ? '' : 's'}`}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSaveSingle}
+                disabled={!parsedData || isSavingSingle}
+                data-testid="sms-confirm-save-btn"
+                className="px-5 py-2.5 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-all"
+              >
+                <Check size={14} />
+                <span>{isSavingSingle ? 'Logging...' : 'Log Expense'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
