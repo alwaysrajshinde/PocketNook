@@ -22,6 +22,7 @@ import { auth, isFirebaseConfigured } from '../firebase/config';
 import { resetSessionGreeting } from '../services/welcomeSessionService';
 import { ensureUserProfile, updateProfileName } from '../services/firestoreService';
 import { clearAllTokens, getGoogleClientId } from '../services/googleSheetsService';
+import { clearAllGmailTokens } from '../services/gmailAutoSyncService';
 
 const AuthContext = createContext();
 const STORAGE_KEY = 'expense_tracker_auth_session';
@@ -541,6 +542,7 @@ export function AuthProvider({ children }) {
       } catch (e) {}
     }
     clearAllTokens();
+    clearAllGmailTokens();
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem('expense_tracker_current_user_id');
