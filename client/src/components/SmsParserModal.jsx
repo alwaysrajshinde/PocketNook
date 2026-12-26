@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   MessageSquare,
@@ -88,6 +88,19 @@ export default function SmsParserModal({
   const selectedCount = useMemo(() => scanItems.filter((i) => i.selected).length, [scanItems]);
   const newCount = useMemo(() => scanItems.filter((i) => !i.alreadyAdded).length, [scanItems]);
   const alreadyAddedCount = useMemo(() => scanItems.filter((i) => i.alreadyAdded).length, [scanItems]);
+
+  // Ensure ephemeral SMS state is wiped on logout
+  useEffect(() => {
+    const onLogout = () => {
+      setBatchPasteText('');
+      setScanItems([]);
+      setHasScanned(false);
+      setInputText('');
+      setParsedData(null);
+    };
+    window.addEventListener('expense_tracker_logout', onLogout);
+    return () => window.removeEventListener('expense_tracker_logout', onLogout);
+  }, []);
 
   if (!isOpen) return null;
 
