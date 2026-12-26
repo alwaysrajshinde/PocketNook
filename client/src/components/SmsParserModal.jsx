@@ -7,22 +7,27 @@ import {
   X,
   Clipboard,
   ShieldCheck,
-  Inbox,
+  BellRing,
   RefreshCw,
   CheckSquare,
   Square,
-  AlertCircle
+  Settings2
 } from 'lucide-react';
 import { parseSmsNotification } from '../services/smsParserService';
 import {
-  isNativeSmsScanSupported,
-  checkSmsPermission,
-  requestSmsPermission,
-  scanNativeSmsInbox,
   splitPastedSmsBatch,
   parseSmsBatch,
   markSmsBatchImported
 } from '../services/smsInboxScannerService';
+import {
+  isAutoCaptureSupported,
+  isNotificationAccessEnabled,
+  openNotificationAccessSettings,
+  getAutoCaptureMode,
+  setAutoCaptureMode,
+  fetchParsedPendingCaptures,
+  clearNativeCaptures
+} from '../services/autoCaptureService';
 import { useToast } from '../context/ToastContext';
 import CustomDropdown from './CustomDropdown';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
@@ -52,17 +57,18 @@ export default function SmsParserModal({
 }) {
   const { showToast } = useToast();
   const keyboardHeight = useKeyboardHeight(isOpen);
-  const nativeSupported = isNativeSmsScanSupported();
+  const nativeSupported = isAutoCaptureSupported();
 
   const [activeTab, setActiveTab] = useState('scan'); // 'scan' | 'single'
 
-  // Batch / Inbox scan state
-  const [daysBack, setDaysBack] = useState(30);
+  // Auto-Capture & Batch state
+  const [notifEnabled, setNotifEnabled] = useState(false);
+  const [captureMode, setCaptureMode] = useState(() => getAutoCaptureMode());
   const [batchPasteText, setBatchPasteText] = useState('');
   const [scanItems, setScanItems] = useState([]);
+  const [pendingRawIds, setPendingRawIds] = useState([]);
   const [hasScanned, setHasScanned] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
-  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const [isSavingBatch, setIsSavingBatch] = useState(false);
   const batchSubmittingRef = useRef(false);
 
@@ -89,11 +95,46 @@ export default function SmsParserModal({
   const newCount = useMemo(() => scanItems.filter((i) => !i.alreadyAdded).length, [scanItems]);
   const alreadyAddedCount = useMemo(() => scanItems.filter((i) => i.alreadyAdded).length, [scanItems]);
 
-  // Ensure ephemeral SMS state is wiped on logout
+  const refreshNotificationStatusAndQueue = async () => {
+    if (!nativeSupported) return;
+    setIsChecking(true);
+    try {
+      const enabled = await isNotificationAccessEnabled();
+      setNotifEnabled(enabled);
+      setCaptureMode(getAutoCaptureMode());
+      if (enabled) {
+        const { items, rawIds } = await fetchParsedPendingCaptures(existingTransactions);
+        setScanItems(items);
+        setPendingRawIds(rawIds || []);
+        setHasScanned(true);
+      }
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    refreshNotificationStatusAndQueue();
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !nativeSupported) return undefined;
+    const onResume = () => {
+      if (document.visibilityState === 'visible') {
+        refreshNotificationStatusAndQueue();
+      }
+    };
+    document.addEventListener('visibilitychange', onResume);
+    return () => document.removeEventListener('visibilitychange', onResume);
+  }, [isOpen, nativeSupported]);
+
+  // Wipe ephemeral SMS state on logout
   useEffect(() => {
     const onLogout = () => {
       setBatchPasteText('');
       setScanItems([]);
+      setPendingRawIds([]);
       setHasScanned(false);
       setInputText('');
       setParsedData(null);
@@ -114,38 +155,15 @@ export default function SmsParserModal({
     }, 120);
   };
 
-  // --- Batch / Native Inbox Scan Handlers ---
-  const handleScanNativeInbox = async () => {
-    if (isScanning) return;
-    setIsScanning(true);
-    setPermissionDenied(false);
-    try {
-      let granted = await checkSmsPermission();
-      if (!granted) {
-        granted = await requestSmsPermission();
-      }
-      if (!granted) {
-        setPermissionDenied(true);
-        showToast('SMS permission is required to scan your inbox automatically.', 'info');
-        return;
-      }
-
-      const rawMessages = await scanNativeSmsInbox({ daysBack, limit: 150 });
-      const parsed = parseSmsBatch(rawMessages, existingTransactions);
-      setScanItems(parsed);
-      setHasScanned(true);
-
-      const fresh = parsed.filter((i) => !i.alreadyAdded).length;
-      if (parsed.length === 0) {
-        showToast(`No bank or UPI SMS found in the last ${daysBack} days.`, 'info');
-      } else {
-        showToast(`Found ${fresh} new transaction${fresh === 1 ? '' : 's'} from SMS!`, 'success');
-      }
-    } catch (err) {
-      showToast(err?.message || 'Could not scan SMS inbox.', 'error');
-    } finally {
-      setIsScanning(false);
-    }
+  const handleModeChange = (nextMode) => {
+    setCaptureMode(nextMode);
+    setAutoCaptureMode(nextMode);
+    showToast(
+      nextMode === 'auto_log'
+        ? 'Expenses will auto-log when PocketNook opens'
+        : 'Expenses will wait for your review before saving',
+      'info'
+    );
   };
 
   const handleScanBatchText = (textOverride) => {
@@ -153,6 +171,7 @@ export default function SmsParserModal({
     const msgs = splitPastedSmsBatch(text);
     const parsed = parseSmsBatch(msgs, existingTransactions);
     setScanItems(parsed);
+    setPendingRawIds([]);
     setHasScanned(true);
     if (parsed.length === 0) {
       showToast('No valid bank or UPI transactions found in pasted text.', 'info');
@@ -202,31 +221,31 @@ export default function SmsParserModal({
       for (const item of toAdd) {
         await onSaveExpense({
           amount: Number(item.amount),
-          description: (item.description || item.category || 'SMS Expense').trim(),
+          description: (item.description || item.category || 'Auto-Captured Expense').trim(),
           category: item.category || 'Miscellaneous',
           payment_mode: item.payment_mode || 'UPI',
           date: item.date || new Date().toISOString().slice(0, 10),
           type: item.type || 'expense',
           is_refund: Boolean(item.is_refund),
           skipCelebration: true,
-          notes: 'Auto-added from SMS Scan'
+          notes: 'Auto-added from SMS/UPI Notification'
         });
         addedCount += 1;
         importedPrints.push(item.fingerprint);
       }
 
       markSmsBatchImported(importedPrints);
-      showToast(
-        `Added ${addedCount} expense${addedCount === 1 ? '' : 's'} from SMS!`,
-        'success'
-      );
+      if (pendingRawIds.length > 0) {
+        await clearNativeCaptures(pendingRawIds);
+      }
+      showToast(`Added ${addedCount} expense${addedCount === 1 ? '' : 's'}!`, 'success');
       handleReset();
       onClose();
     } catch (err) {
       if (importedPrints.length > 0) {
         markSmsBatchImported(importedPrints);
       }
-      showToast(err?.message || 'Failed while adding scanned SMS expenses.', 'error');
+      showToast(err?.message || 'Failed while adding captured expenses.', 'error');
     } finally {
       batchSubmittingRef.current = false;
       setIsSavingBatch(false);
@@ -307,8 +326,8 @@ export default function SmsParserModal({
   const handleReset = () => {
     setBatchPasteText('');
     setScanItems([]);
+    setPendingRawIds([]);
     setHasScanned(false);
-    setPermissionDenied(false);
     setInputText('');
     setParsedData(null);
     setAmount('');
@@ -339,14 +358,14 @@ export default function SmsParserModal({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-2xl bg-[#1D72B8] text-white flex items-center justify-center shadow-sm shrink-0">
-                <MessageSquare size={18} />
+                <BellRing size={18} />
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
-                  SMS Scan &amp; Auto-Add
+                  Auto-Capture &amp; SMS Parser
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  100% On-Device · Ignores OTPs &amp; duplicates
+                  100% On-Device · No READ_SMS · Ignores OTPs
                 </p>
               </div>
             </div>
@@ -375,8 +394,8 @@ export default function SmsParserModal({
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Inbox size={13} />
-              <span>{nativeSupported ? 'Scan Inbox' : 'Batch Scan'}</span>
+              <BellRing size={13} />
+              <span>{nativeSupported ? 'Auto-Capture' : 'Batch Scan'}</span>
             </button>
             <button
               type="button"
@@ -388,7 +407,7 @@ export default function SmsParserModal({
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Sparkles size={13} />
+              <MessageSquare size={13} />
               <span>Single SMS</span>
             </button>
           </div>
@@ -398,96 +417,123 @@ export default function SmsParserModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {activeTab === 'scan' ? (
             <>
-              {nativeSupported ? (
+              {nativeSupported && (
                 <div className="rounded-2xl p-4 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                      Scan recent bank &amp; UPI alerts
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {[7, 30, 90].map((d) => (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => setDaysBack(d)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
-                            daysBack === d
-                              ? 'bg-[#1D72B8] text-white'
-                              : 'bg-white dark:bg-white/10 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10'
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                          Notification Auto-Capture
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            notifEnabled
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                           }`}
                         >
-                          {d}d
-                        </button>
-                      ))}
+                          {notifEnabled ? 'Active' : 'Setup Needed'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Captures GPay, PhonePe, Paytm &amp; Bank SMS alerts automatically.
+                      </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={refreshNotificationStatusAndQueue}
+                      disabled={isChecking}
+                      aria-label="Refresh auto-capture"
+                      className="p-2 rounded-xl bg-white dark:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
+                    >
+                      <RefreshCw size={14} className={isChecking ? 'animate-spin' : ''} />
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleScanNativeInbox}
-                    disabled={isScanning}
-                    data-testid="sms-scan-inbox-btn"
-                    className="w-full py-3 px-4 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer transition-all"
-                  >
-                    <RefreshCw size={15} className={isScanning ? 'animate-spin' : ''} />
-                    <span>{isScanning ? 'Scanning SMS Inbox...' : `Scan Last ${daysBack} Days SMS`}</span>
-                  </button>
-
-                  {permissionDenied && (
-                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
-                      <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />
-                      <span>
-                        SMS permission was denied. Enable <strong>SMS</strong> in Android App Settings for PocketNook, or use the <strong>Single SMS</strong> tab to paste alerts manually.
-                      </span>
+                  {!notifEnabled ? (
+                    <button
+                      type="button"
+                      onClick={() => openNotificationAccessSettings()}
+                      data-testid="enable-autocapture-btn"
+                      className="w-full py-3 px-4 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all"
+                    >
+                      <Settings2 size={15} />
+                      <span>Enable Notification Access</span>
+                    </button>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white dark:bg-[#0B1220] border border-slate-200/70 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => handleModeChange('auto_log')}
+                        className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                          captureMode === 'auto_log'
+                            ? 'bg-[#1D72B8] text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Auto-Log Instantly
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleModeChange('review')}
+                        className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                          captureMode === 'review'
+                            ? 'bg-[#1D72B8] text-white'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Review Before Save
+                      </button>
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                      Paste Multiple Bank / UPI SMS Alerts
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBatchPasteText(SAMPLE_BATCH_SMS);
-                          handleScanBatchText(SAMPLE_BATCH_SMS);
-                        }}
-                        className="text-[11px] font-bold text-slate-500 hover:text-[#1D72B8] cursor-pointer"
-                      >
-                        Try Sample
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handlePasteClipboard}
-                        className="text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA] hover:underline flex items-center gap-1 cursor-pointer"
-                      >
-                        <Clipboard size={12} />
-                        <span>Paste</span>
-                      </button>
-                    </div>
-                  </div>
-                  <textarea
-                    rows={3}
-                    value={batchPasteText}
-                    onChange={(e) => setBatchPasteText(e.target.value)}
-                    data-testid="sms-batch-textarea"
-                    placeholder="Paste one or more bank/UPI SMS alerts separated by new lines..."
-                    className="w-full rounded-2xl p-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleScanBatchText()}
-                    data-testid="sms-batch-scan-btn"
-                    className="w-full py-2.5 px-4 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Sparkles size={14} />
-                    <span>Detect Expenses</span>
-                  </button>
-                </div>
               )}
+
+              {/* Batch Paste Fallback (Web + Manual Multi-SMS) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {nativeSupported ? 'Or Paste Multiple Bank SMS' : 'Paste Multiple Bank / UPI SMS Alerts'}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBatchPasteText(SAMPLE_BATCH_SMS);
+                        handleScanBatchText(SAMPLE_BATCH_SMS);
+                      }}
+                      className="text-[11px] font-bold text-slate-500 hover:text-[#1D72B8] cursor-pointer"
+                    >
+                      Try Sample
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handlePasteClipboard}
+                      className="text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA] hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <Clipboard size={12} />
+                      <span>Paste</span>
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  rows={3}
+                  value={batchPasteText}
+                  onChange={(e) => setBatchPasteText(e.target.value)}
+                  data-testid="sms-batch-textarea"
+                  placeholder="Paste one or more bank/UPI SMS alerts separated by new lines..."
+                  className="w-full rounded-2xl p-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleScanBatchText()}
+                  data-testid="sms-batch-scan-btn"
+                  className="w-full py-2.5 px-4 rounded-2xl bg-slate-900 dark:bg-white/10 hover:bg-slate-800 dark:hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Sparkles size={14} />
+                  <span>Detect Expenses from Text</span>
+                </button>
+              </div>
 
               {/* Detected Transactions Checklist */}
               {hasScanned && (
@@ -495,7 +541,7 @@ export default function SmsParserModal({
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-700 dark:text-slate-200">
                       {scanItems.length === 0
-                        ? 'No bank or UPI transactions detected'
+                        ? 'No pending bank or UPI alerts'
                         : `${newCount} new · ${alreadyAddedCount} already in ledger`}
                     </span>
                     {newCount > 0 && (
@@ -526,7 +572,7 @@ export default function SmsParserModal({
                           <button
                             type="button"
                             onClick={() => toggleItemSelected(item.fingerprint)}
-                            aria-label="Toggle SMS transaction"
+                            aria-label="Toggle captured transaction"
                             className="mt-0.5 text-[#1D72B8] dark:text-[#60A5FA] cursor-pointer shrink-0"
                           >
                             {item.selected ? <CheckSquare size={18} /> : <Square size={18} className="text-slate-400" />}
@@ -558,7 +604,7 @@ export default function SmsParserModal({
                                   value={item.category}
                                   onChange={(val) => updateScanItemField(item.fingerprint, 'category', val)}
                                   searchable
-                                  ariaLabel="Scanned SMS category"
+                                  ariaLabel="Captured expense category"
                                   className="w-full"
                                   buttonClassName="rounded-xl bg-white dark:bg-[#0B1220] py-1 px-2.5 text-[11px]"
                                   options={categoryOptions}
@@ -687,7 +733,7 @@ export default function SmsParserModal({
           {/* Privacy Footnote */}
           <div className="flex items-center gap-2 text-[11px] text-slate-400 pt-1">
             <ShieldCheck size={14} className="text-emerald-500 flex-shrink-0" />
-            <span>Bank SMS never leaves your device. Parsed 100% locally with zero tracking.</span>
+            <span>Notifications &amp; SMS never leave your device. Parsed 100% locally with zero tracking.</span>
           </div>
         </div>
 
