@@ -37,6 +37,7 @@ import * as api from './services/api';
 import syncService from './services/syncService';
 import notificationService from './services/notificationService';
 import shareBridgeService from './services/shareBridgeService';
+import { getGmailSyncPrefs, syncGmailTransactions } from './services/gmailAutoSyncService';
 import { hydrateReviewedDatesFromSettings } from './services/habitAnalyticsService';
 import { hydrateSavingsGoalsFromSettings } from './services/savingsGoalsService';
 import { hydrateSpeedChipsFromSettings } from './services/speedChipsService';
@@ -239,6 +240,46 @@ function MainApp() {
       window.removeEventListener('keydown', handleActivity);
     };
   }, []);
+
+  // Automatically sync Gmail bank & UPI alert emails on launch/resume when enabled
+  useEffect(() => {
+    if (!user?.uid) return undefined;
+    let cancelled = false;
+
+    const runGmailSync = async () => {
+      if (cancelled) return;
+      const prefs = getGmailSyncPrefs(user.uid);
+      if (!prefs.enabled) return;
+      try {
+        const res = await syncGmailTransactions({
+          userId: user.uid,
+          userEmail: user.email || '',
+          existingTransactions: api.getLocalTransactions(),
+          onSaveTransaction: handleSaveTransaction,
+          interactive: false,
+          autoLogIfEnabled: true
+        });
+        if (!cancelled && res.addedCount > 0) {
+          showToast(
+            `Auto-logged ${res.addedCount} expense${res.addedCount === 1 ? '' : 's'} from Gmail!`,
+            'success'
+          );
+        }
+      } catch {}
+    };
+
+    const bootTimer = setTimeout(runGmailSync, 2200);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') runGmailSync();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(bootTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [user?.uid]);
 
   const handleLogout = async () => {
     resetSessionGreeting();
@@ -1679,6 +1720,8 @@ function MainApp() {
         formatCurrency={formatCurrency}
         categories={categories}
         existingTransactions={isSmsParserOpen ? api.getLocalTransactions() : []}
+        userId={user?.uid || ''}
+        userEmail={user?.email || ''}
       />
 
       {/* Feature 7: Smart Receipt Scanner & OCR Modal */}

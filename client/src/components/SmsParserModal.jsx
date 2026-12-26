@@ -8,7 +8,9 @@ import {
   Clipboard,
   ShieldCheck,
   CheckSquare,
-  Square
+  Square,
+  Mail,
+  RefreshCw
 } from 'lucide-react';
 import { parseSmsNotification } from '../services/smsParserService';
 import {
@@ -16,6 +18,11 @@ import {
   parseSmsBatch,
   markSmsBatchImported
 } from '../services/smsInboxScannerService';
+import {
+  getGmailSyncPrefs,
+  saveGmailSyncPrefs,
+  syncGmailTransactions
+} from '../services/gmailAutoSyncService';
 import { useToast } from '../context/ToastContext';
 import CustomDropdown from './CustomDropdown';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
@@ -41,14 +48,20 @@ export default function SmsParserModal({
   onSaveExpense,
   formatCurrency = (v) => `₹${Number(v || 0).toLocaleString('en-IN')}`,
   categories = [],
-  existingTransactions = []
+  existingTransactions = [],
+  userId = '',
+  userEmail = ''
 }) {
   const { showToast } = useToast();
   const keyboardHeight = useKeyboardHeight(isOpen);
 
   const [activeTab, setActiveTab] = useState('scan'); // 'scan' | 'single'
 
-  // Batch SMS Paste state
+  // Gmail Auto-Sync state
+  const [gmailPrefs, setGmailPrefs] = useState(() => getGmailSyncPrefs(userId));
+  const [isGmailSyncing, setIsGmailSyncing] = useState(false);
+
+  // Batch SMS Paste & Scan Results state
   const [batchPasteText, setBatchPasteText] = useState('');
   const [scanItems, setScanItems] = useState([]);
   const [hasScanned, setHasScanned] = useState(false);
@@ -78,7 +91,12 @@ export default function SmsParserModal({
   const newCount = useMemo(() => scanItems.filter((i) => !i.alreadyAdded).length, [scanItems]);
   const alreadyAddedCount = useMemo(() => scanItems.filter((i) => i.alreadyAdded).length, [scanItems]);
 
-  // Wipe ephemeral SMS state on logout
+  useEffect(() => {
+    if (isOpen) {
+      setGmailPrefs(getGmailSyncPrefs(userId));
+    }
+  }, [isOpen, userId]);
+
   useEffect(() => {
     const onLogout = () => {
       setBatchPasteText('');
@@ -101,6 +119,40 @@ export default function SmsParserModal({
         target.scrollIntoView({ block: 'center', behavior: 'smooth' });
       } catch {}
     }, 120);
+  };
+
+  const handleGmailSyncNow = async () => {
+    if (isGmailSyncing) return;
+    setIsGmailSyncing(true);
+    try {
+      const res = await syncGmailTransactions({
+        userId,
+        userEmail,
+        existingTransactions,
+        onSaveTransaction: onSaveExpense,
+        interactive: true,
+        autoLogIfEnabled: false
+      });
+      setGmailPrefs(getGmailSyncPrefs(userId));
+      setScanItems(res.items || []);
+      setHasScanned(true);
+
+      const fresh = (res.items || []).filter((i) => !i.alreadyAdded).length;
+      if ((res.items || []).length === 0) {
+        showToast(`No bank or UPI alert emails found in the last ${gmailPrefs.daysBack} days.`, 'info');
+      } else {
+        showToast(`Found ${fresh} new transaction${fresh === 1 ? '' : 's'} in Gmail!`, 'success');
+      }
+    } catch (err) {
+      showToast(err?.message || 'Gmail sync failed. Ensure Gmail API is enabled in Google Cloud.', 'error');
+    } finally {
+      setIsGmailSyncing(false);
+    }
+  };
+
+  const updateGmailPref = (partial) => {
+    const next = saveGmailSyncPrefs(partial, userId);
+    setGmailPrefs(next);
   };
 
   const handleScanBatchText = (textOverride) => {
@@ -157,14 +209,14 @@ export default function SmsParserModal({
       for (const item of toAdd) {
         await onSaveExpense({
           amount: Number(item.amount),
-          description: (item.description || item.category || 'SMS Expense').trim(),
+          description: (item.description || item.category || 'Alert Expense').trim(),
           category: item.category || 'Miscellaneous',
           payment_mode: item.payment_mode || 'UPI',
           date: item.date || new Date().toISOString().slice(0, 10),
           type: item.type || 'expense',
           is_refund: Boolean(item.is_refund),
           skipCelebration: true,
-          notes: 'Auto-added from SMS Batch Scan'
+          notes: 'Auto-added from Alert Scan'
         });
         addedCount += 1;
         importedPrints.push(item.fingerprint);
@@ -289,14 +341,14 @@ export default function SmsParserModal({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-2xl bg-[#1D72B8] text-white flex items-center justify-center shadow-sm shrink-0">
-                <MessageSquare size={18} />
+                <Mail size={18} />
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
-                  SMS Batch Scan &amp; Parser
+                  Auto-Sync &amp; SMS Scanner
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  100% On-Device · Ignores OTPs &amp; duplicates
+                  Gmail Bank Alerts + Batch SMS · Ignores OTPs
                 </p>
               </div>
             </div>
@@ -325,8 +377,8 @@ export default function SmsParserModal({
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Sparkles size={13} />
-              <span>Batch Scan</span>
+              <Mail size={13} />
+              <span>Gmail &amp; Batch</span>
             </button>
             <button
               type="button"
@@ -348,10 +400,84 @@ export default function SmsParserModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {activeTab === 'scan' ? (
             <>
+              {/* Gmail Auto-Sync Card */}
+              <div className="rounded-2xl p-4 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/10 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        Gmail Bank &amp; UPI Auto-Sync
+                      </span>
+                      {gmailPrefs.enabled && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                          Connected
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Reads bank/UPI alert emails on-device · Free &amp; Play-Protect safe
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {[7, 14, 30].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => updateGmailPref({ daysBack: d })}
+                        className={`px-2 py-1 rounded-full text-[10.5px] font-bold cursor-pointer ${
+                          gmailPrefs.daysBack === d
+                            ? 'bg-[#1D72B8] text-white'
+                            : 'bg-white dark:bg-white/10 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10'
+                        }`}
+                      >
+                        {d}d
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGmailSyncNow}
+                  disabled={isGmailSyncing}
+                  data-testid="gmail-sync-now-btn"
+                  className="w-full py-3 px-4 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer transition-all"
+                >
+                  <RefreshCw size={15} className={isGmailSyncing ? 'animate-spin' : ''} />
+                  <span>{isGmailSyncing ? 'Scanning Gmail Alerts...' : `Scan Gmail (Last ${gmailPrefs.daysBack} Days)`}</span>
+                </button>
+
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white dark:bg-[#0B1220] border border-slate-200/70 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => updateGmailPref({ mode: 'auto_log' })}
+                    className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                      gmailPrefs.mode === 'auto_log'
+                        ? 'bg-[#1D72B8] text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Auto-Log on Open
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateGmailPref({ mode: 'review' })}
+                    className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                      gmailPrefs.mode === 'review'
+                        ? 'bg-[#1D72B8] text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Review Before Save
+                  </button>
+                </div>
+              </div>
+
+              {/* Batch SMS Paste Fallback */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Paste One or Multiple Bank / UPI SMS Alerts
+                    Or Paste Multiple Bank / UPI SMS Alerts
                   </label>
                   <div className="flex items-center gap-3">
                     <button
@@ -375,7 +501,7 @@ export default function SmsParserModal({
                   </div>
                 </div>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={batchPasteText}
                   onChange={(e) => setBatchPasteText(e.target.value)}
                   data-testid="sms-batch-textarea"
@@ -386,10 +512,10 @@ export default function SmsParserModal({
                   type="button"
                   onClick={() => handleScanBatchText()}
                   data-testid="sms-batch-scan-btn"
-                  className="w-full py-2.5 px-4 rounded-2xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-2xl bg-slate-900 dark:bg-white/10 hover:bg-slate-800 dark:hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Sparkles size={14} />
-                  <span>Detect Expenses</span>
+                  <span>Detect Expenses from Pasted Text</span>
                 </button>
               </div>
 
@@ -461,7 +587,7 @@ export default function SmsParserModal({
                                   value={item.category}
                                   onChange={(val) => updateScanItemField(item.fingerprint, 'category', val)}
                                   searchable
-                                  ariaLabel="Scanned SMS category"
+                                  ariaLabel="Scanned expense category"
                                   className="w-full"
                                   buttonClassName="rounded-xl bg-white dark:bg-[#0B1220] py-1 px-2.5 text-[11px]"
                                   options={categoryOptions}
@@ -589,7 +715,7 @@ export default function SmsParserModal({
           {/* Privacy Footnote */}
           <div className="flex items-center gap-2 text-[11px] text-slate-400 pt-1">
             <ShieldCheck size={14} className="text-emerald-500 flex-shrink-0" />
-            <span>Tip: You can also tap Share → PocketNook from any bank SMS, GPay, PhonePe, or screenshot.</span>
+            <span>Emails &amp; SMS are parsed 100% on-device. Zero raw text is ever saved or sent to external servers.</span>
           </div>
         </div>
 
