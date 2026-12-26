@@ -74,7 +74,8 @@ export default function Settings({
   onOpenRecurring,
   hasUnreadNotifs = false,
   settingsSearch: externalSettingsSearch,
-  setSettingsSearch: externalSetSettingsSearch
+  setSettingsSearch: externalSetSettingsSearch,
+  onViewCategoryTransactions
 }) {
   const { theme, setTheme, toggleTheme, isDark, availableThemes } = useTheme();
   const { fontSizePx, fontMode, fontPreset, setFontPreset, setFontCustom, resetFont, availablePresets, deviceCategory } = useFontSize();
@@ -2464,6 +2465,11 @@ export default function Settings({
         onArchiveCategory={onArchiveCategory}
         onRestoreCategory={onRestoreCategory}
         onReassignCategory={onReassignCategory}
+        onViewCategoryTransactions={(catName) => {
+          closeModal();
+          setCategoryModalAdd(false);
+          if (onViewCategoryTransactions) onViewCategoryTransactions(catName);
+        }}
       />
 
       {/* ========================================================

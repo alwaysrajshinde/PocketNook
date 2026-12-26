@@ -259,10 +259,24 @@ export default function GoogleSheetsExportModal({
           </div>
 
           {isAuthorized ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex-shrink-0">
-              <Check size={11} strokeWidth={3} />
-              <span>Sheets Authorized</span>
-            </span>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {existingConfig?.spreadsheetId && (
+                <button
+                  type="button"
+                  onClick={handleExecuteExport}
+                  disabled={exporting || !isOnline || currentFilteredCount === 0}
+                  data-testid="sheets-quick-sync-btn"
+                  className="px-3 py-1.5 rounded-xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-[11px] font-bold flex items-center gap-1 shadow-xs cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw size={11} className={exporting ? 'animate-spin' : ''} />
+                  <span>{exporting ? 'Syncing...' : 'Sync Now'}</span>
+                </button>
+              )}
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                <Check size={11} strokeWidth={3} />
+                <span>Authorized</span>
+              </span>
+            </div>
           ) : (
             <button
               type="button"

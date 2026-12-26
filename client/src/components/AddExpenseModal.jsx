@@ -7,7 +7,7 @@ import {
 import CategoryIcon from './CategoryIcon';
 import { useLanguage } from '../context/LanguageContext';
 import { getLocalDateStr } from '../utils/localDate';
-import { getLocalTransactions } from '../services/api';
+import { getLocalTransactions, createCategory } from '../services/api';
 import { detectDuplicateExpense } from '../services/shareDuplicateService';
 import useKeyboardHeight from '../hooks/useKeyboardHeight';
 
@@ -29,7 +29,8 @@ export default function AddExpenseModal({
   initialDate = getLocalDateStr(),
   initialPrefill = null,
   onSaveAnotherSuccess,
-  onOpenSmsScanner
+  onOpenSmsScanner,
+  onCategoryCreated
 }) {
   const { t } = useLanguage();
   const keyboardHeight = useKeyboardHeight(isOpen);
@@ -55,6 +56,7 @@ export default function AddExpenseModal({
   const [duplicateConfirmed, setDuplicateConfirmed] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [creatingCategory, setCreatingCategory] = useState(false);
   const submittingRef = React.useRef(false);
   const [miniSuccess, setMiniSuccess] = useState(false);
 
@@ -185,6 +187,33 @@ export default function AddExpenseModal({
     const current = parseFloat(amount) || 0;
     setAmount(String(current + addVal));
   };
+
+  const handleQuickCreateCategory = async (rawName) => {
+    const trimmed = String(rawName || '').trim();
+    if (!trimmed || creatingCategory) return;
+    try {
+      setCreatingCategory(true);
+      const created = await createCategory({
+        name: trimmed,
+        icon: 'Tag',
+        color: '#1D72B8',
+        is_quick: true
+      });
+      const finalName = created?.name || trimmed;
+      setCategory(finalName);
+      setSearchCat('');
+      setShowCatSearch(false);
+      if (onCategoryCreated) onCategoryCreated(created || { id: Date.now(), name: finalName, icon: 'Tag', color: '#1D72B8', is_quick: true });
+    } catch (err) {
+      setError(err?.message || 'Could not create category');
+    } finally {
+      setCreatingCategory(false);
+    }
+  };
+
+  const hasExactCategoryMatch = !searchCat.trim() || categories.some(
+    (c) => String(c.name || '').toLowerCase() === searchCat.trim().toLowerCase()
+  );
 
   const handleSetQuickDate = (offsetDays) => {
     const target = new Date();
@@ -627,9 +656,23 @@ export default function AddExpenseModal({
                       );
                     })
                   ) : (
-                    <span className="text-xs text-slate-400 py-1 px-1">
-                      No matching categories
-                    </span>
+                    !searchCat.trim() && (
+                      <span className="text-xs text-slate-400 py-1 px-1">
+                        No matching categories
+                      </span>
+                    )
+                  )}
+                  {searchCat.trim() && !hasExactCategoryMatch && (
+                    <button
+                      type="button"
+                      disabled={creatingCategory}
+                      data-testid="add-expense-quick-create-category"
+                      onClick={() => handleQuickCreateCategory(searchCat)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold whitespace-nowrap flex-shrink-0 shadow-xs cursor-pointer disabled:opacity-60"
+                    >
+                      <Plus size={13} strokeWidth={2.5} />
+                      <span>{creatingCategory ? 'Creating...' : `Create "${searchCat.trim()}"`}</span>
+                    </button>
                   )}
                 </div>
               )}
