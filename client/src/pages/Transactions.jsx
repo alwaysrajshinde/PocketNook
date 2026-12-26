@@ -21,7 +21,8 @@ export default function Transactions({
   onSelectMonth,
   onOpenImport,
   isMobileScreen = false,
-  hideHeader = false
+  hideHeader = false,
+  initialCategoryFilter = null
 }) {
   const { showToast } = useToast();
   const { t } = useLanguage();
@@ -31,7 +32,14 @@ export default function Transactions({
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const defaultMonth = getLocalMonthKey();
   const [monthFilter, setMonthFilter] = useState(() => selectedMonth || defaultMonth);
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState(() => initialCategoryFilter || 'all');
+
+  useEffect(() => {
+    if (initialCategoryFilter) {
+      setCategoryFilter(initialCategoryFilter);
+      setPage(1);
+    }
+  }, [initialCategoryFilter]);
   const [paymentFilter, setPaymentFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'expense' | 'income'
   const [showFilters, setShowFilters] = useState(false);

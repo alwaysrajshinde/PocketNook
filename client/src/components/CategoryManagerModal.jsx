@@ -23,6 +23,7 @@ export default function CategoryManagerModal({
   onArchiveCategory,
   onRestoreCategory,
   onReassignCategory,
+  onViewCategoryTransactions,
   initialTab = 'active',
   initialAdd = false
 }) {
@@ -610,17 +611,22 @@ export default function CategoryManagerModal({
                         key={cat.id || cat.name}
                         className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => onViewCategoryTransactions && onViewCategoryTransactions(cat.name)}
+                          className="flex-1 flex items-center gap-3 min-w-0 text-left cursor-pointer group"
+                          title={`View ${cat.name} transactions`}
+                        >
                           <div
                             className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
                             style={{ backgroundColor: `${cat.color || '#1D72B8'}15` }}
                           >
                             <CategoryIcon icon={cat.icon || 'Tag'} size={15} color={cat.color || '#1D72B8'} />
                           </div>
-                          <span className="text-xs font-semibold text-[#0B1220] dark:text-white truncate">
+                          <span className="text-xs font-semibold text-[#0B1220] dark:text-white group-hover:text-[#1D72B8] dark:group-hover:text-[#60A5FA] truncate">
                             {cat.name}
                           </span>
-                        </div>
+                        </button>
 
                         <div className="flex items-center gap-1 flex-shrink-0">
                           <button

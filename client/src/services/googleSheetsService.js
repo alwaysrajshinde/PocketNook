@@ -533,7 +533,7 @@ export async function applySpreadsheetStyling(token, spreadsheetId, onProgress) 
               range: { sheetId: 1, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: 4 },
               cell: {
                 userEnteredFormat: {
-                  backgroundColor: { red: 0.42, green: 0.28, blue: 1.0 },
+                  backgroundColor: { red: 0.11, green: 0.45, blue: 0.72 },
                   textFormat: { bold: true, foregroundColor: { red: 1, green: 1, blue: 1 } }
                 }
               },

@@ -102,6 +102,7 @@ function MainApp() {
     return r.section || null;
   });
   const [selectedMonth, setSelectedMonth] = useState(() => getLocalMonthKey());
+  const [txCategoryFilter, setTxCategoryFilter] = useState('all');
   const [reportsMonth, setReportsMonth] = useState(() => getLocalMonthKey());
   const [availableMonths, setAvailableMonths] = useState(() => [getLocalMonthKey()]);
   const [dashboardData, setDashboardData] = useState(null);
@@ -825,6 +826,12 @@ function MainApp() {
     }
   };
 
+  const handleViewCategoryTransactions = (categoryName) => {
+    setTxCategoryFilter(categoryName || 'all');
+    setIsDesktopSettingsOpen(false);
+    handleNavigate({ tab: 'transactions', section: null });
+  };
+
   // Currency formatter
   const formatCurrency = (val) => {
     const num = parseFloat(val) || 0;
@@ -1056,6 +1063,7 @@ function MainApp() {
                     activeTab={reportsActiveTab}
                     onTabChange={handleReportsTabChange}
                     isMobileScreen={false}
+                    onSelectCategory={handleViewCategoryTransactions}
                     onOpenDailyCheckin={() => {
                       setCheckinDate(new Date().toISOString().slice(0, 10));
                       setIsDailyCheckinOpen(true);
@@ -1125,6 +1133,7 @@ function MainApp() {
                       formatCurrency={formatCurrency}
                       onOpenImport={() => setIsImportModalOpen(true)}
                       hideHeader={true}
+                      initialCategoryFilter={txCategoryFilter}
                     />
                   </div>
                 )}
@@ -1243,6 +1252,7 @@ function MainApp() {
                     onOpenImportHistory={() => setIsImportHistoryOpen(true)}
                     onOpenNotifications={() => setIsNotificationsOpen(true)}
                     hasUnreadNotifs={hasUnreadNotifs}
+                    onViewCategoryTransactions={handleViewCategoryTransactions}
                     formatCurrency={formatCurrency}
                     selectedMonth={selectedMonth}
                   />
@@ -1391,6 +1401,7 @@ function MainApp() {
                     formatCurrency={formatCurrency}
                     onOpenImport={() => setIsImportModalOpen(true)}
                     isMobileScreen={true}
+                    initialCategoryFilter={txCategoryFilter}
                   />
                 </div>
               )}
@@ -1407,6 +1418,7 @@ function MainApp() {
                       activeTab={reportsActiveTab}
                       onTabChange={handleReportsTabChange}
                       isMobileScreen={true}
+                      onSelectCategory={handleViewCategoryTransactions}
                       onOpenDailyCheckin={() => {
                         setCheckinDate(getLocalDateStr());
                         setIsDailyCheckinOpen(true);
@@ -1499,6 +1511,7 @@ function MainApp() {
                     onOpenImportHistory={() => setIsImportHistoryOpen(true)}
                     onOpenNotifications={() => setIsNotificationsOpen(true)}
                     hasUnreadNotifs={hasUnreadNotifs}
+                    onViewCategoryTransactions={handleViewCategoryTransactions}
                     formatCurrency={formatCurrency}
                     selectedMonth={selectedMonth}
                   />
@@ -1554,6 +1567,15 @@ function MainApp() {
         initialPrefill={addExpensePrefill}
         onSaveAnotherSuccess={() => showToast('Expense saved! Ready for next.', 'success')}
         onOpenSmsScanner={() => setIsSmsParserOpen(true)}
+        onCategoryCreated={(newCat) => {
+          if (!newCat?.name) return;
+          setCategories((prev) =>
+            prev.some((c) => String(c.name).toLowerCase() === String(newCat.name).toLowerCase())
+              ? prev
+              : [...prev, newCat]
+          );
+          showToast(`Category "${newCat.name}" created!`, 'success');
+        }}
         currency={settings?.currency || '₹'}
       />
 
