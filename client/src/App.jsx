@@ -37,6 +37,7 @@ import * as api from './services/api';
 import syncService from './services/syncService';
 import notificationService from './services/notificationService';
 import shareBridgeService from './services/shareBridgeService';
+import { processPendingAutoCaptures, subscribeToAutoCapture } from './services/autoCaptureService';
 import { hydrateReviewedDatesFromSettings } from './services/habitAnalyticsService';
 import { hydrateSavingsGoalsFromSettings } from './services/savingsGoalsService';
 import { hydrateSpeedChipsFromSettings } from './services/speedChipsService';
@@ -239,6 +240,43 @@ function MainApp() {
       window.removeEventListener('keydown', handleActivity);
     };
   }, []);
+
+  // Automatically process Play-Protect-safe Notification Auto-Capture queue on launch & resume
+  useEffect(() => {
+    if (!user?.uid) return undefined;
+    let cancelled = false;
+
+    const runAutoCapture = async () => {
+      if (cancelled) return;
+      try {
+        const res = await processPendingAutoCaptures({
+          existingTransactions: api.getLocalTransactions(),
+          onSaveTransaction: handleSaveTransaction,
+          userId: user.uid
+        });
+        if (!cancelled && res.addedCount > 0) {
+          showToast(
+            `Auto-logged ${res.addedCount} expense${res.addedCount === 1 ? '' : 's'} from notifications!`,
+            'success'
+          );
+        }
+      } catch {}
+    };
+
+    const bootTimer = setTimeout(runAutoCapture, 1800);
+    const unsubCapture = subscribeToAutoCapture(runAutoCapture);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') runAutoCapture();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(bootTimer);
+      unsubCapture();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [user?.uid]);
 
   const handleLogout = async () => {
     resetSessionGreeting();
