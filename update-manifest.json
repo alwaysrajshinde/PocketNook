@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "webVersion": "2.5.17",
+  "webVersion": "2.6.1",
   "minNativeVersionCode": 1,
-  "nativeVersionCode": 45,
-  "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.17/pocketnook-web-v2.5.17.zip",
-  "sha256": "12bb3d3b8ddedc0b1abb4eac7a637504476e6199c470f3b1c3f50ce4b5567650",
-  "sizeBytes": 1434378,
-  "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.5.17/PocketNook-v2.5.17-release.apk",
-  "releaseNotes": "Stability, offline sync, and performance improvements.",
-  "publishedAt": "2026-12-13T17:05:47.285Z",
+  "nativeVersionCode": 48,
+  "bundleUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.6.1/pocketnook-web-v2.6.1.zip",
+  "sha256": "c021d21ed736005732b55daf9e37b52ac408381bcb9ebb56bdebdb7b7b87d713",
+  "sizeBytes": 1438104,
+  "apkUrl": "https://github.com/alwaysrajshinde/PocketNook/releases/download/v2.6.1/PocketNook-v2.6.1-release.apk",
+  "releaseNotes": "v2.6.1: On-device SMS Scan & Auto-Add, duplicate prevention, per-user isolation, newest-first sorting & Share-to-Expense keyboard fix.",
+  "publishedAt": "2026-12-26T16:11:29.712Z",
   "signatureAlgorithm": "ECDSA-P256-SHA256-P1363",
-  "signature": "ZWWHrs7/y+clWJkvx4cf3amnSqYG7Hr9sIrztKJwnAgdZZfSnJ81c2pHZoX43FJHFZiqMYNwgLE3MLv4Xkvkyg=="
+  "signature": "JxIU1bj7V969T21nDp2G5nNKTJVi6rRXQua+JxXes5DO4Ly4Zo3p/Uia528lzgJgeoHyahAPR1KgSeaB/OmahQ=="
 }
