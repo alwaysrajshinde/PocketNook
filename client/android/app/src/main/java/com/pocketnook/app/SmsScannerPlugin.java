@@ -12,10 +12,12 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.util.regex.Pattern;
 
 /**
  * On-device Android SMS Inbox Scanner for PocketNook.
- * Reads recent SMS messages locally when explicitly triggered by the user.
+ * Pre-filters OTPs, failed alerts, promos, and personal chats natively in Java
+ * so only financial transaction alerts cross the bridge to the WebView.
  */
 @CapacitorPlugin(
     name = "SmsScanner",
@@ -24,6 +26,41 @@ import com.getcapacitor.annotation.PermissionCallback;
     }
 )
 public class SmsScannerPlugin extends Plugin {
+
+    private static final Pattern OTP_PATTERN = Pattern.compile(
+        "\\b(otp|one[- ]time[- ]password|verification code|auth code|passcode|login code|do not share|never share|2fa)\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern FAILED_PATTERN = Pattern.compile(
+        "\\b(failed|declined|unsuccessful|cancelled|canceled|could not be processed|timed out)\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern PROMO_PATTERN = Pattern.compile(
+        "\\b(pre-?approved|apply now|claim now|congratulations|win up to|cashback offer|use code|flat \\d+%|unsubscribe|avail loan)\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern TX_VERBS_PATTERN = Pattern.compile(
+        "\\b(debited|credited|paid|spent|withdrawn|deducted)\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern TX_SIGNAL_PATTERN = Pattern.compile(
+        "\\b(debited|spent|paid|sent|withdrawn|credited|received|deducted|charged|purchased|transferred|upi|vpa|a/c|acct|card ending|xx\\d{2,4})\\b",
+        Pattern.CASE_INSENSITIVE
+    );
+
+    private static boolean isFinancialSmsBody(String body) {
+        if (body == null) return false;
+        String text = body.trim();
+        if (text.length() < 12) return false;
+        if (OTP_PATTERN.matcher(text).find()) return false;
+        if (FAILED_PATTERN.matcher(text).find()) return false;
+        if (PROMO_PATTERN.matcher(text).find() && !TX_VERBS_PATTERN.matcher(text).find()) return false;
+        return TX_SIGNAL_PATTERN.matcher(text).find();
+    }
 
     @PluginMethod
     public void checkPermission(PluginCall call) {
@@ -93,20 +130,22 @@ public class SmsScannerPlugin extends Plugin {
 
                 int count = 0;
                 while (cursor.moveToNext() && count < limit) {
+                    String body = bodyIdx >= 0 ? cursor.getString(bodyIdx) : "";
+                    if (!isFinancialSmsBody(body)) {
+                        continue;
+                    }
+
                     String id = idIdx >= 0 ? cursor.getString(idIdx) : String.valueOf(count);
                     String address = addrIdx >= 0 ? cursor.getString(addrIdx) : "";
-                    String body = bodyIdx >= 0 ? cursor.getString(bodyIdx) : "";
                     long dateMs = dateIdx >= 0 ? cursor.getLong(dateIdx) : 0L;
 
-                    if (body != null && !body.trim().isEmpty()) {
-                        JSObject item = new JSObject();
-                        item.put("id", id);
-                        item.put("address", address != null ? address : "");
-                        item.put("body", body);
-                        item.put("dateMs", dateMs);
-                        messages.put(item);
-                        count++;
-                    }
+                    JSObject item = new JSObject();
+                    item.put("id", id);
+                    item.put("address", address != null ? address : "");
+                    item.put("body", body);
+                    item.put("dateMs", dateMs);
+                    messages.put(item);
+                    count++;
                 }
             }
 

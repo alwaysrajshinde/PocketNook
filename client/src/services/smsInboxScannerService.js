@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { parseSmsNotification } from './smsParserService.js';
 import { detectDuplicateExpense } from './shareDuplicateService.js';
 import { getCurrentUserId } from './api.js';
-import { isFinancialTransactionSms, splitPastedSmsBatch } from '../utils/smsBatchFilter.js';
+import { isFinancialTransactionSms, splitPastedSmsBatch, buildHashedSmsFingerprint } from '../utils/smsBatchFilter.js';
 
 export { isFinancialTransactionSms, splitPastedSmsBatch };
 
@@ -47,9 +47,16 @@ function getScopedSmsKey(userId = getCurrentUserId()) {
 export function getScannedSmsFingerprints(userId = getCurrentUserId()) {
   if (typeof localStorage === 'undefined') return new Set();
   try {
-    const raw = localStorage.getItem(getScopedSmsKey(userId));
+    const key = getScopedSmsKey(userId);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed : []);
+    if (!Array.isArray(parsed)) return new Set();
+    // Purge any legacy plaintext fingerprints containing '|'
+    const hashedOnly = parsed.filter((fp) => typeof fp === 'string' && fp.startsWith('h_') && !fp.includes('|'));
+    if (hashedOnly.length !== parsed.length) {
+      localStorage.setItem(key, JSON.stringify(hashedOnly));
+    }
+    return new Set(hashedOnly);
   } catch {
     return new Set();
   }
@@ -58,21 +65,16 @@ export function getScannedSmsFingerprints(userId = getCurrentUserId()) {
 export function markSmsBatchImported(fingerprints = [], userId = getCurrentUserId()) {
   if (typeof localStorage === 'undefined' || !Array.isArray(fingerprints) || fingerprints.length === 0) return;
   try {
+    const hashed = fingerprints.filter((fp) => typeof fp === 'string' && fp.startsWith('h_'));
+    if (hashed.length === 0) return;
     const existing = Array.from(getScannedSmsFingerprints(userId));
-    const merged = Array.from(new Set([...fingerprints, ...existing])).slice(0, MAX_STORED_FINGERPRINTS);
+    const merged = Array.from(new Set([...hashed, ...existing])).slice(0, MAX_STORED_FINGERPRINTS);
     localStorage.setItem(getScopedSmsKey(userId), JSON.stringify(merged));
   } catch {}
 }
 
 export function buildSmsFingerprint(msg = {}, parsed = {}) {
-  const dateStr = parsed.date || (msg.dateMs ? new Date(msg.dateMs).toISOString().slice(0, 10) : '');
-  const amt = Math.round((parseFloat(parsed.amount) || 0) * 100);
-  const bodyKey = String(msg.body || '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 64);
-  return `${msg.id || ''}|${dateStr}|${amt}|${bodyKey}`;
+  return buildHashedSmsFingerprint(msg, parsed);
 }
 
 /**
