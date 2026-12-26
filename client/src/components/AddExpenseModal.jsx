@@ -28,7 +28,8 @@ export default function AddExpenseModal({
   currency = '₹',
   initialDate = getLocalDateStr(),
   initialPrefill = null,
-  onSaveAnotherSuccess
+  onSaveAnotherSuccess,
+  onOpenSmsScanner
 }) {
   const { t } = useLanguage();
   const keyboardHeight = useKeyboardHeight(isOpen);
@@ -374,11 +375,24 @@ export default function AddExpenseModal({
             })}
           </div>
 
-          <div className="w-7 sm:w-9 flex justify-end shrink-0">
+          <div className="flex items-center justify-end gap-1.5 shrink-0">
             {miniSuccess && (
               <span className="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center animate-fade-in" title="Saved">
                 <Check size={14} strokeWidth={3} />
               </span>
+            )}
+            {!editingTransaction && onOpenSmsScanner && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenSmsScanner();
+                }}
+                data-testid="add-expense-scan-sms-btn"
+                className="px-2.5 py-1.5 rounded-full bg-white/95 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 border border-white/70 dark:border-white/10 text-[11px] font-bold text-[#1D72B8] dark:text-[#60A5FA] shadow-xs cursor-pointer whitespace-nowrap"
+              >
+                Scan SMS
+              </button>
             )}
           </div>
         </div>

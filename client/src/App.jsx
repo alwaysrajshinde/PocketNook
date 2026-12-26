@@ -1512,6 +1512,7 @@ function MainApp() {
         initialDate={prefillAddDate || dashboardData?.today_date || getLocalDateStr()}
         initialPrefill={addExpensePrefill}
         onSaveAnotherSuccess={() => showToast('Expense saved! Ready for next.', 'success')}
+        onOpenSmsScanner={() => setIsSmsParserOpen(true)}
         currency={settings?.currency || '₹'}
       />
 
@@ -1670,13 +1671,14 @@ function MainApp() {
         }}
       />
 
-      {/* Feature 1: SMS & UPI Smart Parser Modal */}
+      {/* Feature 1: SMS & UPI Smart Scanner Modal */}
       <SmsParserModal
         isOpen={isSmsParserOpen}
         onClose={() => setIsSmsParserOpen(false)}
         onSaveExpense={handleSaveTransaction}
         formatCurrency={formatCurrency}
         categories={categories}
+        existingTransactions={isSmsParserOpen ? api.getLocalTransactions() : []}
       />
 
       {/* Feature 7: Smart Receipt Scanner & OCR Modal */}
