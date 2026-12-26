@@ -17,7 +17,6 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ShareTargetPlugin.class);
-        registerPlugin(AutoCapturePlugin.class);
         super.onCreate(savedInstanceState);
 
         // Prevent Capacitor 8 SystemBars + WebView parent from double-applying IME keyboard padding,
