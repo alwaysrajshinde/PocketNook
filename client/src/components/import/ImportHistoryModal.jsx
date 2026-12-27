@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { X, History, Trash2, CheckCircle2, RotateCcw, AlertTriangle, RefreshCw, FileText, Calendar } from 'lucide-react';
+import { X, History, RotateCcw, AlertTriangle, RefreshCw, FileText, Calendar } from 'lucide-react';
 import { getImportHistory, undoImportBatch } from '../../services/import/importService';
 import { useAuth } from '../../context/AuthContext';
+import BottomSheet from '../common/BottomSheet';
 
 export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) {
   const { user } = useAuth();
@@ -52,46 +52,37 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
     }
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
-      <div className="fixed inset-0" onClick={onClose} />
-      
-      <div
-        className="relative w-full max-w-2xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[88dvh] flex flex-col overflow-hidden border border-slate-200/80 dark:border-white/10 transition-colors animate-scale-in"
-        style={{ overscrollBehavior: 'contain' }}
-      >
-        
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0 bg-slate-50/50 dark:bg-white/[0.02]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center">
-              <History size={20} />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                Import History &amp; Safe Undo
-              </h2>
-              <p className="text-xs text-slate-400">View previous imports or safely revert records</p>
-            </div>
-          </div>
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Import History & Safe Undo"
+      subtitle="View previous imports or safely revert records"
+      icon={<History size={18} />}
+      maxWidthClass="sm:max-w-2xl"
+      footer={
+        <div className="flex justify-end">
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-300 dark:hover:bg-white/15 transition-all cursor-pointer"
           >
-            <X size={18} />
+            Close
           </button>
         </div>
-
+      }
+    >
+      <div className="space-y-4">
         {/* Status notification */}
         {statusMsg && (
-          <div className="px-6 py-2.5 bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 text-xs text-blue-700 dark:text-blue-300 flex items-center justify-between">
+          <div className="px-4 py-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 text-xs text-blue-700 dark:text-blue-300 flex items-center justify-between">
             <span>{statusMsg}</span>
-            <button onClick={() => setStatusMsg('')}><X size={14} /></button>
+            <button type="button" onClick={() => setStatusMsg('')} className="cursor-pointer"><X size={14} /></button>
           </div>
         )}
 
         {/* List Content */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-4">
+        <div className="space-y-4">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
               <RefreshCw size={20} className="animate-spin text-[#1D72B8]" />
@@ -149,7 +140,7 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
                       <button
                         type="button"
                         onClick={() => setConfirmBatch(batch)}
-                        className="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shrink-0"
                       >
                         <RotateCcw size={13} />
                         <span>Undo Import</span>
@@ -191,20 +182,7 @@ export default function ImportHistoryModal({ isOpen, onClose, onUndoComplete }) 
             </div>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-300 transition-all cursor-pointer"
-          >
-            Close
-          </button>
-        </div>
-
       </div>
-    </div>,
-    document.body
+    </BottomSheet>
   );
 }

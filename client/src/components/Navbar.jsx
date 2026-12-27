@@ -13,7 +13,7 @@ export default function Navbar({
     { id: 'home', label: t('home', 'Home'), icon: Home },
     { id: 'transactions', label: t('transactions', 'Transactions'), icon: ReceiptText },
     { id: 'add', label: t('add', 'Add'), icon: Plus, isAction: true },
-    { id: 'reports', label: t('reports', 'Insights'), icon: BarChart2 },
+    { id: 'reports', label: t('reports', 'Analytics'), icon: BarChart2 },
     { id: 'settings', label: t('more', 'More'), icon: LayoutGrid }
   ];
 

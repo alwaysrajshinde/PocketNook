@@ -22,7 +22,8 @@ export default function Transactions({
   onOpenImport,
   isMobileScreen = false,
   hideHeader = false,
-  initialCategoryFilter = null
+  initialCategoryFilter = null,
+  onClearInitialCategoryFilter
 }) {
   const { showToast } = useToast();
   const { t } = useLanguage();
@@ -35,9 +36,10 @@ export default function Transactions({
   const [categoryFilter, setCategoryFilter] = useState(() => initialCategoryFilter || 'all');
 
   useEffect(() => {
-    if (initialCategoryFilter) {
+    if (initialCategoryFilter && initialCategoryFilter !== 'all') {
       setCategoryFilter(initialCategoryFilter);
       setPage(1);
+      if (onClearInitialCategoryFilter) onClearInitialCategoryFilter();
     }
   }, [initialCategoryFilter]);
   const [paymentFilter, setPaymentFilter] = useState('all');

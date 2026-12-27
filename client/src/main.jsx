@@ -37,8 +37,9 @@ if ('serviceWorker' in navigator) {
   } else if (window.location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker
-        .register('./sw.js')
+        .register('./sw.js', { updateViaCache: 'none' })
         .then((reg) => {
+          reg.update().catch(() => {});
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
         })
         .catch((err) => {

@@ -14,7 +14,7 @@ const TRANSLATIONS = {
     // Navigation & Tabs
     home: 'Home',
     transactions: 'Transactions',
-    reports: 'Reports',
+    reports: 'Analytics',
     more: 'More',
     settings: 'Settings',
     profile: 'Profile',

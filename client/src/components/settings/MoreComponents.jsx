@@ -2,17 +2,17 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 
 /**
- * Labeled section wrapper for PocketNook Control Centre (More page).
+ * Labeled section wrapper matching PocketNook Home & Analytics cards.
  */
 export function MenuSection({ title, children }) {
   return (
-    <section className="space-y-1.5">
+    <section className="space-y-2">
       {title && (
-        <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <h2 className="px-1 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {title}
         </h2>
       )}
-      <div className="rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
+      <div className="rounded-2xl bg-white dark:bg-[#111B2E] shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
         {children}
       </div>
     </section>
@@ -20,15 +20,16 @@ export function MenuSection({ title, children }) {
 }
 
 /**
- * Standardized single/two-line navigation row inside a MenuSection.
+ * Standardized single-line navigation row with 32px tinted icon badge.
  */
 export function MenuItem({
   icon: Icon,
+  iconColor = '#1D72B8',
   iconClassName = 'text-slate-500 dark:text-slate-400',
   label,
   subtitle = null,
   value = null,
-  valueClassName = 'text-xs text-slate-400',
+  valueClassName = 'text-xs font-semibold text-slate-400 tabular-nums',
   onClick,
   danger = false,
   hideChevron = false,
@@ -41,21 +42,30 @@ export function MenuItem({
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
-      className={`w-full min-h-[52px] px-4 py-3 flex items-center justify-between gap-3 text-left transition-all duration-100 active:scale-[0.985] cursor-pointer touch-manipulation disabled:opacity-60 ${
+      className={`w-full min-h-[50px] px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors duration-100 active:scale-[0.985] cursor-pointer touch-manipulation disabled:opacity-60 ${
         danger
-          ? 'hover:bg-rose-50/70 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400'
+          ? 'hover:bg-rose-50/70 dark:hover:bg-rose-950/30 text-rose-500 justify-center'
           : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
         {Icon && (
-          <Icon
-            size={17}
-            className={`flex-shrink-0 ${danger ? 'text-rose-600 dark:text-rose-400' : iconClassName}`}
-          />
+          iconColor ? (
+            <div
+              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: `${iconColor}18`, color: iconColor }}
+            >
+              <Icon size={16} />
+            </div>
+          ) : (
+            <Icon
+              size={17}
+              className={`flex-shrink-0 ${danger ? 'text-rose-500' : iconClassName}`}
+            />
+          )
         )}
         <div className="min-w-0">
-          <div className={`text-sm font-medium truncate ${danger ? 'font-semibold' : 'text-slate-900 dark:text-white'}`}>
+          <div className={`text-sm font-bold truncate ${danger ? 'text-rose-500' : 'text-[#0B1220] dark:text-white'}`}>
             {label}
           </div>
           {subtitle && (
@@ -81,7 +91,7 @@ export function MenuItem({
 }
 
 /**
- * Compact 2x2 Quick Action tile for high-frequency Control Centre tools.
+ * Compact Quick Action tile (preserved for any desktop/external callers).
  */
 export function QuickActionTile({
   icon: Icon,
@@ -96,7 +106,7 @@ export function QuickActionTile({
       type="button"
       data-testid={testId}
       onClick={onClick}
-      className="p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#111B2E] border border-slate-200/80 dark:border-white/10 shadow-xs text-left hover:border-[#1D72B8]/40 active:scale-[0.97] transition-all duration-100 cursor-pointer touch-manipulation flex items-center gap-2.5 sm:gap-3 min-w-0"
+      className="p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#111B2E] shadow-xs text-left active:scale-[0.97] transition-all duration-100 cursor-pointer touch-manipulation flex items-center gap-2.5 sm:gap-3 min-w-0"
     >
       <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBgClass}`}>
         <Icon size={16} />

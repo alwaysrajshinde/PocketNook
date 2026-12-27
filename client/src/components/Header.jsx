@@ -166,7 +166,7 @@ export default function Header({
                 </h1>
               ) : activeTab === 'reports' ? (
                 <h1 className="text-xl font-extrabold text-[#0B1220] dark:text-white tracking-tight truncate">
-                  {t('reports', 'Insights')}
+                  {t('reports', 'Analytics')}
                 </h1>
               ) : settingsSection === 'app-settings' ? (
                 <div className="flex items-center gap-2">
@@ -224,23 +224,23 @@ export default function Header({
           </div>
 
           {activeTab === 'reports' && (
-            <div className="mt-3 w-full bg-white/90 dark:bg-[#111B2E] p-1 rounded-full border border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-1 shadow-xs">
+            <div className="mt-3 w-full bg-slate-200/75 dark:bg-white/[0.06] p-1 rounded-2xl grid grid-cols-2 gap-1">
               {[
-                { id: 'overview', label: t('overview', 'Overview') },
-                { id: 'category', label: t('categories', 'Categories') },
-                { id: 'payment', label: t('paymentModes', 'Payment') },
-                { id: 'yearly', label: t('yearly', 'Yearly') }
+                { id: 'overview', label: t('monthly', 'Monthly') },
+                { id: 'yearly', label: t('yearly', 'Annual') }
               ].map((tab) => {
-                const isActive = (reportsActiveTab || 'overview') === tab.id;
+                const isActive = tab.id === 'yearly'
+                  ? reportsActiveTab === 'yearly'
+                  : reportsActiveTab !== 'yearly';
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => onSelectReportsTab && onSelectReportsTab(tab.id)}
-                    className={`flex-1 py-1.5 px-1 rounded-full text-[11px] sm:text-xs tracking-tight transition-colors cursor-pointer whitespace-nowrap text-center ${
+                    className={`min-h-[38px] py-1.5 px-2 rounded-xl text-xs tracking-tight transition-all cursor-pointer whitespace-nowrap text-center ${
                       isActive
-                        ? 'bg-[#1D72B8] text-white font-semibold shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium'
+                        ? 'bg-white dark:bg-[#1D72B8] text-[#0B1220] dark:text-white font-bold shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold'
                     }`}
                   >
                     {tab.label}

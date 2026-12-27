@@ -159,7 +159,24 @@ html.theme-dark body {
 
 html.dark .soft-blue-atmosphere,
 html.theme-dark .soft-blue-atmosphere {
-  background: linear-gradient(180deg, #09172e 0%, #071021 38%, #050912 75%, #050912 100%);
+  background: linear-gradient(180deg, #0c1f3e 0%, #071122 36%, #050912 72%, #050912 100%);
+}
+
+html.theme-amoled {
+  --bg-app: #000000;
+  --bg-surface: #0a0e17;
+  --bg-surface-subtle: #111827;
+  --bg-atmosphere-top: #000000;
+  --bg-atmosphere-mid: #000000;
+  --accent-primary: #38bdf8;
+}
+
+html.theme-amoled body {
+  background-color: #000000;
+}
+
+html.theme-amoled .soft-blue-atmosphere {
+  background: linear-gradient(180deg, #050b16 0%, #000000 45%, #000000 100%);
 }
 
 /* Flagship Cool Hero Card (Light Mode: Deep Midnight Ocean -> Dark Mode: Frosted Sky Pearl) */
@@ -197,36 +214,48 @@ html.theme-dark .soft-blue-atmosphere {
 
 html.dark .cool-hero-card,
 html.theme-dark .cool-hero-card {
-  background: linear-gradient(135deg, #ffffff 0%, #edf4fd 58%, #dbeafd 100%);
-  color: #0b1220 !important;
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 20px 40px -14px rgba(0, 0, 0, 0.7);
+  background: linear-gradient(135deg, #0d1e3a 0%, #132f5b 55%, #1a4b8c 100%);
+  color: #ffffff !important;
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  box-shadow: 0 22px 44px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+html.theme-amoled .cool-hero-card {
+  background: linear-gradient(135deg, #050a14 0%, #0b192e 60%, #112a4c 100%);
+  color: #ffffff !important;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 20px 40px -14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 html.dark .cool-hero-card .hero-text-main,
-html.theme-dark .cool-hero-card .hero-text-main {
-  color: #0b1220 !important;
+html.theme-dark .cool-hero-card .hero-text-main,
+html.theme-amoled .cool-hero-card .hero-text-main {
+  color: #ffffff !important;
 }
 
 html.dark .cool-hero-card .hero-text-muted,
-html.theme-dark .cool-hero-card .hero-text-muted {
-  color: #475569 !important;
+html.theme-dark .cool-hero-card .hero-text-muted,
+html.theme-amoled .cool-hero-card .hero-text-muted {
+  color: #cbd5e1 !important;
 }
 
 html.dark .cool-hero-card .hero-divider,
-html.theme-dark .cool-hero-card .hero-divider {
-  border-color: rgba(11, 18, 32, 0.1) !important;
+html.theme-dark .cool-hero-card .hero-divider,
+html.theme-amoled .cool-hero-card .hero-divider {
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 html.dark .cool-hero-card .hero-pill,
-html.theme-dark .cool-hero-card .hero-pill {
-  background-color: rgba(11, 18, 32, 0.07) !important;
-  color: #0b1220 !important;
+html.theme-dark .cool-hero-card .hero-pill,
+html.theme-amoled .cool-hero-card .hero-pill {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
 }
 
 html.dark .cool-hero-card .hero-track,
-html.theme-dark .cool-hero-card .hero-track {
-  background-color: rgba(11, 18, 32, 0.1) !important;
+html.theme-dark .cool-hero-card .hero-track,
+html.theme-amoled .cool-hero-card .hero-track {
+  background-color: rgba(255, 255, 255, 0.15) !important;
 }
 
 /* Signature Dark Matte Obsidian Card in Light Mode -> Inverted Frosted Light Card in Dark Mode */

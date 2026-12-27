@@ -1134,6 +1134,7 @@ function MainApp() {
                       onOpenImport={() => setIsImportModalOpen(true)}
                       hideHeader={true}
                       initialCategoryFilter={txCategoryFilter}
+                      onClearInitialCategoryFilter={() => setTxCategoryFilter('all')}
                     />
                   </div>
                 )}
@@ -1402,6 +1403,7 @@ function MainApp() {
                     onOpenImport={() => setIsImportModalOpen(true)}
                     isMobileScreen={true}
                     initialCategoryFilter={txCategoryFilter}
+                    onClearInitialCategoryFilter={() => setTxCategoryFilter('all')}
                   />
                 </div>
               )}

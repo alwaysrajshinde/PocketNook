@@ -22,7 +22,7 @@ export default function WindowsSidebar({
   const menuItems = [
     { id: 'home', label: t('home', 'Home'), icon: Home },
     { id: 'transactions', label: t('transactions', 'Transactions'), icon: ReceiptText },
-    { id: 'reports', label: t('reports', 'Insights'), icon: BarChart2 },
+    { id: 'reports', label: t('reports', 'Analytics'), icon: BarChart2 },
     { id: 'account', label: t('account', 'Account'), icon: User },
     { id: 'app-settings', label: t('settings', 'Settings'), icon: Settings }
   ];

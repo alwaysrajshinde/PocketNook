@@ -1,18 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import {
-  X, ExternalLink, RefreshCw, CheckCircle2, AlertCircle, FileSpreadsheet,
-  Calendar, Layers, ShieldCheck, Check, Sparkles, ArrowRight, WifiOff, FileText,
-  Lock, ArrowLeft, Table
+  ExternalLink,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
+  ShieldCheck,
+  Check,
+  WifiOff,
+  Trash2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import CustomDropdown from '../CustomDropdown';
-import { isFeatureComingSoon } from '../../constants/featureAvailability';
+import BottomSheet from '../common/BottomSheet';
 import {
   requestGoogleSheetsAccess,
   getCachedToken,
+  clearToken,
   getSavedSheetConfig,
+  clearSheetConfig,
   executeGoogleSheetsExport,
   filterTransactionsForExport
 } from '../../services/googleSheetsService';
@@ -22,12 +28,10 @@ export default function GoogleSheetsExportModal({
   onClose,
   transactions = [],
   selectedMonth = new Date().toISOString().slice(0, 7),
-  availableMonths = [],
-  formatCurrency
+  availableMonths = []
 }) {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const isComingSoon = isFeatureComingSoon('google_sheets_sync');
 
   const [exportScope, setExportScope] = useState('all'); // 'all' | 'current_month' | 'selected_month' | 'date_range'
   const [targetMonth, setTargetMonth] = useState(selectedMonth || new Date().toISOString().slice(0, 7));
@@ -50,8 +54,7 @@ export default function GoogleSheetsExportModal({
   const [errorMsg, setErrorMsg] = useState(null);
   const [exportResult, setExportResult] = useState(null);
 
-  // Dynamic network connectivity listener
-  const [isOnline, setIsOnline] = useState(() => typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -64,12 +67,10 @@ export default function GoogleSheetsExportModal({
     };
   }, []);
 
-  // Sync state upon opening
   useEffect(() => {
     if (isOpen && user) {
       const uid = user.uid || user.id || 'default_user';
-      const hasToken = Boolean(getCachedToken(uid));
-      setIsAuthorized(hasToken);
+      setIsAuthorized(Boolean(getCachedToken(uid)));
 
       const saved = getSavedSheetConfig(uid);
       if (saved && saved.spreadsheetId) {
@@ -89,6 +90,7 @@ export default function GoogleSheetsExportModal({
 
   if (!isOpen) return null;
 
+  const uid = user?.uid || user?.id || 'default_user';
   const currentFilteredCount = filterTransactionsForExport(transactions, exportScope, {
     selectedMonth: targetMonth,
     startDate,
@@ -96,10 +98,6 @@ export default function GoogleSheetsExportModal({
   }).length;
 
   const handleAuthorize = async () => {
-    if (isComingSoon) {
-      console.warn('[GoogleSheetsExportModal] Action blocked: Feature is in Coming Soon preview mode.');
-      return;
-    }
     if (!isOnline) {
       showToast('Internet required to authorize Google Sheets', 'error');
       return;
@@ -107,30 +105,33 @@ export default function GoogleSheetsExportModal({
     try {
       setAuthorizing(true);
       setErrorMsg(null);
-      const uid = user?.uid || user?.id || 'default_user';
       await requestGoogleSheetsAccess(uid, user?.email);
       setIsAuthorized(true);
-      showToast('Google Sheets authorization successful!', 'success');
+      showToast('Google Sheets connected!', 'success');
     } catch (err) {
-      console.error('[GoogleSheetsExportModal] Auth error:', err);
       setErrorMsg(err.message || 'Failed to authorize Google Sheets access');
     } finally {
       setAuthorizing(false);
     }
   };
 
-  const handleExecuteExport = async () => {
-    if (isComingSoon) {
-      console.warn('[GoogleSheetsExportModal] Action blocked: Feature is in Coming Soon preview mode.');
-      return;
-    }
-    if (!isOnline) {
-      setErrorMsg('Cannot export to Google Sheets while offline. Please connect to the internet.');
-      return;
-    }
+  const handleUnlinkSheet = () => {
+    clearSheetConfig(uid);
+    clearToken(uid);
+    setExistingConfig(null);
+    setDestination('create_new');
+    setIsAuthorized(false);
+    setExportResult(null);
+    showToast('Linked Google Sheet disconnected', 'info');
+  };
 
+  const handleExecuteExport = async () => {
+    if (!isOnline) {
+      setErrorMsg('Internet connection required to sync with Google Sheets.');
+      return;
+    }
     if (currentFilteredCount === 0) {
-      setErrorMsg('No transactions match the selected criteria.');
+      setErrorMsg('No transactions match the selected filter.');
       return;
     }
 
@@ -139,10 +140,9 @@ export default function GoogleSheetsExportModal({
       setErrorMsg(null);
       setExportResult(null);
       setProgressPercent(5);
-      setProgressMsg('Starting export workflow...');
+      setProgressMsg('Starting export...');
 
-      const uid = user?.uid || user?.id || 'default_user';
-      const userName = user?.name || user?.displayName || 'Raj Shinde';
+      const userName = user?.name || user?.displayName || 'Personal';
 
       const result = await executeGoogleSheetsExport({
         userId: uid,
@@ -172,224 +172,153 @@ export default function GoogleSheetsExportModal({
         lastExportedAt: new Date().toISOString(),
         lastExportCount: result.count
       });
-      showToast(`Successfully exported ${result.count} transactions to Google Sheets!`, 'success');
+      showToast(`Exported ${result.count} transactions to Google Sheets!`, 'success');
     } catch (err) {
-      console.error('[GoogleSheetsExportModal] Export failed:', err);
-      setErrorMsg(err.message || 'Export failed. Please verify your connection and permissions.');
+      const msg = err?.message || 'Export failed. Please try again.';
+      if (/401|expired|unauthorized/i.test(msg)) {
+        clearToken(uid);
+        setIsAuthorized(false);
+      }
+      setErrorMsg(msg);
     } finally {
       setExporting(false);
     }
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
-      <div className="fixed inset-0" onClick={() => !exporting && onClose()} />
-
-      <div
-        className="relative w-full max-w-lg bg-white dark:bg-[#111B2E] rounded-3xl p-6 border border-slate-200/80 dark:border-white/10 shadow-2xl z-10 space-y-5 animate-scale-in max-h-[90dvh] overflow-y-auto"
-        style={{ overscrollBehavior: 'contain' }}
-      >
-        
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center flex-shrink-0 shadow-xs">
-              <FileSpreadsheet size={22} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Export to Google Sheets</h3>
-                <span
-                  data-testid="coming-soon-badge"
-                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30 uppercase tracking-wider"
-                >
-                  <Lock size={9} />
-                  <span>Coming Soon</span>
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">Directly sync financial records to your Google Drive</p>
-            </div>
-          </div>
-
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={() => !exporting && onClose()}
+      title="Google Sheets Sync"
+      subtitle={`${currentFilteredCount} ${currentFilteredCount === 1 ? 'transaction' : 'transactions'} ready`}
+      maxWidthClass="sm:max-w-lg"
+      footer={
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
-            aria-label="Close Modal"
-            onClick={() => !exporting && onClose()}
+            onClick={onClose}
             disabled={exporting}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer disabled:opacity-30"
+            className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer disabled:opacity-40"
           >
-            <X size={16} />
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={handleExecuteExport}
+            disabled={exporting || currentFilteredCount === 0 || !isOnline}
+            className="px-5 py-2.5 rounded-xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            {exporting && <RefreshCw size={13} className="animate-spin" />}
+            <span>{exporting ? 'Syncing...' : destination === 'update_existing' ? 'Sync Now' : 'Export to Sheets'}</span>
           </button>
         </div>
-
-        {/* Positive & Professional Message Banner */}
-        <div
-          data-testid="coming-soon-message-banner"
-          className="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-blue-900 dark:text-blue-200 text-xs"
-        >
-          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-blue-300/90 leading-relaxed">
-            We're working to bring direct Google Drive &amp; Sheets cloud sync to you soon. Stay tuned! You can explore the planned export configuration below in read-only preview mode.
-          </p>
-        </div>
-
-        {/* Offline Warning Banner */}
+      }
+    >
+      <div className="space-y-4">
         {!isOnline && (
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs flex items-center gap-2.5">
-            <WifiOff size={16} className="flex-shrink-0" />
-            <div>
-              <span className="font-bold">Offline:</span> Google Sheets export requires an active internet connection. Please reconnect to export.
-            </div>
+          <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-300 text-xs flex items-center gap-2">
+            <WifiOff size={15} className="shrink-0" />
+            <span>Offline — reconnect to sync with Google Sheets.</span>
           </div>
         )}
 
-        {/* Account & OAuth Status Bar */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#1D72B8] to-[#A855F7] text-white font-black text-xs flex items-center justify-center flex-shrink-0">
-              {(user?.name || user?.email || 'U')[0].toUpperCase()}
+        {/* Google Account Connection */}
+        <div className="p-3.5 rounded-2xl bg-[#F4F7FB] dark:bg-white/[0.04] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[#0B1220] dark:text-white truncate">
+              {user?.name || 'Google Account'}
             </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                {user?.name || 'Raj Shinde'}
-              </div>
-              <div className="text-[11px] text-slate-400 font-mono truncate">
-                {user?.email || 'user@example.com'}
-              </div>
+            <div className="text-[11px] text-slate-400 truncate">
+              {user?.email || 'Not signed in'}
             </div>
           </div>
 
           {isAuthorized ? (
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {existingConfig?.spreadsheetId && (
-                <button
-                  type="button"
-                  onClick={handleExecuteExport}
-                  disabled={exporting || !isOnline || currentFilteredCount === 0}
-                  data-testid="sheets-quick-sync-btn"
-                  className="px-3 py-1.5 rounded-xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-[11px] font-bold flex items-center gap-1 shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  <RefreshCw size={11} className={exporting ? 'animate-spin' : ''} />
-                  <span>{exporting ? 'Syncing...' : 'Sync Now'}</span>
-                </button>
-              )}
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                <Check size={11} strokeWidth={3} />
-                <span>Authorized</span>
-              </span>
-            </div>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+              <Check size={11} strokeWidth={3} />
+              <span>Authorized</span>
+            </span>
           ) : (
             <button
               type="button"
               data-testid="sheets-authorize-btn"
               onClick={handleAuthorize}
-              disabled={isComingSoon || authorizing || !isOnline}
-              aria-disabled={isComingSoon ? "true" : undefined}
-              title={isComingSoon ? "Authorization is disabled in preview mode" : undefined}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 flex-shrink-0 ${
-                isComingSoon
-                  ? 'bg-blue-500/20 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30 cursor-not-allowed select-none'
-                  : 'bg-[#1D72B8] hover:bg-[#19629E] text-white shadow-xs cursor-pointer disabled:opacity-50'
-              }`}
+              disabled={authorizing || !isOnline}
+              className="px-3 py-1.5 rounded-xl bg-[#1D72B8] hover:bg-[#165C96] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
             >
-              {isComingSoon ? <Lock size={12} /> : authorizing ? <RefreshCw size={12} className="animate-spin" /> : <ShieldCheck size={12} />}
-              <span>{isComingSoon ? 'Authorize Access (Coming Soon)' : 'Authorize Access'}</span>
+              {authorizing ? <RefreshCw size={12} className="animate-spin" /> : <ShieldCheck size={12} />}
+              <span>Connect</span>
             </button>
           )}
         </div>
 
-        {/* Export Scope Filter Selection */}
+        {/* Scope Filter */}
         <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-            1. Select Export Scope
+          <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            Export Scope
           </label>
-
           <div className="grid grid-cols-2 gap-2">
             {[
-              { id: 'all', label: 'All Transactions', desc: 'Complete historical vault' },
-              { id: 'current_month', label: 'Current Month', desc: selectedMonth || 'Active view' },
-              { id: 'selected_month', label: 'Specific Month', desc: 'Choose month & year' },
-              { id: 'date_range', label: 'Custom Date Range', desc: 'Pick start & end date' }
-            ].map(opt => {
+              { id: 'all', label: 'All Transactions' },
+              { id: 'current_month', label: `This Month (${selectedMonth})` },
+              { id: 'selected_month', label: 'Specific Month' },
+              { id: 'date_range', label: 'Date Range' }
+            ].map((opt) => {
               const isSelected = exportScope === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setExportScope(opt.id)}
-                  className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                  className={`px-3 py-2.5 rounded-xl text-xs font-bold text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30 ring-2 ring-[#1D72B8]/20 shadow-xs'
-                      : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+                      ? 'bg-[#1D72B8] text-white'
+                      : 'bg-[#F4F7FB] dark:bg-white/[0.04] text-[#0B1220] dark:text-slate-200'
                   }`}
                 >
-                  <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>{opt.label}</span>
-                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#1D72B8]" />}
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{opt.desc}</div>
+                  {opt.label}
                 </button>
               );
             })}
           </div>
 
-          {/* Sub-Filters for Specific Month or Custom Range */}
           {exportScope === 'selected_month' && (
-            <div className="pt-2 animate-fade-in">
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                Choose Month
-              </label>
-              <CustomDropdown
-                value={targetMonth}
-                onChange={(val) => setTargetMonth(val)}
-                options={availableMonths.map(m => ({ value: m, label: m }))}
-                ariaLabel="Choose Month for Export"
-                className="w-full"
-              />
-            </div>
+            <CustomDropdown
+              value={targetMonth}
+              onChange={(val) => setTargetMonth(val)}
+              options={availableMonths.map((m) => ({ value: m, label: m }))}
+              ariaLabel="Choose Month for Export"
+              className="w-full pt-1"
+            />
           )}
 
           {exportScope === 'date_range' && (
-            <div className="grid grid-cols-2 gap-2 pt-2 animate-fade-in">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Start Date
-                </label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  End Date
-                </label>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:border-[#1D72B8]"
-                />
-              </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-bold rounded-xl bg-[#F4F7FB] dark:bg-white/[0.05] text-[#0B1220] dark:text-white focus:outline-none"
+              />
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-bold rounded-xl bg-[#F4F7FB] dark:bg-white/[0.05] text-[#0B1220] dark:text-white focus:outline-none"
+              />
             </div>
           )}
         </div>
 
-        {/* Destination Option: Create New vs Update Existing */}
+        {/* Destination */}
         <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-            2. Google Drive Destination
+          <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            Destination
           </label>
-
-          <div className="space-y-2">
+          <div className="divide-y divide-slate-100 dark:divide-white/5">
             {existingConfig?.spreadsheetId && (
-              <label className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition-all ${
-                destination === 'update_existing'
-                  ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30'
-                  : 'border-slate-200 dark:border-white/10'
-              }`}>
-                <div className="flex items-center gap-3">
+              <div className="py-2.5 flex items-center justify-between gap-2">
+                <label className="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1">
                   <input
                     type="radio"
                     name="dest"
@@ -397,33 +326,39 @@ export default function GoogleSheetsExportModal({
                     onChange={() => setDestination('update_existing')}
                     className="accent-[#1D72B8]"
                   />
-                  <div>
-                    <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      Update Connected Spreadsheet
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#0B1220] dark:text-white">
+                      Update Linked Sheet
                     </div>
-                    <div className="text-[11px] text-slate-400 truncate max-w-[260px]">
+                    <div className="text-[11px] text-slate-400 truncate">
                       {existingConfig.title || 'PocketNook Spreadsheet'}
                     </div>
                   </div>
-                </div>
+                </label>
 
-                <a
-                  href={existingConfig.spreadsheetUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-[#1D72B8] transition-colors"
-                  title="Open existing sheet"
-                >
-                  <ExternalLink size={14} />
-                </a>
-              </label>
+                <div className="flex items-center gap-1 shrink-0">
+                  <a
+                    href={existingConfig.spreadsheetUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-1.5 rounded-lg text-[#1D72B8] dark:text-[#60A5FA] hover:bg-slate-100 dark:hover:bg-white/10"
+                    title="Open in Google Sheets"
+                  >
+                    <ExternalLink size={14} />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleUnlinkSheet}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
+                    title="Unlink spreadsheet"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
             )}
 
-            <label className={`p-3 rounded-2xl border flex items-center gap-3 cursor-pointer transition-all ${
-              destination === 'create_new'
-                ? 'border-[#1D72B8] bg-blue-500/10 dark:bg-blue-900/30'
-                : 'border-slate-200 dark:border-white/10'
-            }`}>
+            <label className="py-2.5 flex items-center gap-2.5 cursor-pointer">
               <input
                 type="radio"
                 name="dest"
@@ -432,105 +367,60 @@ export default function GoogleSheetsExportModal({
                 className="accent-[#1D72B8]"
               />
               <div>
-                <div className="text-xs font-bold text-slate-900 dark:text-white">
-                  Create Brand New Spreadsheet
+                <div className="text-xs font-bold text-[#0B1220] dark:text-white">
+                  Create New Spreadsheet
                 </div>
                 <div className="text-[11px] text-slate-400">
-                  Initializes a formatted workbook with Transactions &amp; Monthly Summary
+                  Transactions + Monthly Summary tabs
                 </div>
               </div>
             </label>
           </div>
         </div>
 
-        {/* Live Progress Bar when Exporting */}
+        {/* Live Progress */}
         {exporting && (
-          <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 space-y-2.5 animate-fade-in">
-            <div className="flex items-center justify-between text-xs font-bold text-[#1D72B8] dark:text-[#93C5FD]">
-              <span className="flex items-center gap-1.5">
-                <RefreshCw size={13} className="animate-spin" />
-                <span>{progressMsg || 'Exporting to Google Sheets...'}</span>
-              </span>
-              <span>{progressPercent}%</span>
+          <div className="p-3.5 rounded-2xl bg-[#F4F7FB] dark:bg-white/[0.04] space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-[#1D72B8] dark:text-[#60A5FA]">
+              <span>{progressMsg || 'Syncing...'}</span>
+              <span className="tabular-nums">{progressPercent}%</span>
             </div>
-            <div className="w-full h-2 rounded-full bg-blue-200 dark:bg-blue-950/60 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#1D72B8] to-[#A855F7] transition-all duration-300"
+                className="h-full bg-[#1D72B8] transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
           </div>
         )}
 
-        {/* Error Alert */}
+        {/* Error */}
         {errorMsg && (
-          <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2 animate-fade-in">
-            <AlertCircle size={15} className="flex-shrink-0" />
-            <span>{errorMsg}</span>
+          <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs flex items-start gap-2">
+            <AlertCircle size={15} className="shrink-0 mt-0.5" />
+            <span className="min-w-0 break-words">{errorMsg}</span>
           </div>
         )}
 
-        {/* Success Alert & Open Action */}
+        {/* Success */}
         {exportResult && (
-          <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-3 animate-scale-in">
+          <div className="p-3.5 rounded-2xl bg-emerald-500/10 space-y-2.5">
             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
               <CheckCircle2 size={16} />
-              <span>Export Successful! {exportResult.count} records written to Google Sheets.</span>
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-              Your spreadsheet is ready in Google Drive with clean formatting, formulas, and monthly breakdown.
+              <span>{exportResult.count} transactions synced to Google Sheets</span>
             </div>
             <a
               href={exportResult.spreadsheetUrl}
               target="_blank"
               rel="noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-600/30 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
             >
               <span>Open in Google Sheets</span>
               <ExternalLink size={14} />
             </a>
           </div>
         )}
-
-        {/* Modal Action Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            Planned Export: <span className="font-bold text-slate-900 dark:text-white">{currentFilteredCount}</span> transactions ready
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              data-testid="coming-soon-back-btn"
-              disabled={exporting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer disabled:opacity-30 flex items-center gap-1.5"
-            >
-              <ArrowLeft size={13} />
-              <span>Back to Settings</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="coming-soon-disabled-action-btn"
-              onClick={handleExecuteExport}
-              disabled={isComingSoon || exporting || currentFilteredCount === 0 || !isOnline}
-              aria-disabled={isComingSoon ? "true" : undefined}
-              title={isComingSoon ? "This feature is in development and currently disabled" : undefined}
-              className={`px-5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all select-none ${
-                isComingSoon
-                  ? 'bg-blue-500/20 text-[#1D72B8] dark:text-[#93C5FD] border border-blue-500/30 cursor-not-allowed opacity-80'
-                  : 'bg-[#1D72B8] hover:bg-[#19629E] text-white shadow-md shadow-blue-600/30 cursor-pointer disabled:opacity-50'
-              }`}
-            >
-              <Lock size={13} />
-              <span>{isComingSoon ? 'Export to Google Sheets (Coming Soon)' : (exporting ? 'Exporting...' : 'Export Now')}</span>
-            </button>
-          </div>
-        </div>
-
       </div>
-    </div>,
-    document.body
+    </BottomSheet>
   );
 }

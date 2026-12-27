@@ -126,20 +126,32 @@ export default function AddExpenseModal({
     const source = activeCategories && activeCategories.length > 0 ? activeCategories : fallback;
     const quick = source.filter((c) => Boolean(c.is_quick));
     const base = quick.length >= 4 ? quick : source;
-    if (category && !base.slice(0, 10).some((c) => c.name === category)) {
-      const selectedObj = source.find((c) => c.name === category);
+    const slice = base.slice(0, 10);
+    if (category) {
+      const selectedObj =
+        source.find((c) => c.name === category) ||
+        slice.find((c) => c.name === category);
       if (selectedObj) {
-        return [...base.slice(0, 9), selectedObj];
+        const rest = slice.filter((c) => c.name !== category);
+        return [selectedObj, ...rest].slice(0, 10);
       }
     }
-    return base.slice(0, 10);
+    return slice;
   }, [activeCategories, category]);
 
   const filteredCategories = useMemo(() => {
-    return activeCategories.filter((c) =>
+    const matches = activeCategories.filter((c) =>
       (c.name || '').toLowerCase().includes(searchCat.toLowerCase())
     );
-  }, [activeCategories, searchCat]);
+    if (!searchCat.trim() && category) {
+      const selIdx = matches.findIndex((c) => c.name === category);
+      if (selIdx > 0) {
+        const sel = matches[selIdx];
+        return [sel, ...matches.slice(0, selIdx), ...matches.slice(selIdx + 1)];
+      }
+    }
+    return matches;
+  }, [activeCategories, searchCat, category]);
 
   const existingTransactionsForDupCheck = useMemo(() => {
     if (!isOpen) return [];
@@ -634,7 +646,7 @@ export default function AddExpenseModal({
                           }}
                           className={`inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer active:scale-95 ${
                             isSelected
-                              ? 'bg-[#1D72B8] border-[#1D72B8] text-white shadow-xs'
+                              ? 'bg-[#1D72B8] border-[#1D72B8] text-white shadow-xs ring-2 ring-[#1D72B8]/25'
                               : 'bg-slate-50/90 dark:bg-white/[0.04] border-slate-200/80 dark:border-white/10 text-[#0B1220] dark:text-slate-200 hover:border-[#1D72B8]/50'
                           }`}
                         >

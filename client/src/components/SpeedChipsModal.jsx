@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { Zap, X, Plus, Trash2, Edit2, Sparkles, RotateCcw, Check, Loader2 } from 'lucide-react';
+import { Zap, Plus, Trash2, Edit2, Sparkles, RotateCcw, Check, Loader2 } from 'lucide-react';
+import BottomSheet from './common/BottomSheet';
 import {
   loadSpeedChips,
   saveSpeedChips,
@@ -105,44 +105,15 @@ export default function SpeedChipsModal({
     showToast('Speed chips reset to defaults', 'info');
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
-      style={{ touchAction: 'none' }}
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Speed Chips"
+      subtitle="1-tap shortcuts on your Overview"
+      icon={<Zap size={18} />}
     >
-      <div className="fixed inset-0" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Customize Speed Chips"
-        className="relative z-10 w-full max-w-md bg-white dark:bg-[#111B2E] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-white/10 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto animate-slide-up"
-        style={{ overscrollBehavior: 'contain' }}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#1D72B8] dark:text-[#60A5FA] flex items-center justify-center">
-              <Zap size={18} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Speed Chips
-              </h3>
-              <p className="text-[11px] text-slate-400">
-                1-tap shortcuts on your Overview
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
+      <div className="space-y-4">
         {/* Option 1: Smart Analyze from User Transactions */}
         <div className="rounded-2xl p-3.5 bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -357,7 +328,6 @@ export default function SpeedChipsModal({
           </div>
         )}
       </div>
-    </div>,
-    document.body
+    </BottomSheet>
   );
 }

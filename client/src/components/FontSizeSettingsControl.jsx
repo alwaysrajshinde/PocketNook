@@ -69,7 +69,7 @@ export default function FontSizeSettingsControl({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <label className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
-            Option A: Preset Sizes
+            Presets
           </label>
           <span className="text-[11px] text-slate-400">
             {fontMode === 'preset' ? `Active: ${availablePresets.find(p => p.id === fontPreset)?.label || 'Medium'}` : 'Custom Active'}

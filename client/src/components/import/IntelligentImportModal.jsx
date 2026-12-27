@@ -353,23 +353,30 @@ export default function IntelligentImportModal({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
+    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in">
       <div className="fixed inset-0" onClick={onClose} />
       
       <div
-        className="relative w-full max-w-5xl bg-white dark:bg-[#111B2E] rounded-t-3xl sm:rounded-3xl shadow-2xl z-10 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden border border-slate-200/80 dark:border-white/10 transition-colors animate-slide-up sm:animate-scale-in"
+        className="relative w-full max-w-5xl bg-white dark:bg-[#111B2E] rounded-3xl shadow-2xl z-10 max-h-[88dvh] flex flex-col overflow-hidden border border-slate-200/80 dark:border-white/10 transition-colors animate-scale-in"
         style={{ overscrollBehavior: 'contain' }}
       >
         
         {/* ========================================================
             TOP MODAL HEADER & STEP PROGRESS
             ======================================================== */}
-        <div className="bg-gradient-to-b from-[#DDEEFF]/85 to-white dark:from-[#122643] dark:to-[#111B2E] border-b border-slate-200/70 dark:border-white/10 flex-shrink-0">
-          <div className="w-10 h-1 rounded-full bg-slate-300/80 dark:bg-white/20 mx-auto mt-2.5 sm:hidden" />
-          <div className="flex items-center justify-between gap-2 px-4 sm:px-6 pt-3 pb-3.5 sm:py-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-[#1D72B8] text-white flex items-center justify-center shadow-md shadow-blue-900/25 shrink-0">
-                <Upload size={19} />
+        <div className="pt-safe bg-gradient-to-b from-[#DDEEFF]/85 to-white dark:from-[#122643] dark:to-[#111B2E] border-b border-slate-200/70 dark:border-white/10 flex-shrink-0">
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Back"
+                className="sm:hidden w-9 h-9 rounded-full bg-white/80 hover:bg-white dark:bg-white/10 dark:hover:bg-white/15 flex items-center justify-center text-[#0B1220] dark:text-white transition-colors cursor-pointer shrink-0 shadow-xs"
+              >
+                <ArrowLeft size={17} />
+              </button>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#1D72B8] text-white flex items-center justify-center shadow-md shadow-blue-900/25 shrink-0">
+                <Upload size={18} />
               </div>
               <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-extrabold text-[#0B1220] dark:text-white flex items-center gap-2 flex-wrap">
@@ -386,7 +393,7 @@ export default function IntelligentImportModal({
               type="button"
               onClick={onClose}
               aria-label="Close import modal"
-              className="w-8 h-8 rounded-full bg-white/80 dark:bg-white/10 flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer shrink-0 shadow-xs"
+              className="hidden sm:flex w-8 h-8 rounded-full bg-white/80 dark:bg-white/10 items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer shrink-0 shadow-xs"
             >
               <X size={17} />
             </button>
