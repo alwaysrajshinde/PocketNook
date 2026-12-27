@@ -1,8 +1,8 @@
 {
   "name": "client",
   "private": true,
-  "version": "2.6.26",
-  "androidVersionCode": 11,
+  "version": "2.6.27",
+  "androidVersionCode": 12,
   "type": "module",
   "scripts": {
     "prebuild": "node ../scripts/stamp-version.js",

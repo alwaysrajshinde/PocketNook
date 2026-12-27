@@ -1299,9 +1299,17 @@ function MainApp() {
             </div>
           )}
 
-          {/* Scrollable Mobile Content Area (keeps Navbar 100% static at bottom) */}
-          <div ref={mobileScrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
-            {/* Android Mobile Header */}
+          {/* Scrollable Mobile Content Area (keeps Navbar 100% static at bottom; Passbook locks header/tabs and scrolls only rows) */}
+          <div
+            ref={mobileScrollRef}
+            className={`flex-1 min-h-0 ${
+              activeTab === 'transactions'
+                ? 'flex flex-col overflow-hidden'
+                : 'overflow-y-auto overscroll-y-contain'
+            }`}
+          >
+            {/* Android Mobile Header (scrolls with page on non-Passbook tabs) */}
+            {activeTab !== 'transactions' && (
             <Header
             userName={settings.user_name || user?.name || 'User'}
             userEmail={settings.user_email || user?.email || ''}
@@ -1335,10 +1343,15 @@ function MainApp() {
             settingsSearch={settingsSearch}
             onSettingsSearchChange={setSettingsSearch}
           />
+            )}
 
           {/* Android Mobile Main Tabs (with Left/Right Swipe Navigation) */}
           <main
-            className="pb-28 overflow-x-hidden"
+            className={
+              activeTab === 'transactions'
+                ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
+                : 'pb-28 overflow-x-hidden'
+            }
             onTouchStart={handleTabTouchStart}
             onTouchMove={handleTabTouchMove}
             onTouchEnd={handleTabTouchEnd}
@@ -1347,13 +1360,15 @@ function MainApp() {
             <div
               key={activeTab}
               style={swipeDragX !== 0 ? { transform: `translate3d(${swipeDragX.toFixed(1)}px, 0, 0)`, transition: 'none' } : undefined}
-              className={
+              className={`${
+                activeTab === 'transactions' ? 'flex-1 min-h-0 flex flex-col ' : ''
+              }${
                 tabSlideDir === 'left'
                   ? 'page-slide-left'
                   : tabSlideDir === 'right'
                   ? 'page-slide-right'
                   : 'page-enter'
-              }
+              }`}
             >
               {activeTab === 'home' && (
                 <AndroidHome
@@ -1392,7 +1407,7 @@ function MainApp() {
               )}
 
               {activeTab === 'transactions' && (
-                <div className="px-4">
+                <div className="px-4 flex-1 min-h-0 flex flex-col">
                   <Transactions
                     selectedMonth={selectedMonth}
                     categories={categories}

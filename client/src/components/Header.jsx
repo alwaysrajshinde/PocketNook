@@ -162,7 +162,7 @@ export default function Header({
             <div className="min-w-0 flex-1">
               {activeTab === 'transactions' ? (
                 <h1 className="text-xl font-extrabold text-[#0B1220] dark:text-white tracking-tight truncate">
-                  {t('transactions', 'Transactions')}
+                  Passbook
                 </h1>
               ) : activeTab === 'reports' ? (
                 <h1 className="text-xl font-extrabold text-[#0B1220] dark:text-white tracking-tight truncate">

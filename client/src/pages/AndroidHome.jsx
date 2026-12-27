@@ -15,6 +15,8 @@ export default function AndroidHome({
   animateNumbers = true,
   onOpenAddExpense,
   onQuickAddExpense,
+  onEditTransaction,
+  onViewAllTransactions,
   onViewAllCategories,
   onSetBudget,
   onManageSpeedChips,
@@ -133,7 +135,7 @@ export default function AndroidHome({
     percent_spent = 0,
     today_spent = 0,
     week_spent = 0,
-    top_categories = []
+    recent_transactions = []
   } = dashboardData;
 
   const percentSpentVal = Math.round(percent_spent * 10) / 10;
@@ -365,59 +367,64 @@ export default function AndroidHome({
         );
       })()}
 
-      {/* 5. WHERE YOUR MONEY WENT (Top Spending Categories Insight) */}
-      {homePrefs.showTopCategories && (
+      {/* 5. LATEST ENTRIES (Simple Passbook Preview) */}
       <section className="space-y-2.5 pt-0.5">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-sm font-bold text-[#0B1220] dark:text-white">
-            {t('topCategories', 'Where Your Money Went')}
+            Latest Entries
           </h2>
-          <button
-            type="button"
-            onClick={onViewAllCategories}
-            className="py-1.5 px-2 -mr-2 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#1D72B8] dark:hover:text-blue-400 transition-colors cursor-pointer"
-          >
-            {t('manage', 'Manage')}
-          </button>
+          {onViewAllTransactions && (
+            <button
+              type="button"
+              onClick={onViewAllTransactions}
+              className="py-1 px-2 -mr-2 text-xs font-bold text-[#1D72B8] dark:text-[#60A5FA] hover:opacity-80 transition-opacity cursor-pointer inline-flex items-center gap-0.5"
+            >
+              <span>Passbook</span>
+              <ChevronRight size={14} />
+            </button>
+          )}
         </div>
 
-        {top_categories && top_categories.length > 0 ? (
-          <div className="space-y-2">
-            {top_categories.slice(0, 4).map((cat) => (
-              <div
-                key={cat.name}
-                className="bg-white dark:bg-[#111B2E] rounded-2xl p-3.5 border border-slate-200/80 dark:border-white/10 shadow-xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-3">
+        {recent_transactions && recent_transactions.length > 0 ? (
+          <div className="bg-white dark:bg-[#111B2E] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
+            {recent_transactions.slice(0, 3).map((tx) => {
+              const isCredit = Boolean(tx.amount < 0 || tx.is_refund);
+              return (
+                <button
+                  key={tx.id}
+                  type="button"
+                  onClick={() => (onEditTransaction ? onEditTransaction(tx) : onViewAllTransactions && onViewAllTransactions())}
+                  className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition-colors cursor-pointer"
+                >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: `${cat.color || '#1D72B8'}15` }}
+                      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: `${tx.color || '#1D72B8'}18` }}
                     >
-                      <CategoryIcon name={cat.name} icon={cat.icon} color={cat.color || '#1D72B8'} size={17} />
+                      <CategoryIcon name={tx.category} icon={tx.icon} color={tx.color || '#1D72B8'} size={16} />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-sm font-semibold text-[#0B1220] dark:text-white block truncate">
-                        {cat.name}
-                      </span>
-                      <span className="text-[11px] text-slate-400 block">
-                        {cat.percentage}% of spending
-                      </span>
+                      <div className="text-[13px] font-bold text-[#0B1220] dark:text-white truncate">
+                        {tx.description || tx.category}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {tx.category} · {tx.date}
+                      </div>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-[#0B1220] dark:text-white tabular-nums flex-shrink-0">
-                    {maskAmount(cat.total ?? cat.amount ?? 0)}
-                  </span>
-                </div>
-
-                <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#1D72B8] transition-all duration-500"
-                    style={{ width: `${Math.min(cat.percentage, 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+                  <div className="text-right shrink-0">
+                    <div className={`text-[13px] font-extrabold tabular-nums ${
+                      isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#0B1220] dark:text-white'
+                    }`}>
+                      {isCredit ? `+${maskAmount(Math.abs(tx.amount))}` : `-${maskAmount(tx.amount)}`}
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-400">
+                      {tx.payment_mode || 'UPI'}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-6 border border-slate-200/80 dark:border-white/10 text-center space-y-2">
@@ -434,7 +441,6 @@ export default function AndroidHome({
           </div>
         )}
       </section>
-      )}
     </div>
   );
 }
