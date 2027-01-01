@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import { getCycleDateRange, loadCycleStartDay, BUDGET_CYCLE_EVENT } from '../utils/budgetCycle';
 
 export default function WindowsReportsPanel({
   reportsData,
@@ -9,6 +10,13 @@ export default function WindowsReportsPanel({
   formatCurrency
 }) {
   const [subTab, setSubTab] = useState('overview');
+  const [cycleStartDay, setCycleStartDay] = useState(() => loadCycleStartDay());
+
+  useEffect(() => {
+    const onCycle = () => setCycleStartDay(loadCycleStartDay());
+    window.addEventListener(BUDGET_CYCLE_EVENT, onCycle);
+    return () => window.removeEventListener(BUDGET_CYCLE_EVENT, onCycle);
+  }, []);
 
   const {
     total_spent = 0,
@@ -33,9 +41,7 @@ export default function WindowsReportsPanel({
 
   const formatMonthName = (monthKey) => {
     if (!monthKey) return '';
-    const [year, month] = monthKey.split('-');
-    const date = new Date(parseInt(year), parseInt(month) - 1, 1);
-    return date.toLocaleString('default', { month: 'short', year: 'numeric' });
+    return getCycleDateRange(monthKey, cycleStartDay).shortLabel;
   };
 
   // Donut chart math

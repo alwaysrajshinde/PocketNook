@@ -12,7 +12,7 @@ import CategoryIcon from './CategoryIcon';
 import CustomDropdown from './CustomDropdown';
 import * as api from '../services/api';
 import { compareTransactionsNewestFirst } from '../utils/txSort';
-import { getLocalMonthKey } from '../utils/localDate';
+import { getCurrentCycleMonthKey, isDateInCycle, loadCycleStartDay } from '../utils/budgetCycle';
 import { SUGGESTED_OPTIONAL_CATEGORIES } from '../services/firestoreService';
 
 export default function CategoryManagerModal({
@@ -64,12 +64,13 @@ export default function CategoryManagerModal({
   const previewTransactions = useMemo(() => {
     if (!isOpen || !previewCategory) return [];
     const target = String(previewCategory.name || '').toLowerCase();
-    const curMonth = getLocalMonthKey();
+    const cycleStartDay = loadCycleStartDay();
+    const curMonth = getCurrentCycleMonthKey(cycleStartDay);
     const all = api.getLocalTransactions().filter(
       (tx) => String(tx.category || '').toLowerCase() === target
     );
     const filtered = previewScope === 'month'
-      ? all.filter((tx) => (tx.month_key || (tx.date ? tx.date.slice(0, 7) : '')) === curMonth)
+      ? all.filter((tx) => isDateInCycle(tx.date, curMonth, cycleStartDay, tx.month_key))
       : all;
     return filtered.sort(compareTransactionsNewestFirst);
   }, [isOpen, previewCategory, previewScope]);

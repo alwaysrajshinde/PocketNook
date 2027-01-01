@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import WindowsHeader from './components/WindowsHeader';
 import Header from './components/Header';
+import { getCurrentCycleMonthKey, loadCycleStartDay, BUDGET_CYCLE_EVENT } from './utils/budgetCycle';
 import Navbar from './components/Navbar';
 import AndroidHome from './pages/AndroidHome';
 import Home from './pages/Home';
@@ -86,11 +87,12 @@ function MainApp() {
     if (!Capacitor.isNativePlatform()) return;
     const style = isDark ? 'DARK' : 'LIGHT';
     StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: isDark ? '#0B1220' : '#DCE8FC' }).catch(() => {});
+    const sbColor = theme === 'oled' ? '#000000' : theme === 'sapphire' ? '#0D2647' : isDark ? '#09090B' : '#DCE8FC';
+    StatusBar.setBackgroundColor({ color: sbColor }).catch(() => {});
     try {
       Capacitor.Plugins?.SystemBars?.setStyle?.({ style }).catch?.(() => {});
     } catch {}
-  }, [isDark]);
+  }, [isDark, theme]);
 
   const [currentRoute, setCurrentRoute] = useState(() => routeService.parseRoute());
   const [activeTab, setActiveTab] = useState(() => {
@@ -101,10 +103,23 @@ function MainApp() {
     const r = routeService.parseRoute();
     return r.section || null;
   });
-  const [selectedMonth, setSelectedMonth] = useState(() => getLocalMonthKey());
+  const [selectedMonth, setSelectedMonth] = useState(() => getCurrentCycleMonthKey(loadCycleStartDay()));
   const [txCategoryFilter, setTxCategoryFilter] = useState('all');
-  const [reportsMonth, setReportsMonth] = useState(() => getLocalMonthKey());
-  const [availableMonths, setAvailableMonths] = useState(() => [getLocalMonthKey()]);
+  const [reportsMonth, setReportsMonth] = useState(() => getCurrentCycleMonthKey(loadCycleStartDay()));
+  const [availableMonths, setAvailableMonths] = useState(() => [getCurrentCycleMonthKey(loadCycleStartDay())]);
+
+  useEffect(() => {
+    const onCycleChange = (e) => {
+      const nextCycleDay = e?.detail?.cycleStartDay || loadCycleStartDay();
+      const nextMonth = getCurrentCycleMonthKey(nextCycleDay);
+      setSelectedMonth(nextMonth);
+      setReportsMonth(nextMonth);
+      loadOverviewMonthData(nextMonth);
+      loadReportsMonthData(nextMonth);
+    };
+    window.addEventListener(BUDGET_CYCLE_EVENT, onCycleChange);
+    return () => window.removeEventListener(BUDGET_CYCLE_EVENT, onCycleChange);
+  }, []);
   const [dashboardData, setDashboardData] = useState(null);
   const [reportsData, setReportsData] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -437,7 +452,7 @@ function MainApp() {
 
   useEffect(() => {
     if (!dashboardData) return;
-    const currentMonthKey = getLocalMonthKey();
+    const currentMonthKey = getCurrentCycleMonthKey(loadCycleStartDay());
     if (selectedMonth !== currentMonthKey) return;
     if (dashboardData.month && dashboardData.month !== currentMonthKey) return;
     notificationService.evaluateBudgetAlerts({
@@ -733,7 +748,7 @@ function MainApp() {
       if (dash.available_months && dash.available_months.length > 0) {
         setAvailableMonths(dash.available_months);
       }
-      if (month === getLocalMonthKey() && dash && dash.budget !== undefined && Number(dash.budget) > 0) {
+      if (month === getCurrentCycleMonthKey(loadCycleStartDay()) && dash && dash.budget !== undefined && Number(dash.budget) > 0) {
         setSettings(prev => ({
           ...prev,
           monthly_budget: String(dash.budget)
@@ -1412,6 +1427,7 @@ function MainApp() {
                     selectedMonth={selectedMonth}
                     categories={categories}
                     availableMonths={availableMonths}
+                    onAddTransaction={() => openAddModal(null)}
                     onEditTransaction={(tx) => openAddModal(tx)}
                     onDeleteTransaction={handleDeleteTransaction}
                     formatCurrency={formatCurrency}

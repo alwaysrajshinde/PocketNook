@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, Eye, EyeOff, Wallet, Zap, CheckCircle2, Calendar, Target, CalendarClock } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, Wallet, Zap, Plus, CheckCircle2, Calendar, Target, CalendarClock } from 'lucide-react';
 import CategoryIcon from '../components/CategoryIcon';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -8,6 +8,12 @@ import { loadSpeedChips, SPEED_CHIPS_EVENT } from '../services/speedChipsService
 import { getReviewedDates } from '../services/habitAnalyticsService';
 import { loadHomeCustomization, HOME_CUSTOMIZATION_EVENT } from '../services/homeCustomizationService';
 import { getLocalDateStr } from '../utils/localDate';
+import {
+  loadCycleStartDay,
+  getCycleDateRange,
+  getCurrentCycleMonthKey,
+  BUDGET_CYCLE_EVENT
+} from '../utils/budgetCycle';
 
 export default function AndroidHome({
   dashboardData,
@@ -45,20 +51,25 @@ export default function AndroidHome({
 
   const [speedChips, setSpeedChips] = useState(() => loadSpeedChips());
   const [homePrefs, setHomePrefs] = useState(() => loadHomeCustomization());
+  const [cycleStartDay, setCycleStartDay] = useState(() => loadCycleStartDay());
 
   useEffect(() => {
     const syncChips = () => setSpeedChips(loadSpeedChips());
     const syncHomePrefs = () => setHomePrefs(loadHomeCustomization());
+    const syncCycle = () => setCycleStartDay(loadCycleStartDay());
     const syncAll = () => {
       syncChips();
       syncHomePrefs();
+      syncCycle();
     };
     window.addEventListener(SPEED_CHIPS_EVENT, syncChips);
     window.addEventListener(HOME_CUSTOMIZATION_EVENT, syncHomePrefs);
+    window.addEventListener(BUDGET_CYCLE_EVENT, syncCycle);
     window.addEventListener('expense_tracker_logout', syncAll);
     return () => {
       window.removeEventListener(SPEED_CHIPS_EVENT, syncChips);
       window.removeEventListener(HOME_CUSTOMIZATION_EVENT, syncHomePrefs);
+      window.removeEventListener(BUDGET_CYCLE_EVENT, syncCycle);
       window.removeEventListener('expense_tracker_logout', syncAll);
     };
   }, []);
@@ -141,12 +152,17 @@ export default function AndroidHome({
   const percentSpentVal = Math.round(percent_spent * 10) / 10;
   const isOverBudget = budget > 0 && remaining_budget < 0;
 
-  // PocketNook Daily Safe-Pace calculation (current active month only)
+  // PocketNook Daily Safe-Pace calculation (respects custom salary/budget cycle)
   const now = new Date();
-  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const isCurrentActiveMonth = !selectedMonth || selectedMonth === currentMonthKey;
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+  const todayStr = getLocalDateStr(now);
+  const currentCycleKey = getCurrentCycleMonthKey(cycleStartDay, now);
+  const activeCycleKey = selectedMonth || currentCycleKey;
+  const isCurrentActiveMonth = activeCycleKey === currentCycleKey;
+  const cycleRange = getCycleDateRange(activeCycleKey, cycleStartDay);
+  const endParts = cycleRange.end.split('-').map((v) => parseInt(v, 10));
+  const endDateObj = new Date(endParts[0], endParts[1] - 1, endParts[2]);
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.max(1, Math.round((endDateObj - todayMidnight) / 86400000) + 1);
   const dailySafePace = isCurrentActiveMonth && budget > 0 && remaining_budget > 0 ? Math.round(remaining_budget / daysLeft) : 0;
 
   return (
@@ -155,7 +171,7 @@ export default function AndroidHome({
       <section className="pt-2 pb-2 text-center space-y-2.5">
         <div className="inline-flex items-center justify-center gap-1.5">
           <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            {t('thisMonthSpend', 'This Month Spend')}
+            {cycleRange.isCustom ? `${cycleRange.shortLabel} Spend` : t('thisMonthSpend', 'This Month Spend')}
           </span>
           <button
             type="button"
@@ -168,8 +184,15 @@ export default function AndroidHome({
           </button>
         </div>
 
-        <div className="text-[40px] font-extrabold text-[#0B1220] dark:text-white tracking-tight tabular-nums leading-none">
-          {maskAmount(animatedTotalSpent)}
+        <div>
+          <button
+            type="button"
+            onClick={(e) => onSetBudget && onSetBudget(e.currentTarget.getBoundingClientRect())}
+            aria-label="Open monthly budget card"
+            className="mx-auto block text-[40px] font-extrabold text-[#0B1220] dark:text-white tracking-tight tabular-nums leading-none cursor-pointer active:scale-[0.98] transition-transform"
+          >
+            {maskAmount(animatedTotalSpent)}
+          </button>
         </div>
 
         {budget > 0 ? (

@@ -8,6 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { updateSettings } from './firestoreService';
 import { isFirebaseConfigured } from '../firebase/config';
+import { isDateInCycle, loadCycleStartDay, getCurrentCycleMonthKey } from '../utils/budgetCycle';
 
 const SHEETS_API_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
 const SCOPES = 'https://www.googleapis.com/auth/drive.file';
@@ -227,12 +228,14 @@ export function filterTransactionsForExport(transactions = [], option = 'all', o
   let list = Array.isArray(transactions) ? [...transactions] : [];
 
   if (option === 'current_month') {
-    const monthKey = options.selectedMonth || new Date().toISOString().slice(0, 7);
-    list = list.filter(t => (t.month_key || (t.date ? t.date.slice(0, 7) : '')) === monthKey);
+    const cycleStart = loadCycleStartDay();
+    const monthKey = options.selectedMonth || getCurrentCycleMonthKey(cycleStart);
+    list = list.filter(t => isDateInCycle(t.date, monthKey, cycleStart, t.month_key));
   } else if (option === 'selected_month') {
+    const cycleStart = loadCycleStartDay();
     const monthKey = options.selectedMonth;
     if (monthKey && monthKey !== 'all') {
-      list = list.filter(t => (t.month_key || (t.date ? t.date.slice(0, 7) : '')) === monthKey);
+      list = list.filter(t => isDateInCycle(t.date, monthKey, cycleStart, t.month_key));
     }
   } else if (option === 'date_range') {
     const { startDate, endDate } = options;

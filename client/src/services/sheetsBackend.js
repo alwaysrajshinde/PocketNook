@@ -3,6 +3,8 @@
  * Calculates real-time dashboard metrics, reports, and aggregates from synchronized Google Sheets records.
  */
 
+import { isDateInCycle, loadCycleStartDay, getCycleMonthKeyForDate } from '../utils/budgetCycle';
+
 // Helper: Get Today's Date in local YYYY-MM-DD (avoids UTC midnight shift in IST)
 export function getTodayDateStr(refDate = new Date()) {
   const y = refDate.getFullYear();
@@ -55,13 +57,13 @@ export function getNetExpenseAmount(t) {
 /**
  * Calculate Dashboard metrics from transactions list
  */
-export function computeDashboardFromTransactions(transactions = [], selectedMonth = '2026-11', budget = 12000, categoryMeta = []) {
+export function computeDashboardFromTransactions(transactions = [], selectedMonth = '2026-11', budget = 12000, categoryMeta = [], cycleStartDay = loadCycleStartDay()) {
   const todayStr = getTodayDateStr();
 
-  // Filter for selected month
+  // Filter for selected month/cycle
   const monthTransactions = transactions.filter(t => {
     const mk = t.month_key || (t.date ? t.date.slice(0, 7) : '');
-    return mk === selectedMonth;
+    return isDateInCycle(t.date, selectedMonth, cycleStartDay, mk);
   });
 
   // Calculate totals
@@ -127,10 +129,10 @@ export function computeDashboardFromTransactions(transactions = [], selectedMont
     };
   });
 
-  // Unique available months
+  // Unique available months/cycles
   const monthsSet = new Set();
   transactions.forEach(t => {
-    const mk = t.month_key || (t.date ? t.date.slice(0, 7) : '');
+    const mk = t.date ? getCycleMonthKeyForDate(t.date, cycleStartDay) : (t.month_key || '');
     if (mk && mk.match(/^\d{4}-\d{2}$/)) monthsSet.add(mk);
   });
   if (monthsSet.size === 0) monthsSet.add('2026-11');
@@ -154,10 +156,10 @@ export function computeDashboardFromTransactions(transactions = [], selectedMont
 /**
  * Calculate Reports metrics from transactions list
  */
-export function computeReportsFromTransactions(transactions = [], selectedMonth = '2026-11', budget = 12000, categoryMeta = []) {
+export function computeReportsFromTransactions(transactions = [], selectedMonth = '2026-11', budget = 12000, categoryMeta = [], cycleStartDay = loadCycleStartDay()) {
   const monthTransactions = transactions.filter(t => {
     const mk = t.month_key || (t.date ? t.date.slice(0, 7) : '');
-    return mk === selectedMonth;
+    return isDateInCycle(t.date, selectedMonth, cycleStartDay, mk);
   });
 
   let totalSpent = 0;

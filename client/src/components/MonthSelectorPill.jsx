@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, ChevronDown } from 'lucide-react';
+import { getCycleDateRange, loadCycleStartDay, BUDGET_CYCLE_EVENT } from '../utils/budgetCycle';
 
 /**
  * Simple, clean Month Selector Pill matching PocketNook's frosted-glass top bar.
@@ -12,12 +13,17 @@ export default function MonthSelectorPill({
   dropdownAlign = 'center'
 }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [cycleStartDay, setCycleStartDay] = useState(() => loadCycleStartDay());
+
+  useEffect(() => {
+    const onCycle = () => setCycleStartDay(loadCycleStartDay());
+    window.addEventListener(BUDGET_CYCLE_EVENT, onCycle);
+    return () => window.removeEventListener(BUDGET_CYCLE_EVENT, onCycle);
+  }, []);
 
   const formatMonthName = (monthKey) => {
     if (!monthKey || monthKey === 'all') return 'All Time';
-    const [year, month] = monthKey.split('-');
-    const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1, 1);
-    return date.toLocaleString('default', { month: 'short', year: 'numeric' });
+    return getCycleDateRange(monthKey, cycleStartDay).shortLabel;
   };
 
   const isMobile = variant === 'mobile';

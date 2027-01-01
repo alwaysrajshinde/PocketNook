@@ -130,6 +130,13 @@ export function getDayCheckinSummary(transactions = [], dateStr = new Date().toI
 // 2. Weekly Money Recap (Monday–Sunday Calendar Weeks)
 // ---------------------------------------------------------------------------
 
+import {
+  getCycleDateRange,
+  getCurrentCycleMonthKey,
+  isDateInCycle,
+  loadCycleStartDay
+} from '../utils/budgetCycle';
+
 function toISODate(d) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -271,14 +278,15 @@ export function buildMonthCalendarData(transactions = [], monthStr = new Date().
 // 4. Smart Spending Insights
 // ---------------------------------------------------------------------------
 
-export function computeSmartInsights(transactions = [], currentMonth = new Date().toISOString().slice(0, 7)) {
+export function computeSmartInsights(transactions = [], currentMonth = getCurrentCycleMonthKey()) {
+  const cycleStartDay = loadCycleStartDay();
   const expenses = (transactions || []).filter(isExpenseTx);
   const [yr, mo] = currentMonth.split('-').map((v) => parseInt(v, 10));
   const prevDate = new Date(yr, mo - 2, 1);
   const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
 
-  const curTxs = expenses.filter((t) => String(t.date || '').slice(0, 7) === currentMonth);
-  const prevTxs = expenses.filter((t) => String(t.date || '').slice(0, 7) === prevMonth);
+  const curTxs = expenses.filter((t) => isDateInCycle(t.date, currentMonth, cycleStartDay, t.month_key));
+  const prevTxs = expenses.filter((t) => isDateInCycle(t.date, prevMonth, cycleStartDay, t.month_key));
 
   if (curTxs.length < 3 || prevTxs.length < 3) {
     return {
@@ -375,22 +383,26 @@ export function computeSmartInsights(transactions = [], currentMonth = new Date(
 
 export function computeMonthlyForecast(
   transactions = [],
-  monthStr = new Date().toISOString().slice(0, 7),
+  monthStr = getCurrentCycleMonthKey(),
   recurringSubscriptions = []
 ) {
+  const cycleStartDay = loadCycleStartDay();
   const now = new Date();
-  const currentMonthStr = toISODate(now).slice(0, 7);
+  const currentMonthStr = getCurrentCycleMonthKey(cycleStartDay, now);
   if (monthStr !== currentMonthStr) {
-    return { ready: false, reason: 'Forecasts apply only to the current active month.' };
+    return { ready: false, reason: 'Forecasts apply only to the current active cycle.' };
   }
 
-  const [yr, mo] = monthStr.split('-').map((v) => parseInt(v, 10));
-  const daysInMonth = new Date(yr, mo, 0).getDate();
-  const daysElapsed = now.getDate();
+  const cycleRange = getCycleDateRange(monthStr, cycleStartDay);
+  const daysInMonth = cycleRange.totalDays || 30;
+  const startParts = cycleRange.start.split('-').map((v) => parseInt(v, 10));
+  const startDateObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysElapsed = Math.max(1, Math.min(daysInMonth, Math.floor((todayMidnight - startDateObj) / 86400000) + 1));
   const daysRemaining = Math.max(0, daysInMonth - daysElapsed);
 
   const monthExpenses = (transactions || []).filter(
-    (t) => isExpenseTx(t) && String(t.date || '').slice(0, 7) === monthStr
+    (t) => isExpenseTx(t) && isDateInCycle(t.date, monthStr, cycleStartDay, t.month_key)
   );
 
   if (daysElapsed < 5 || monthExpenses.length < 3) {

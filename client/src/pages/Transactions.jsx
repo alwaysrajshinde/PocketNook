@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Search, SlidersHorizontal, ListChecks, Edit2, Trash2,
-  ChevronLeft, ChevronRight, ChevronDown, X, AlertCircle, Check
+  ChevronLeft, ChevronRight, ChevronDown, X, AlertCircle, Check, Plus
 } from 'lucide-react';
 import CategoryIcon from '../components/CategoryIcon';
 import CustomDropdown from '../components/CustomDropdown';
@@ -10,12 +10,14 @@ import { getTransactions } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getLocalMonthKey } from '../utils/localDate';
+import { getCycleDateRange, getCurrentCycleMonthKey, loadCycleStartDay, BUDGET_CYCLE_EVENT } from '../utils/budgetCycle';
 import { IS_QA } from '../utils/appBrand';
 
 export default function Transactions({
   selectedMonth,
   categories = [],
   availableMonths = [],
+  onAddTransaction,
   onEditTransaction,
   onDeleteTransaction,
   formatCurrency,
@@ -33,8 +35,27 @@ export default function Transactions({
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const defaultMonth = getLocalMonthKey();
+  const [cycleStartDay, setCycleStartDay] = useState(() => loadCycleStartDay());
+  useEffect(() => {
+    const onCycleChange = (e) => {
+      const nextCycle = e?.detail?.cycleStartDay || loadCycleStartDay();
+      setCycleStartDay(nextCycle);
+      setMonthFilter(getCurrentCycleMonthKey(nextCycle));
+      setPage(1);
+    };
+    window.addEventListener(BUDGET_CYCLE_EVENT, onCycleChange);
+    return () => window.removeEventListener(BUDGET_CYCLE_EVENT, onCycleChange);
+  }, []);
+
+  const defaultMonth = getCurrentCycleMonthKey(cycleStartDay);
   const [monthFilter, setMonthFilter] = useState(() => selectedMonth || defaultMonth);
+
+  useEffect(() => {
+    if (selectedMonth) {
+      setMonthFilter((prev) => (prev === selectedMonth ? prev : selectedMonth));
+      setPage(1);
+    }
+  }, [selectedMonth]);
   const [categoryFilter, setCategoryFilter] = useState(() => initialCategoryFilter || 'all');
 
   useEffect(() => {
@@ -134,7 +155,7 @@ export default function Transactions({
 
   useEffect(() => {
     loadTransactions();
-  }, [monthFilter, categoryFilter, paymentFilter, debouncedSearch, page]);
+  }, [monthFilter, categoryFilter, paymentFilter, debouncedSearch, page, cycleStartDay]);
 
   useEffect(() => {
     const handleLocalUpdate = (e) => {
@@ -305,9 +326,8 @@ export default function Transactions({
 
   const formatMonthLabel = (monthKey, short = false) => {
     if (!monthKey || monthKey === 'all') return t('allMonths', 'All Months');
-    const [year, month] = monthKey.split('-');
-    const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1, 1);
-    return date.toLocaleString('default', { month: short ? 'short' : 'long', year: 'numeric' });
+    const range = getCycleDateRange(monthKey, cycleStartDay);
+    return short ? range.shortLabel : range.label;
   };
 
   // Ordered concrete months for stepping
@@ -589,64 +609,93 @@ export default function Transactions({
       </div>
 
       {/* Edge-to-Edge Banking Passbook (Only this area scrolls on mobile) */}
-      <div className={isMobileScreen ? 'flex-1 min-h-0 overflow-y-auto overscroll-y-contain -mx-4 px-4 pb-28' : ''}>
+      <div className={isMobileScreen ? 'flex-1 min-h-0 overflow-y-auto overscroll-y-contain -mx-4 px-4 pb-28 bg-[#F4F7FB] dark:bg-[#070B14]' : ''}>
       {loading ? (
         <div className="p-12 text-center text-xs font-medium text-slate-400">
           Loading passbook...
         </div>
       ) : visibleTransactions.length === 0 ? (
-        <div className="bg-white dark:bg-[#111B2E] rounded-2xl p-10 border border-slate-200/80 dark:border-white/10 text-center space-y-2.5">
-          <AlertCircle size={30} className="mx-auto text-slate-300 dark:text-slate-600" />
-          <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
-            {t('noTransactions', 'No entries found')}
-          </p>
-          <p className="text-xs text-slate-400">
-            Try switching months or clearing active filters
-          </p>
-          {(search || categoryFilter !== 'all' || paymentFilter !== 'all' || typeFilter !== 'all') && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setCategoryFilter('all');
-                setPaymentFilter('all');
-                setTypeFilter('all');
-                setPage(1);
-              }}
-              className="px-3.5 py-1.5 rounded-full bg-[#1D72B8]/10 text-[#1D72B8] dark:text-[#60A5FA] text-xs font-bold cursor-pointer"
-            >
-              Clear Filters
-            </button>
-          )}
+        <div className="mt-4 bg-white dark:bg-[#111B2E] rounded-2xl p-8 border border-slate-200/80 dark:border-white/10 text-center space-y-3 shadow-xs">
+          <AlertCircle size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-[#0B1220] dark:text-white">
+              {(search || categoryFilter !== 'all' || paymentFilter !== 'all' || typeFilter !== 'all')
+                ? t('noTransactions', 'No matching entries')
+                : `No entries in ${formatMonthLabel(monthFilter)} yet`}
+            </p>
+            <p className="text-xs text-slate-400">
+              {(search || categoryFilter !== 'all' || paymentFilter !== 'all' || typeFilter !== 'all')
+                ? 'Try adjusting or clearing your active filters'
+                : 'Log your first transaction or view a previous month'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {(search || categoryFilter !== 'all' || paymentFilter !== 'all' || typeFilter !== 'all') ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setCategoryFilter('all');
+                  setPaymentFilter('all');
+                  setTypeFilter('all');
+                  setPage(1);
+                }}
+                className="px-4 py-2 rounded-full bg-[#1D72B8] text-white text-xs font-bold cursor-pointer"
+              >
+                Clear Filters
+              </button>
+            ) : (
+              <>
+                {onAddTransaction && (
+                  <button
+                    type="button"
+                    onClick={onAddTransaction}
+                    className="px-4 py-2 rounded-full bg-[#1D72B8] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus size={14} />
+                    <span>Log Entry</span>
+                  </button>
+                )}
+                {monthFilter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => stepMonth(-1)}
+                    className="px-4 py-2 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+                  >
+                    Previous Month
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          <div className="-mx-4 sm:mx-0 bg-white dark:bg-[#111B2E] border-y sm:border border-slate-200/70 dark:border-white/10 sm:rounded-2xl overflow-hidden">
-            {transactionsData?.grouped?.map((group, gIdx) => {
-              const visibleTxs = (group.transactions || []).filter((tx) => {
-                const isCredit = Boolean(tx.amount < 0 || tx.is_refund);
-                if (typeFilter === 'expense') return !isCredit;
-                if (typeFilter === 'income') return isCredit;
-                return true;
-              });
-              if (visibleTxs.length === 0) return null;
+        <div className="pt-3 space-y-3.5">
+          {transactionsData?.grouped?.map((group) => {
+            const visibleTxs = (group.transactions || []).filter((tx) => {
+              const isCredit = Boolean(tx.amount < 0 || tx.is_refund);
+              if (typeFilter === 'expense') return !isCredit;
+              if (typeFilter === 'income') return isCredit;
+              return true;
+            });
+            if (visibleTxs.length === 0) return null;
 
-              const groupNet = visibleTxs.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+            const groupNet = visibleTxs.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
 
-              return (
-                <div key={group.date}>
-                  <div className={`px-4 py-2 bg-slate-50/90 dark:bg-white/[0.03] flex items-center justify-between border-b border-slate-200/60 dark:border-white/5 ${gIdx > 0 ? 'border-t' : ''}`}>
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                      {formatDateHeader(group.date)}
-                    </span>
-                    <span className={`text-[11px] font-bold tabular-nums ${
-                      groupNet < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
-                    }`}>
-                      {groupNet < 0 ? `+${formatCurrency(Math.abs(groupNet))}` : `-${formatCurrency(groupNet)}`}
-                    </span>
-                  </div>
+            return (
+              <div key={group.date} className="space-y-1.5">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    {formatDateHeader(group.date)}
+                  </span>
+                  <span className={`text-[11px] font-bold tabular-nums ${
+                    groupNet < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+                  }`}>
+                    {groupNet < 0 ? `+${formatCurrency(Math.abs(groupNet))}` : `-${formatCurrency(groupNet)}`}
+                  </span>
+                </div>
 
-                  <div className="divide-y divide-slate-100 dark:divide-white/5">
+                <div className="bg-white dark:bg-[#111B2E] rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-xs divide-y divide-slate-100 dark:divide-white/5 overflow-hidden">
                     {visibleTxs.map((tx) => {
                       const isRefund = Boolean(tx.amount < 0 || tx.is_refund);
                       const isIncome = Boolean(isRefund && (tx.category?.toLowerCase() === 'income' || /income|salary|freelance|cashback/i.test(tx.description || '')));
@@ -770,7 +819,6 @@ export default function Transactions({
                 </div>
               );
             })}
-          </div>
 
           {/* Pagination Controls */}
           {transactionsData?.total_pages > 1 && (
@@ -957,14 +1005,14 @@ export default function Transactions({
                   setPage(1);
                   setShowFilterModal(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="flex-1 h-10 rounded-full bg-slate-200/75 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[13px] font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.98] transition-all cursor-pointer"
               >
                 Reset
               </button>
               <button
                 type="button"
                 onClick={() => setShowFilterModal(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#1D72B8] text-white text-xs font-bold cursor-pointer"
+                className="flex-1 h-10 rounded-full bg-[#1D72B8] hover:bg-[#165C96] text-white text-[13px] font-semibold active:scale-[0.98] transition-all cursor-pointer"
               >
                 Apply
               </button>
@@ -1047,7 +1095,7 @@ export default function Transactions({
                     setDetailTx(null);
                     setDeleteConfirmId(id);
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-rose-500/10 text-rose-500 text-xs font-bold cursor-pointer"
+                  className="flex-1 h-10 rounded-full bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[13px] font-semibold active:scale-[0.98] transition-all cursor-pointer"
                 >
                   Delete
                 </button>
@@ -1058,7 +1106,7 @@ export default function Transactions({
                     setDetailTx(null);
                     onEditTransaction(tx);
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-[#1D72B8] text-white text-xs font-bold cursor-pointer"
+                  className="flex-1 h-10 rounded-full bg-[#1D72B8] hover:bg-[#165C96] text-white text-[13px] font-semibold active:scale-[0.98] transition-all cursor-pointer"
                 >
                   Edit Entry
                 </button>
@@ -1094,7 +1142,7 @@ export default function Transactions({
               <button
                 type="button"
                 onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="flex-1 h-10 rounded-full bg-slate-200/75 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[13px] font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.98] transition-all cursor-pointer"
               >
                 Cancel
               </button>
@@ -1102,7 +1150,7 @@ export default function Transactions({
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
                 disabled={deletingId === deleteConfirmId}
-                className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                className="flex-1 h-10 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
               >
                 {deletingId === deleteConfirmId ? 'Deleting...' : 'Delete'}
               </button>
@@ -1137,7 +1185,7 @@ export default function Transactions({
               <button
                 type="button"
                 onClick={() => setBulkDeleteConfirm(false)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="flex-1 h-10 rounded-full bg-slate-200/75 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/15 text-[13px] font-semibold text-slate-700 dark:text-slate-200 active:scale-[0.98] transition-all cursor-pointer"
               >
                 Cancel
               </button>
@@ -1145,7 +1193,7 @@ export default function Transactions({
                 type="button"
                 onClick={handleBulkDelete}
                 disabled={bulkDeleting}
-                className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                className="flex-1 h-10 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-semibold disabled:opacity-50 active:scale-[0.98] transition-all cursor-pointer"
               >
                 {bulkDeleting ? 'Deleting...' : `Delete (${selectedIds.size})`}
               </button>

@@ -114,56 +114,7 @@ export default function SpeedChipsModal({
       icon={<Zap size={18} />}
     >
       <div className="space-y-4">
-        {/* Option 1: Smart Analyze from User Transactions */}
-        <div className="rounded-2xl p-3.5 bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <span className="text-xs font-bold text-slate-900 dark:text-white block">
-                Smart Chips from History
-              </span>
-              <span className="text-[11px] text-slate-400 block">
-                Auto-pick your most frequent expenses
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleAnalyze}
-              disabled={analyzing}
-              className="px-3 py-1.5 rounded-full bg-[#1D72B8] hover:bg-[#19629E] text-white text-[11px] font-semibold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50 flex-shrink-0"
-            >
-              {analyzing ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
-              <span>{analyzing ? 'Analyzing' : 'Analyze'}</span>
-            </button>
-          </div>
-
-          {suggestions && suggestions.length > 0 && (
-            <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-2">
-              <div className="flex flex-wrap gap-1.5">
-                {suggestions.map((s) => (
-                  <span
-                    key={s.id}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#0B1220] border border-slate-200/80 dark:border-white/10 text-[11px] font-semibold text-slate-800 dark:text-white"
-                  >
-                    <span>{s.icon}</span>
-                    <span>{s.label}</span>
-                    <span className="text-[#1D72B8] dark:text-[#60A5FA] tabular-nums">{formatCurrency(s.amount)}</span>
-                    <span className="text-[9px] text-slate-400">×{s.count}</span>
-                  </span>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={handleApplySuggestions}
-                className="w-full py-2 rounded-xl bg-[#0B1220] dark:bg-white text-white dark:text-[#0B1220] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Check size={13} strokeWidth={2.5} />
-                <span>Use These Smart Chips</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Option 2: Add / Edit Custom Chip Form */}
+        {/* Option 1: Active Chips First with Prominent + Add Chip Button */}
         {editingChip ? (
           <form onSubmit={handleSaveChip} className="rounded-2xl p-4 bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 space-y-3">
             <div className="flex items-center justify-between">
@@ -217,6 +168,24 @@ export default function SpeedChipsModal({
               />
             </div>
 
+            {/* Quick Amount Presets */}
+            <div className="flex items-center gap-1.5">
+              {[20, 50, 100, 200].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setEditingChip((prev) => ({ ...prev, amount: String(preset) }))}
+                  className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
+                    Number(editingChip.amount) === preset
+                      ? 'bg-[#1D72B8] text-white'
+                      : 'bg-white dark:bg-[#0B1220] border border-slate-200/70 dark:border-white/10 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {formatCurrency(preset)}
+                </button>
+              ))}
+            </div>
+
             <div className="grid grid-cols-2 gap-2.5">
               <CustomDropdown
                 value={editingChip.category}
@@ -251,8 +220,8 @@ export default function SpeedChipsModal({
           </form>
         ) : (
           /* Current Chips List */
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Active Chips ({chips.length}/6)
               </span>
@@ -267,9 +236,9 @@ export default function SpeedChipsModal({
                     category: categories[0]?.name || 'Food & Dining',
                     paymentMode: 'UPI'
                   })}
-                  className="text-xs font-bold text-[#1D72B8] dark:text-[#60A5FA] flex items-center gap-1 cursor-pointer hover:underline"
+                  className="px-3 py-1.5 rounded-full bg-[#1D72B8] hover:bg-[#19629E] text-white text-xs font-bold flex items-center gap-1 shadow-xs cursor-pointer"
                 >
-                  <Plus size={13} />
+                  <Plus size={13} strokeWidth={2.6} />
                   <span>Add Chip</span>
                 </button>
               )}
@@ -317,10 +286,59 @@ export default function SpeedChipsModal({
               ))}
             </div>
 
+            {/* Compact Smart Analyze Bar */}
+            <div className="rounded-2xl p-3 bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold text-slate-900 dark:text-white block">
+                    Auto-pick from History
+                  </span>
+                  <span className="text-[11px] text-slate-400 block">
+                    Find your most frequent expenses
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAnalyze}
+                  disabled={analyzing}
+                  className="px-3 py-1.5 rounded-full bg-white dark:bg-[#0B1220] border border-slate-200/80 dark:border-white/10 hover:border-[#1D72B8] text-[#1D72B8] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50 flex-shrink-0"
+                >
+                  {analyzing ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                  <span>{analyzing ? 'Analyzing' : 'Analyze'}</span>
+                </button>
+              </div>
+
+              {suggestions && suggestions.length > 0 && (
+                <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestions.map((s) => (
+                      <span
+                        key={s.id}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#0B1220] border border-slate-200/80 dark:border-white/10 text-[11px] font-semibold text-slate-800 dark:text-white"
+                      >
+                        <span>{s.icon}</span>
+                        <span>{s.label}</span>
+                        <span className="text-[#1D72B8] dark:text-[#60A5FA] tabular-nums">{formatCurrency(s.amount)}</span>
+                        <span className="text-[9px] text-slate-400">×{s.count}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplySuggestions}
+                    className="w-full py-2 rounded-xl bg-[#0B1220] dark:bg-white text-white dark:text-[#0B1220] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Check size={13} strokeWidth={2.5} />
+                    <span>Use These Smart Chips</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={handleReset}
-              className="w-full py-2 text-[11px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-1.5 text-[11px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RotateCcw size={12} />
               <span>Reset to Defaults</span>

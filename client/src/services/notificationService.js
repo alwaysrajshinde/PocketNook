@@ -10,6 +10,9 @@
  * Does not request SCHEDULE_EXACT_ALARM.
  */
 
+import { getLocalTransactions } from './api';
+import { getReviewedDates } from './habitAnalyticsService';
+
 function getCurrentUserId() {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return 'guest';
   try {
@@ -46,10 +49,26 @@ const MAX_STORED_NOTIFICATIONS = 60;
 // Deterministic numeric IDs for Capacitor LocalNotifications schedules
 const SCHEDULE_IDS = {
   DAILY_REMINDER: 1001,
+  DAILY_REMINDER_BASE: 1010,
   WEEKLY_SUMMARY: 1002,
   BACKUP_REMINDER: 1003,
   CUSTOM_BASE: 2000
 };
+const DAILY_REMINDER_WINDOW_DAYS = 7;
+
+function hasLoggedOrReviewedToday() {
+  const todayKey = getLocalDateKey();
+  try {
+    const txs = getLocalTransactions();
+    if (Array.isArray(txs) && txs.some((t) => String(t?.date || '').slice(0, 10) === todayKey && !t?.is_transfer && t?.type !== 'transfer')) {
+      return true;
+    }
+  } catch (e) {}
+  try {
+    if (getReviewedDates()?.[todayKey]) return true;
+  } catch (e) {}
+  return false;
+}
 
 export const ANDROID_CHANNELS = [
   {
@@ -684,6 +703,7 @@ export async function syncSchedules() {
       .map((n) => n.id)
       .filter((id) => (
         id === SCHEDULE_IDS.DAILY_REMINDER ||
+        (id >= SCHEDULE_IDS.DAILY_REMINDER_BASE && id < SCHEDULE_IDS.DAILY_REMINDER_BASE + DAILY_REMINDER_WINDOW_DAYS) ||
         id === SCHEDULE_IDS.WEEKLY_SUMMARY ||
         id === SCHEDULE_IDS.BACKUP_REMINDER ||
         (id >= SCHEDULE_IDS.CUSTOM_BASE && id < SCHEDULE_IDS.CUSTOM_BASE + 500)
@@ -704,20 +724,28 @@ export async function syncSchedules() {
 
   if (prefs.dailyReminder) {
     const { hour, minute } = parseTimeHHMM(prefs.dailyReminderTime);
-    toSchedule.push({
-      id: SCHEDULE_IDS.DAILY_REMINDER,
-      title: 'Log Today’s Expenses',
-      body: 'Take 10 seconds to record today’s spending in PocketNook.',
-      channelId: 'pocketnook_reminders',
-      smallIcon: 'ic_stat_pocketnook',
-      iconColor: '#1D72B8',
-      schedule: {
-        on: { hour, minute },
-        repeats: true,
-        allowWhileIdle: true
-      },
-      extra: { route: { action: 'daily-checkin' } }
-    });
+    const now = new Date();
+    const skipToday = hasLoggedOrReviewedToday();
+
+    for (let offset = 0; offset < DAILY_REMINDER_WINDOW_DAYS; offset += 1) {
+      if (offset === 0 && skipToday) continue;
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute, 0, 0);
+      if (target.getTime() <= now.getTime() + 15000) continue;
+
+      toSchedule.push({
+        id: offset === 0 ? SCHEDULE_IDS.DAILY_REMINDER : SCHEDULE_IDS.DAILY_REMINDER_BASE + offset,
+        title: 'Log Today’s Expenses',
+        body: 'Take 10 seconds to record today’s spending in PocketNook.',
+        channelId: 'pocketnook_reminders',
+        smallIcon: 'ic_stat_pocketnook',
+        iconColor: '#1D72B8',
+        schedule: {
+          at: target,
+          allowWhileIdle: true
+        },
+        extra: { route: { action: 'daily-checkin' } }
+      });
+    }
   }
 
   if (prefs.weeklySummary) {
@@ -834,6 +862,11 @@ export async function initializeNotifications() {
         await native.addListener('localNotificationReceived', (notif) => {
           // Ensure scheduled reminders that fire while foregrounded also appear once in-app
           if (!notif?.title) return;
+          const isDailyReminder = notif.id === SCHEDULE_IDS.DAILY_REMINDER ||
+            (notif.id >= SCHEDULE_IDS.DAILY_REMINDER_BASE && notif.id < SCHEDULE_IDS.DAILY_REMINDER_BASE + DAILY_REMINDER_WINDOW_DAYS);
+          if (isDailyReminder && hasLoggedOrReviewedToday()) {
+            return;
+          }
           const eventKey = notif.extra?.notificationId || `sys_${notif.id}_${getLocalDateKey()}`;
           emitNotification({
             eventKey,
@@ -850,6 +883,15 @@ export async function initializeNotifications() {
         console.warn('[NotificationService] Failed to attach native listeners:', err);
       }
     }
+  }
+
+  if (typeof window !== 'undefined' && !window.__pnNotifTxListenerAttached) {
+    window.__pnNotifTxListenerAttached = true;
+    const resync = () => {
+      syncSchedules().catch(() => {});
+    };
+    window.addEventListener('expense_tracker_updated', resync);
+    window.addEventListener('expense_tracker_daily_checkin_updated', resync);
   }
 
   await syncSchedules();

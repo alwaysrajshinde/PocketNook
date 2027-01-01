@@ -2,27 +2,40 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const ThemeContext = createContext();
 
+const DARK_THEME_IDS = ['obsidian', 'sapphire', 'oled'];
+
 export const AVAILABLE_THEMES = [
-  { id: 'light', name: 'Light', description: 'Soft sky-blue atmosphere with dark hero', bg: '#f3f6fb', surface: '#ffffff', accent: '#1D72B8', badge: 'Primary' },
-  { id: 'dark', name: 'Dark', description: 'Midnight sapphire wash with glass hero', bg: '#050912', surface: '#111b2e', accent: '#3B82F6', badge: 'Hero Dark' },
-  { id: 'amoled', name: 'AMOLED Black', description: 'Pure #000000 OLED canvas for battery', bg: '#000000', surface: '#0A0E17', accent: '#38BDF8', badge: 'OLED' }
+  { id: 'light', name: 'Light', description: 'Soft sky-blue atmosphere with crisp ink', bg: '#f3f6fb', surface: '#ffffff', accent: '#1D72B8', badge: 'Primary' },
+  { id: 'obsidian', name: 'Obsidian Graphite', description: 'Neutral #09090B slate with electric sky accent', bg: '#09090b', surface: '#141418', accent: '#38BDF8', badge: 'Default Dark' },
+  { id: 'sapphire', name: 'Midnight Sapphire', description: 'Atmospheric blue-wash dark twin of Light Mode', bg: '#071324', surface: '#0f1d34', accent: '#56B4FF', badge: 'Sapphire' },
+  { id: 'oled', name: 'Pure OLED Carbon', description: 'Pitch-black #000000 canvas with carbon cards', bg: '#000000', surface: '#12141a', accent: '#2596FF', badge: 'OLED' }
 ];
 
+function normalizeThemeId(raw) {
+  if (raw === 'light') return 'light';
+  if (DARK_THEME_IDS.includes(raw)) return raw;
+  if (raw === 'amoled') return 'oled';
+  if (raw && ['dark', 'midnight', 'ocean', 'emerald', 'rose'].includes(raw)) return 'obsidian';
+  return 'light';
+}
+
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
+  const [theme, setThemeState] = useState(() => {
     const saved = localStorage.getItem('expense_tracker_theme');
-    if (saved === 'light' || saved === 'dark' || saved === 'amoled') return saved;
-    if (saved && ['midnight', 'ocean', 'emerald', 'rose'].includes(saved)) return 'dark';
-    return 'light';
+    return normalizeThemeId(saved);
   });
+
+  const setTheme = (next) => {
+    setThemeState(normalizeThemeId(next));
+  };
 
   useEffect(() => {
     localStorage.setItem('expense_tracker_theme', theme);
-    if (theme === 'dark' || theme === 'amoled') {
+    if (DARK_THEME_IDS.includes(theme)) {
       localStorage.setItem('expense_tracker_last_dark', theme);
     }
     const root = document.documentElement;
-    const isDarkTheme = theme === 'dark' || theme === 'amoled';
+    const isDarkTheme = DARK_THEME_IDS.includes(theme);
 
     if (isDarkTheme) {
       root.classList.add('dark');
@@ -31,15 +44,19 @@ export function ThemeProvider({ children }) {
     }
 
     root.setAttribute('data-theme', theme);
-    root.classList.remove('theme-light', 'theme-dark', 'theme-amoled', 'theme-midnight', 'theme-ocean', 'theme-emerald', 'theme-rose', 'theme-system');
+    root.classList.remove(
+      'theme-light', 'theme-dark', 'theme-amoled',
+      'theme-obsidian', 'theme-sapphire', 'theme-oled',
+      'theme-midnight', 'theme-ocean', 'theme-emerald', 'theme-rose', 'theme-system'
+    );
     root.classList.add(`theme-${theme}`);
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((prev) => {
+    setThemeState((prev) => {
       if (prev === 'light') {
         const lastDark = localStorage.getItem('expense_tracker_last_dark');
-        return lastDark === 'amoled' ? 'amoled' : 'dark';
+        return DARK_THEME_IDS.includes(lastDark) ? lastDark : 'obsidian';
       }
       return 'light';
     });
@@ -51,7 +68,7 @@ export function ThemeProvider({ children }) {
         theme,
         setTheme,
         toggleTheme,
-        isDark: theme === 'dark' || theme === 'amoled',
+        isDark: DARK_THEME_IDS.includes(theme),
         availableThemes: AVAILABLE_THEMES
       }}
     >

@@ -162,22 +162,127 @@ html.theme-dark .soft-blue-atmosphere {
   background: linear-gradient(180deg, #0c1f3e 0%, #071122 36%, #050912 72%, #050912 100%);
 }
 
-html.theme-amoled {
-  --bg-app: #000000;
-  --bg-surface: #0a0e17;
-  --bg-surface-subtle: #111827;
-  --bg-atmosphere-top: #000000;
-  --bg-atmosphere-mid: #000000;
+html.theme-obsidian {
+  --bg-app: #09090b;
+  --bg-surface: #141418;
+  --bg-surface-subtle: #1c1c22;
+  --bg-atmosphere-top: #121216;
+  --bg-atmosphere-mid: #09090b;
+  --border-color: rgba(255, 255, 255, 0.09);
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
   --accent-primary: #38bdf8;
+  --accent-primary-hover: #0ea5e9;
 }
 
+html.theme-obsidian body {
+  background-color: #09090b;
+}
+
+html.theme-obsidian .soft-blue-atmosphere {
+  background: linear-gradient(180deg, #14151b 0%, #09090b 42%, #09090b 100%);
+}
+
+html.theme-obsidian .dark\:bg-\[\#070B14\],
+html.theme-obsidian .dark\:bg-\[\#0B1220\] {
+  background-color: #09090b !important;
+}
+
+html.theme-obsidian .dark\:bg-\[\#111B2E\],
+html.theme-obsidian .dark\:bg-\[\#0F172A\]\/95 {
+  background-color: #141418 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+html.theme-sapphire {
+  --bg-app: #040914;
+  --bg-surface: #0f1d34;
+  --bg-surface-subtle: #162642;
+  --bg-atmosphere-top: #0d2647;
+  --bg-atmosphere-mid: #071324;
+  --border-color: rgba(96, 165, 250, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #93a8c4;
+  --accent-primary: #56b4ff;
+}
+
+html.theme-sapphire body {
+  background-color: #040914;
+}
+
+html.theme-sapphire .soft-blue-atmosphere {
+  background: linear-gradient(180deg, #0d2647 0%, #071324 38%, #040914 100%);
+}
+
+html.theme-oled,
+html.theme-amoled {
+  --bg-app: #000000;
+  --bg-surface: #12141a;
+  --bg-surface-subtle: #1a1d26;
+  --bg-atmosphere-top: #000000;
+  --bg-atmosphere-mid: #000000;
+  --accent-primary: #2596ff;
+}
+
+html.theme-oled body,
 html.theme-amoled body {
   background-color: #000000;
 }
 
+html.theme-oled .soft-blue-atmosphere,
 html.theme-amoled .soft-blue-atmosphere {
-  background: linear-gradient(180deg, #050b16 0%, #000000 45%, #000000 100%);
+  background: #000000;
 }
+
+html.theme-oled .dark\:bg-\[\#070B14\],
+html.theme-oled .dark\:bg-\[\#0B1220\] {
+  background-color: #000000 !important;
+}
+
+html.theme-oled .dark\:bg-\[\#111B2E\],
+html.theme-oled .dark\:bg-\[\#0F172A\]\/95 {
+  background-color: #12141a !important;
+}
+
+/* Mobile Navbar Semantic Ledger Icon Animations */
+@keyframes pnNavLift {
+  0% { transform: translateY(2px) scale(0.9); }
+  50% { transform: translateY(-4px) scale(1.12); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes pnNavPrintLine {
+  0% { stroke-dasharray: 12; stroke-dashoffset: 12; opacity: 0.35; }
+  100% { stroke-dasharray: 12; stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes pnNavGrowBar {
+  0% { transform: scaleY(0.25); }
+  60% { transform: scaleY(1.2); }
+  100% { transform: scaleY(1); }
+}
+@keyframes pnNavBento1 { 50% { transform: translate(-2px, -2px); } }
+@keyframes pnNavBento2 { 50% { transform: translate(2px, -2px); } }
+@keyframes pnNavBento3 { 50% { transform: translate(-2px, 2px); } }
+@keyframes pnNavBento4 { 50% { transform: translate(2px, 2px); } }
+@keyframes pnNavPlusSpin {
+  0% { transform: rotate(0deg) scale(0.9); }
+  55% { transform: rotate(90deg) scale(1.15); }
+  100% { transform: rotate(90deg) scale(1); }
+}
+
+.pn-nav-anim-home .pn-nav-ic { animation: pnNavLift 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+.pn-nav-anim-transactions .pn-nav-ic { animation: pnNavLift 0.34s ease; }
+.pn-nav-anim-transactions .pb-l1 { animation: pnNavPrintLine 0.3s ease forwards; }
+.pn-nav-anim-transactions .pb-l2 { animation: pnNavPrintLine 0.36s 0.06s ease backwards; }
+.pn-nav-anim-transactions .pb-l3 { animation: pnNavPrintLine 0.36s 0.12s ease backwards; }
+.pn-nav-anim-reports .pn-nav-ic { animation: pnNavLift 0.34s ease; }
+.pn-nav-anim-reports .in-b1 { transform-origin: 6px 20px; animation: pnNavGrowBar 0.32s ease; }
+.pn-nav-anim-reports .in-b2 { transform-origin: 12px 20px; animation: pnNavGrowBar 0.34s 0.06s ease backwards; }
+.pn-nav-anim-reports .in-b3 { transform-origin: 18px 20px; animation: pnNavGrowBar 0.36s 0.12s ease backwards; }
+.pn-nav-anim-settings .mn-1 { animation: pnNavBento1 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pn-nav-anim-settings .mn-2 { animation: pnNavBento2 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pn-nav-anim-settings .mn-3 { animation: pnNavBento3 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pn-nav-anim-settings .mn-4 { animation: pnNavBento4 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pn-nav-plus-anim .pn-nav-ic { animation: pnNavPlusSpin 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
 /* Flagship Cool Hero Card (Light Mode: Deep Midnight Ocean -> Dark Mode: Frosted Sky Pearl) */
 .cool-hero-card {

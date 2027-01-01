@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { getCycleDateRange, getCurrentCycleMonthKey, loadCycleStartDay, BUDGET_CYCLE_EVENT } from '../utils/budgetCycle';
 
 /**
  * Flagship Apple-Wallet / Metal-Card FLIP expansion modal:
@@ -51,9 +52,20 @@ export default function BudgetModal({
   const percentSpentVal = budget > 0 ? Math.round((spent / budget) * 1000) / 10 : 0;
   const percentLeftVal = Math.max(0, Math.round((100 - percentSpentVal) * 10) / 10);
 
+  const [cycleStartDay, setCycleStartDay] = useState(() => loadCycleStartDay());
+
+  useEffect(() => {
+    const onCycle = (e) => setCycleStartDay(e?.detail?.cycleStartDay || loadCycleStartDay());
+    window.addEventListener(BUDGET_CYCLE_EVENT, onCycle);
+    return () => window.removeEventListener(BUDGET_CYCLE_EVENT, onCycle);
+  }, []);
+
   const now = new Date();
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+  const cycleRange = getCycleDateRange(selectedMonth || getCurrentCycleMonthKey(cycleStartDay, now), cycleStartDay);
+  const endParts = cycleRange.end.split('-').map((v) => parseInt(v, 10));
+  const endDateObj = new Date(endParts[0], endParts[1] - 1, endParts[2]);
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysLeft = Math.max(1, Math.round((endDateObj - todayMidnight) / 86400000) + 1);
   const safePerDay = budget > 0 ? Math.max(0, remaining / daysLeft) : 0;
 
   const computeInvertedTransform = useCallback(() => {
@@ -321,7 +333,7 @@ export default function BudgetModal({
                 )}
               </div>
               <p className="text-[11px] font-mono tracking-wider text-white/60 dark:text-[#0B1220]/55">
-                •••• {selectedMonth || 'BUDGET'}
+                •••• {cycleRange.shortLabel || selectedMonth || 'BUDGET'}
               </p>
             </div>
 
@@ -396,7 +408,9 @@ export default function BudgetModal({
 
             <div className="space-y-3 my-auto py-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-white/65 dark:text-[#0B1220]/60">Days left in month</span>
+                <span className="text-white/65 dark:text-[#0B1220]/60">
+                  {cycleRange.isCustom ? 'Days left in cycle' : 'Days left in month'}
+                </span>
                 <span className="font-bold tabular-nums">{daysLeft} days</span>
               </div>
               <div className="flex items-center justify-between text-xs">
@@ -407,7 +421,7 @@ export default function BudgetModal({
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-white/65 dark:text-[#0B1220]/60">Billing cycle</span>
-                <span className="font-mono font-bold">{selectedMonth || 'CURRENT'}</span>
+                <span className="font-mono font-bold">{cycleRange.shortLabel || selectedMonth || 'CURRENT'}</span>
               </div>
             </div>
 
