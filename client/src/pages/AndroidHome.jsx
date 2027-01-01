@@ -14,6 +14,13 @@ import {
   getCurrentCycleMonthKey,
   BUDGET_CYCLE_EVENT
 } from '../utils/budgetCycle';
+import {
+  APP_UPDATE_EVENT,
+  getPersistedUpdateState,
+  downloadAndStageAppUpdate,
+  applyStagedBundleNow,
+  openNativeApkDownload
+} from '../services/appUpdateService';
 
 export default function AndroidHome({
   dashboardData,
@@ -52,6 +59,13 @@ export default function AndroidHome({
   const [speedChips, setSpeedChips] = useState(() => loadSpeedChips());
   const [homePrefs, setHomePrefs] = useState(() => loadHomeCustomization());
   const [cycleStartDay, setCycleStartDay] = useState(() => loadCycleStartDay());
+  const [updateState, setUpdateState] = useState(() => getPersistedUpdateState());
+
+  useEffect(() => {
+    const syncUpdate = (e) => setUpdateState(e?.detail || getPersistedUpdateState());
+    window.addEventListener(APP_UPDATE_EVENT, syncUpdate);
+    return () => window.removeEventListener(APP_UPDATE_EVENT, syncUpdate);
+  }, []);
 
   useEffect(() => {
     const syncChips = () => setSpeedChips(loadSpeedChips());
@@ -165,8 +179,69 @@ export default function AndroidHome({
   const daysLeft = Math.max(1, Math.round((endDateObj - todayMidnight) / 86400000) + 1);
   const dailySafePace = isCurrentActiveMonth && budget > 0 && remaining_budget > 0 ? Math.round(remaining_budget / daysLeft) : 0;
 
+  const showUpdateBar = ['update_available', 'downloading', 'ready_to_install', 'native_update_required'].includes(updateState?.status);
+  const updateVer = updateState?.stagedVersion || updateState?.latestVersion || '';
+  const updateMb = updateState?.sizeBytes > 0 ? `${(updateState.sizeBytes / (1024 * 1024)).toFixed(1)} MB` : '~1.8 MB';
+
+  const handleUpdateBarAction = async () => {
+    if (updateState?.status === 'downloading') return;
+    if (updateState?.status === 'ready_to_install' && updateState?.stagedBundleId) {
+      await applyStagedBundleNow(updateState.stagedBundleId);
+      return;
+    }
+    if (updateState?.status === 'native_update_required') {
+      await openNativeApkDownload(updateState.apkUrl);
+      return;
+    }
+    if (updateState?.status === 'update_available') {
+      await downloadAndStageAppUpdate({ applyImmediately: false });
+    }
+  };
+
   return (
     <div className="space-y-5 px-4 pb-4 pt-2">
+      {showUpdateBar && (
+        <div
+          data-testid="home-ota-update-bar"
+          className="rounded-2xl bg-white dark:bg-[#141418] border border-slate-200/80 dark:border-white/10 px-3.5 py-2.5 shadow-xs flex items-center justify-between gap-3"
+        >
+          <div className="min-w-0">
+            <div className="text-[13px] font-bold text-[#0B1220] dark:text-white truncate">
+              {updateState.status === 'downloading'
+                ? 'Updating...'
+                : updateState.status === 'ready_to_install'
+                  ? 'Ready to restart'
+                  : updateState.status === 'native_update_required'
+                    ? `App update required${updateVer ? ` · v${updateVer}` : ''}`
+                    : `Update available${updateVer ? ` · v${updateVer}` : ''}`}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
+              {updateState.status === 'downloading'
+                ? `Downloading ${updateMb}${updateState.progress > 0 ? ` (${updateState.progress}%)` : ''} · ~4 sec left`
+                : updateState.status === 'ready_to_install'
+                  ? `Tap Restart to apply${updateVer ? ` v${updateVer}` : ''}`
+                  : updateState.status === 'native_update_required'
+                    ? 'New Android APK available'
+                    : `${updateMb} · Takes ~5 sec`}
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={updateState.status === 'downloading'}
+            onClick={handleUpdateBarAction}
+            className="px-3.5 py-1.5 rounded-full bg-[#1D72B8] dark:bg-[#38BDF8] text-white dark:text-[#09090B] text-xs font-bold whitespace-nowrap cursor-pointer active:scale-95 transition-transform disabled:opacity-60 shrink-0"
+          >
+            {updateState.status === 'downloading'
+              ? '...'
+              : updateState.status === 'ready_to_install'
+                ? 'Restart'
+                : updateState.status === 'native_update_required'
+                  ? 'Download'
+                  : 'Update'}
+          </button>
+        </div>
+      )}
+
       {/* 1. OPEN ATMOSPHERIC HERO + POCKETNOOK SAFE-PACE PILL */}
       <section className="pt-2 pb-2 text-center space-y-2.5">
         <div className="inline-flex items-center justify-center gap-1.5">

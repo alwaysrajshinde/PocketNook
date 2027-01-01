@@ -168,14 +168,23 @@ export function readPersistedUpdateState() {
   }
 }
 
+export const APP_UPDATE_EVENT = 'pocketnook_app_update_changed';
+
 function writePersistedUpdateState(patch) {
   try {
     const next = { ...readPersistedUpdateState(), ...patch };
     localStorage.setItem(UPDATE_STATE_KEY, JSON.stringify(next));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(APP_UPDATE_EVENT, { detail: next }));
+    }
     return next;
   } catch {
     return patch;
   }
+}
+
+export function getPersistedUpdateState() {
+  return readPersistedUpdateState();
 }
 
 /**
@@ -690,6 +699,7 @@ export async function downloadAndStageAppUpdate({
       downloadSub = await Promise.resolve(
         updater.addListener('download', (evt) => {
           const pct = Math.max(0, Math.min(100, Math.round(Number(evt?.percent || 0))));
+          writePersistedUpdateState({ status: 'downloading', progress: pct });
           if (onProgress) onProgress(pct);
         })
       ).catch(() => null);
