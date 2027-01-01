@@ -32,6 +32,14 @@ import {
   HOME_CUSTOMIZATION_EVENT
 } from '../services/homeCustomizationService';
 import { APP_VERSION, APP_RELEASE_DATE, APP_INKED_VERSION, APP_SHORT_DATE } from '../constants/version';
+import {
+  APP_UPDATE_EVENT,
+  getPersistedUpdateState,
+  checkForAppUpdates,
+  downloadAndStageAppUpdate,
+  applyStagedBundleNow,
+  openNativeApkDownload
+} from '../services/appUpdateService';
 import GoogleSheetsExportModal from '../components/export/GoogleSheetsExportModal';
 import { loadCycleStartDay, saveCycleStartDayLocal } from '../utils/budgetCycle';
 const RecurringSubscriptionsModal = lazy(() => import('../components/RecurringSubscriptionsModal'));
@@ -309,6 +317,49 @@ export default function Settings({
   // Budget State with automatic prop-sync
   const [budgetVal, setBudgetVal] = useState(() => settings.monthly_budget || '12000');
   const [cycleStartDay, setCycleStartDay] = useState(() => settings.budget_cycle_start_day || loadCycleStartDay(user?.uid));
+  const [updateState, setUpdateState] = useState(() => getPersistedUpdateState());
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  useEffect(() => {
+    const syncUpd = (e) => setUpdateState(e?.detail || getPersistedUpdateState());
+    window.addEventListener(APP_UPDATE_EVENT, syncUpd);
+    return () => window.removeEventListener(APP_UPDATE_EVENT, syncUpd);
+  }, []);
+
+  const handleCheckAppUpdates = async () => {
+    if (checkingUpdate || updateState?.status === 'downloading') return;
+    if (updateState?.status === 'ready_to_install' && updateState?.stagedBundleId) {
+      await applyStagedBundleNow(updateState.stagedBundleId);
+      return;
+    }
+    if (updateState?.status === 'native_update_required') {
+      await openNativeApkDownload(updateState.apkUrl);
+      return;
+    }
+    if (updateState?.status === 'update_available') {
+      showToast('Downloading update...', 'info');
+      await downloadAndStageAppUpdate({ applyImmediately: false });
+      return;
+    }
+    try {
+      setCheckingUpdate(true);
+      const res = await checkForAppUpdates({ autoDownload: false, applyImmediately: false, force: true });
+      setUpdateState(res);
+      if (res?.status === 'update_available') {
+        showToast(`Update v${res.latestVersion} available (~5 sec)`, 'info');
+      } else if (res?.status === 'ready_to_install') {
+        showToast(`Update v${res.stagedVersion} ready — tap Restart`, 'success');
+      } else if (res?.status === 'native_update_required') {
+        showToast(`New APK v${res.latestVersion} required`, 'info');
+      } else if (res?.status === 'error') {
+        showToast(res.error || 'Could not check for updates', 'error');
+      } else {
+        showToast(`PocketNook ${APP_VERSION} is up to date`, 'success');
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
   const [userNameVal, setUserNameVal] = useState(() => settings.user_name || user?.name || user?.displayName || 'Raj Kumar');
   const [currencyVal, setCurrencyVal] = useState(() => settings.currency || '₹');
 
@@ -2279,6 +2330,26 @@ export default function Settings({
                   iconColor="#64748B"
                   label={t('privacyPolicy', 'Privacy & Terms')}
                   onClick={() => setLegalModalType('privacy')}
+                />
+                <MenuItem
+                  icon={RefreshCw}
+                  iconColor="#10B981"
+                  label="App Updates"
+                  value={
+                    checkingUpdate
+                      ? 'Checking...'
+                      : updateState?.status === 'downloading'
+                        ? `Updating ${updateState.progress || 0}%`
+                        : updateState?.status === 'ready_to_install'
+                          ? 'Restart to apply'
+                          : updateState?.status === 'update_available'
+                            ? `v${updateState.latestVersion} available`
+                            : updateState?.status === 'native_update_required'
+                              ? 'APK update'
+                              : `Up to date · ${APP_VERSION}`
+                  }
+                  testId="menu-app-updates-row"
+                  onClick={handleCheckAppUpdates}
                 />
                 <MenuItem
                   icon={Info}
