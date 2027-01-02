@@ -269,13 +269,17 @@ export default function Reports({
   const activeCycleRange = getCycleDateRange(selectedMonth || currentCalendarMonth, cycleStartDay);
   const daysInMonth = activeCycleRange.totalDays || 30;
   const now = new Date();
+  const startParts = activeCycleRange.start.split('-').map((v) => parseInt(v, 10));
+  const cycleStartObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const daysElapsed = selectedMonth === currentCalendarMonth
-    ? Math.max(1, Math.min(daysInMonth, Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - activeCycleRange.startDate) / 86400000) + 1))
+    ? Math.max(1, Math.min(daysInMonth, Math.floor((todayMidnight - cycleStartObj) / 86400000) + 1))
     : daysInMonth;
   const dailyAverage = total_spent / daysElapsed;
   const budgetPct = budget > 0 ? Math.min(100, Math.round((total_spent / budget) * 100)) : 0;
   const savingsRate = total_income > 0 ? Math.round(((total_income - total_spent) / total_income) * 100) : null;
 
+  const [selY, selM] = (selectedMonth || currentCalendarMonth).split('-').map(Number);
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const trendMap = {};
   (monthly_trend || []).forEach((m) => {
