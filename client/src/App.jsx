@@ -149,10 +149,18 @@ function MainApp() {
   const speedChipTimerRef = useRef(null);
   const mobileScrollRef = useRef(null);
 
-  // Silent Production OTA update check on native Android startup
+  // Silent Production OTA update check on native Android startup & throttled foreground resume
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     checkForAppUpdates({ autoDownload: true, applyImmediately: false, force: true }).catch(() => {});
+    const subPromise = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        checkForAppUpdates({ autoDownload: true, applyImmediately: false, force: false }).catch(() => {});
+      }
+    });
+    return () => {
+      subPromise?.then((h) => h?.remove?.()).catch(() => {});
+    };
   }, []);
 
   // Android Home Screen Widget deep-link handler (pocketnook://quick-add?...)

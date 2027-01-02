@@ -5,10 +5,10 @@
 
 export const APP_VERSION = 'v2.6.27';
 export const APP_RELEASE_DATE = 'January 2, 2027';
-export const APP_RELEASE_TIME = '12:52 PM IST';
+export const APP_RELEASE_TIME = '12:55 PM IST';
 export const APP_SHORT_DATE = '2 Jan 2027';
-export const APP_INKED_DATETIME = '2 Jan 2027, 12:52 PM IST';
-export const APP_BUILD_TIMESTAMP = '2027-01-02T07:22:36.029Z';
+export const APP_INKED_DATETIME = '2 Jan 2027, 12:55 PM IST';
+export const APP_BUILD_TIMESTAMP = '2027-01-02T07:25:42.997Z';
 
 // Inked version string combining version number and exact last updated date & time
 export const APP_INKED_VERSION = `${APP_VERSION} · Last updated ${APP_SHORT_DATE}, ${APP_RELEASE_TIME}`;

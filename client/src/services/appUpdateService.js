@@ -576,6 +576,8 @@ async function runCheckForAppUpdates({
         latestVersion: targetVersion,
         stagedBundleId: stagedId,
         stagedVersion: targetVersion,
+        sizeBytes: Number(manifest.sizeBytes || prev?.sizeBytes || 0),
+        releaseNotes: String(manifest.releaseNotes || prev?.releaseNotes || ''),
         deduplicated: true,
         pendingManifest: null,
         message: `Update v${targetVersion} verified & queued — applies automatically on next cold launch.`
@@ -690,6 +692,9 @@ export async function downloadAndStageAppUpdate({
       status: 'downloading',
       checkedAt,
       latestVersion: targetVersion,
+      sizeBytes: Number(targetManifest.sizeBytes || 0),
+      releaseNotes: String(targetManifest.releaseNotes || ''),
+      pendingManifest: targetManifest,
       progress: 0,
       message: `Downloading update v${targetVersion} in background...`
     });
@@ -745,6 +750,7 @@ export async function downloadAndStageAppUpdate({
       latestVersion: targetVersion,
       stagedBundleId: bundle.id,
       stagedVersion: targetVersion,
+      sizeBytes: Number(targetManifest.sizeBytes || 0),
       progress: 100,
       pendingManifest: null,
       releaseNotes: String(targetManifest.releaseNotes || ''),
@@ -871,9 +877,25 @@ export async function activatePendingUpdateOnColdLaunch({
 
 export async function applyStagedBundleNow(bundleId, { updater = CapacitorUpdater } = {}) {
   if (!Capacitor.isNativePlatform() || !bundleId) return false;
-  await updater.cancelDelay?.().catch(() => { });
-  await updater.set({ id: bundleId });
-  return true;
+  try {
+    await updater.cancelDelay?.().catch(() => { });
+    await updater.set({ id: bundleId });
+    writePersistedUpdateState({
+      status: 'applied',
+      stagedBundleId: null,
+      pendingManifest: null,
+      progress: 100
+    });
+    return true;
+  } catch (err) {
+    writePersistedUpdateState({
+      status: 'error',
+      stagedBundleId: null,
+      stagedVersion: null,
+      error: err?.message || 'Could not apply staged update.'
+    });
+    return false;
+  }
 }
 
 export async function openNativeApkDownload(apkUrl) {
